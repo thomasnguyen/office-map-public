@@ -1,0 +1,31 @@
+ok 1 a new site shows the sample office
+ok 2 with nothing saved, the builder opens on an empty footprint
+ok 3 a drag draws a room
+ok 4 the new room's name field has the focus
+ok 5 a new room takes its id from its name
+ok 6 it snapped to the half-metre grid: 1,1 to 6,5
+ok 7 a room drawn over another is refused
+ok 8 and the hint says which room it would overlap
+ok 9 dragging the right edge resizes it to 8 m
+ok 10 dragging the room moves it by whole grid steps
+ok 11 a click on the shared wall adds a door
+ok 12 a click on the door takes it out
+ok 13 a click on empty floor adds no door
+ok 14 a third room
+ok 15 Delete removes the picked room
+ok 16 two floors: a tab per floor, the upper one picked
+ok 17 the floor below shows faintly under the grid
+ok 18 a room on the upper floor
+ok 19 upper-floor ids start l2-
+ok 20 one floor is refused while the upper floor has rooms
+ok 21 Cancel: nothing saved, the sample office (17 rooms) is back
+ok 22 "Start from the sample office" copies its 17 rooms in
+ok 23 sample rooms keep their ids
+ok 24 renaming a saved room keeps its id, so its requests stay
+ok 25 saved
+ok 26 the queue map shows the renamed room
+ok 27 the help center panel shows the saved plan
+ok 28 the Confluence guide names the saved building
+ok 29 Reset to sample: Harbour is back
+ok 30 no page errors
+PASS 30 checks; shots in factory/state/lanes/19-room-builder/app/proof/19-local

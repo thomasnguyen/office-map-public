@@ -209,9 +209,12 @@ export function Guide() {
       </div>
       <section className="newhere">
         <h3>New here?</h3>
+        {/* the walk-through is about the sample office; a company's own office gets the part that's true anywhere */}
         <p>
-          The stairs are next to reception on both floors. Bathrooms are in the same spot on each level. Quiet work goes in the Quiet library on Level 2; calls go in the phone
-          booths on Level 1. Something broken? Raise it with facilities in the help center.
+          {OFFICE_SOURCE === 'sample'
+            ? 'The stairs are next to reception on both floors. Bathrooms are in the same spot on each level. Quiet work goes in the Quiet library on Level 2; calls go in the phone booths on Level 1. '
+            : ''}
+          Something broken? Raise it with facilities in the help center.
         </p>
       </section>
     </div>

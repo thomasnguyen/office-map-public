@@ -1,0 +1,21 @@
+ok   queue page: FAC requests from Jira
+ok   shot: factory/state/lanes/19-room-builder/app/proof/19-site/1-queue-sample-office.png
+ok   office:open: builder open, nothing saved yet (the sample office shows); 0 rooms on the grid
+ok   shot: factory/state/lanes/19-room-builder/app/proof/19-site/2-builder-empty.png
+ok   WROTE office:setup: saved "Sample: Office Map test office" (5 rooms, 4 doors: l1-kitchen, l1-open-office, l1-meeting-room, l1-reception, l1-bathrooms)
+ok   shot: factory/state/lanes/19-room-builder/app/proof/19-site/3-queue-test-office.png
+ok   office:open: builder open, a saved plan; 5 rooms on the grid
+ok   shot: factory/state/lanes/19-room-builder/app/proof/19-site/4-builder-saved-plan.png
+ok   portal: "Report a maintenance issue" form on help center 5, map panel showing
+ok   shot: factory/state/lanes/19-room-builder/app/proof/19-site/5-portal.png
+ok   room: Ground floor · Meeting room
+ok   shot: factory/state/lanes/19-room-builder/app/proof/19-site/6-portal-meeting-room.png
+ok   guide: FAC requests from Jira · click a room; known issues: 0 room notes
+ok   shot: factory/state/lanes/19-room-builder/app/proof/19-site/7-guide.png
+ok   queue page: FAC requests from Jira
+ok   WROTE sample:load: Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow. (FAC requests from Jira · 25 sample)
+ok   WROTE FAC-1177 officeMap.location: "No location yet" -> "Ground floor · Meeting room" (undo: DELETE /rest/api/3/issue/FAC-1177/properties/officeMap.location)
+ok   shot: factory/state/lanes/19-room-builder/app/proof/19-site/8-sample-placed-meeting-room.png
+ok   WROTE sample:remove: Deleted 25 sample requests. Other FAC requests weren't touched. (FAC requests from Jira)
+ok   WROTE office:reset: deleted the saved office plan; the map shows the sample office (17 rooms)
+ok   shot: factory/state/lanes/19-room-builder/app/proof/19-site/9-reset-to-sample.png

@@ -140,8 +140,20 @@ interface State {
   officeChanged: (reload?: boolean) => void
 }
 
-/** A request whose room isn't on the plan any more shows as "No location yet". Only in memory: Jira keeps its property. */
-export const placedInPlan = (tickets: Ticket[]): Ticket[] => tickets.map((t) => (t.roomId && !findRoom(t.roomId) ? { ...t, roomId: null, x: null, z: null } : t))
+/**
+ * Requests against the plan on show, in memory only (Jira keeps its property): one whose room isn't on the plan
+ * any more shows as "No location yet"; one whose spot is outside its room (the room moved or shrank in the
+ * builder) keeps the room and loses the spot, so its pin goes to the room's middle and the row says "Pin the exact spot".
+ */
+export const placedInPlan = (tickets: Ticket[]): Ticket[] =>
+  tickets.map((t) => {
+    if (!t.roomId) return t
+    const room = findRoom(t.roomId)
+    if (!room) return { ...t, roomId: null, x: null, z: null }
+    const off = 0.05
+    if (t.x != null && t.z != null && (t.x < room.x0 - off || t.x > room.x1 + off || t.z < room.z0 - off || t.z > room.z1 + off)) return { ...t, x: null, z: null }
+    return t
+  })
 
 const STORE_KEY = 'office-map-poc.tickets.v2'
 const NOTES_KEY = 'office-map-poc.notes.v1'
@@ -278,7 +290,7 @@ export const useStore = create<State>((set, get) => ({
       ])
       // only the read's own error is cleared here; a load or undo error stays (sampleError)
       set({
-        tickets,
+        tickets: placedInPlan(tickets),
         source: 'jira',
         projectKey: key,
         jiraError: null,
