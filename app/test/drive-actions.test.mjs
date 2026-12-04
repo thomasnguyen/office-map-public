@@ -1,0 +1,29 @@
+// drive.mjs action parsing for the actions brief 11 added: repeat, repeat:<n>, and room on either page.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { parseAction, parseCli } from '../e2e/drive.mjs'
+
+test('repeat opens the list; repeat:<n> picks one', () => {
+  assert.deepEqual(parseAction('repeat'), { name: 'repeat', n: 0 })
+  assert.deepEqual(parseAction('repeat:2'), { name: 'repeat', n: 2 })
+  assert.throws(() => parseAction('repeat:0'), /repeat or repeat:<1-9>/)
+  assert.throws(() => parseAction('repeat:first'), /repeat or repeat:<1-9>/)
+})
+
+test('room takes a room id and nothing else', () => {
+  assert.deepEqual(parseAction('room:l1-harbour'), { name: 'room', room: 'l1-harbour' })
+  assert.throws(() => parseAction('room:Harbour'), /room:<roomId>/)
+})
+
+test('note takes make or remove; guide takes nothing', () => {
+  assert.deepEqual(parseAction('note:make'), { name: 'note', op: 'make' })
+  assert.deepEqual(parseAction('note:remove'), { name: 'note', op: 'remove' })
+  assert.throws(() => parseAction('note:delete-all'), /note:make or note:remove/)
+  assert.deepEqual(parseAction('guide'), { name: 'guide' })
+})
+
+test('a chain keeps its order', () => {
+  const { flags, actions } = parseCli(['--site', 'demo', 'queue', 'repeat', 'repeat:1', 'room:l1-harbour'])
+  assert.equal(flags.site, 'demo')
+  assert.deepEqual(actions.map((a) => a.name), ['queue', 'repeat', 'repeat', 'room'])
+})

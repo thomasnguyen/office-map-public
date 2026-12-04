@@ -1,8 +1,5 @@
-/* Inside Jira the Custom UI iframe sizes itself to the content, so the map needs a fixed height
-   (100% of an auto-sized iframe collapses). */
-.app {
-  height: 640px;
-}
+/* Inside Jira the Custom UI iframe sizes itself to the content, so the app needs a fixed height
+   (100% of an auto-sized iframe collapses). It is set with the app's bar, below. */
 
 /* Bottom-left row: floor switcher, then the sample-data tag and fps.
    Jira pins its Rovo launcher (about 64px round, 24px from the edges) over the bottom-right
@@ -11,12 +8,12 @@
   position: absolute;
   left: 14px;
   bottom: 14px;
-  right: 104px;
+  right: 84px;
   z-index: 60;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
 }
 .map-foot > * {
@@ -26,17 +23,351 @@
   position: static;
 }
 
-.hello-meta {
+/* ---------- design pass (brief 11): the app's own bar, the keys, compact rows ---------- */
+/* The app's bar: the icon, the name, where the requests come from, and what the pin colours mean. */
+.app {
+  height: 684px;
+}
+.appbar {
+  flex: none;
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.appbar-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.appbar-name b {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.appbar-name [data-testid='data-source'] {
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kind-key {
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.kind-key li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+@media (max-width: 940px) {
+  .kind-key {
+    display: none;
+  }
+}
+
+/* the floor's wash, explained beside the floor tabs */
+.map-foot .heat-key {
+  margin: 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 1px 2px rgb(9 30 66 / 0.1), 0 0 0 1px rgb(9 30 66 / 0.05);
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.map-foot .heat-key li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.map-foot .heat-key i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.history-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.history-toggle input {
+  margin: 0;
+}
+
+/* Repeat problems: narrower inside Jira, where the map is about 720px wide */
+.stage > .insights {
+  width: 272px;
+}
+.stage > .insights.focused {
+  width: 320px;
+}
+.pill-dot {
+  background: var(--teal);
+}
+.insights-pill {
+  font-size: 13px;
+  cursor: pointer;
+  transition: box-shadow var(--dur-quick) var(--ease-glide);
+}
+.insights-pill:hover {
+  box-shadow: 0 12px 30px rgb(9 30 66 / 0.2), 0 1px 3px rgb(9 30 66 / 0.14), 0 0 0 1px rgb(9 30 66 / 0.07);
+}
+
+/* Queue rows: "Place on map" sits at the end of the row's last line, so every row is the same height */
+.queue .meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 24px;
+}
+/* the where-and-when line never breaks; on a crowded row the button drops under it, still at the right */
+.queue .meta-text {
+  white-space: nowrap;
+}
+.queue .place {
+  margin: 0 0 0 auto;
+  flex: none;
+  gap: 4px;
+  padding: 2px 8px 2px 5px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.queue li.unplaced {
+  background: transparent;
+}
+.queue li.unplaced .where {
+  color: var(--amber-ink);
+}
+.queue li.unplaced:hover {
+  background: #f4f5f7;
+}
+.queue-head {
+  cursor: pointer;
+}
+.count,
+.key,
+.stats b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Room panel: a request whose room has a note on that kind of problem points at the card above */
+.card-known {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--memory-ink);
+}
+.resolve-btn {
+  margin-top: 10px;
+  padding: 5px 12px;
+}
+/* The agent's launcher (agent/agent.css) sits at the top right of the map, so the room panel starts under it.
+   With the chat open on the right, the room panel takes the left side, under the Repeat problems pill. */
+.stage > .room-panel {
+  top: 58px;
+  max-height: calc(100% - 58px - 70px);
+}
+/* above the map's labels and pin tooltips, like the other panels */
+.stage > .ag-panel,
+.stage > .ag-launch {
+  z-index: 60;
+}
+.stage:has(> .ag-panel) > .room-panel {
+  right: auto;
+  left: 14px;
+  width: 300px;
+}
+
+/* Queue rows: the title leads; the status is a compact lozenge with JSM's own name */
+.queue .summary {
+  font-weight: 600;
+}
+/* JSM's own status names in their own casing; a waiting request's lozenge is neutral, so the title and the
+   place win the row. Resolved keeps its green. */
+.queue .pill,
+.room-panel .pill {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 1px 6px;
+}
+.queue .pill-open,
+.queue .pill-progress,
+.room-panel .pill-open,
+.room-panel .pill-progress {
+  background: #f1f2f4;
+  color: var(--ink-2);
+}
+
+/* Room note from a sample request: the label sits in the header */
+.rnote-h .rnote-sample {
+  margin: 0 0 0 auto;
+}
+
+/* Repeat problems rows: the count is the line you read */
+.stage > .insights .ins-n {
+  margin-top: 1px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.stage > .insights .ins-s {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0b7a7a;
+}
+.stage > .insights .ins-w {
+  margin-top: 1px;
   font-size: 12px;
   color: var(--ink-3);
 }
-.hello-meta span {
-  background: rgb(255 255 255 / 0.92);
-  border-radius: 6px;
-  padding: 3px 8px;
-  font-variant-numeric: tabular-nums;
+.stage > .insights .ins-h {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Room note in the room panel: Approve and Delete sit quietly at the end of the source line */
+.memory .memory-b {
+  float: right;
+  margin: 8px 0 0 12px;
+  gap: 10px;
+  font-size: 11.5px;
+}
+.memory .memory-b .link {
+  font-size: 11.5px;
+}
+
+/* Confluence guide: "Not working right now" as whole rows */
+.guide .guide-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 7px 0;
+  line-height: 1.4;
+  border-top: 1px solid #ebecf0;
+}
+.guide .guide-row:first-child {
+  border-top: 0;
+}
+.guide .guide-row .category-icon {
+  margin-top: 2px;
+}
+.guide .guide-row-sum {
+  display: block;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guide .guide-row-status {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* read out, not drawn */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Repeat problems: one white panel, rows split by hairlines (no cards in the card) */
+.stage > .insights {
+  padding: 8px 6px 6px;
+}
+.stage > .insights .insights-head {
+  padding: 2px 6px 6px 10px;
+}
+.stage > .insights .insight {
+  margin: 0;
+  padding: 10px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #ebecf0;
+  border-radius: 0;
+  cursor: pointer;
+}
+.stage > .insights .insight:hover {
+  background: #f4f5f7;
+}
+.stage > .insights .insight .category-icon {
+  margin-top: 2px;
+}
+.stage > .insights .ins-m {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.stage > .insights .ins-d {
+  font-size: 12.5px;
+}
+.stage > .insights .ins-foot {
+  border-top: 1px solid #ebecf0;
+  padding: 8px 10px 4px;
+}
+.stage > .insights.focused .insight {
+  cursor: default;
+  padding-bottom: 6px;
+}
+.stage > .insights.focused .insight:hover {
+  background: transparent;
+}
+.stage > .insights.focused .calm-m b {
+  color: var(--teal);
+}
+
+/* Room panel: resolved requests are the room's history, so they stay readable; only their weight steps back */
+.room-panel .card.is-done {
+  opacity: 1;
+  padding: 7px 10px;
+}
+.room-panel .card.is-done .summary {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--ink-2);
+  margin: 2px 0 1px;
+}
+.room-panel .card.is-done .meta {
+  font-size: 11.5px;
+}
+
+/* the map's own controls */
+.stage canvas {
+  outline: none;
 }
 
 /* The request list beside the map: its own scroll inside the fixed-height frame. */
@@ -96,6 +427,36 @@
 }
 .sample-office p {
   margin: 0 0 8px;
+}
+/* loaded: one quiet strip, the undo beside the count, so the list keeps the height */
+.sample-office[data-sample-count]:not([data-sample-count='0']) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 9px 12px 10px 14px;
+  background: #fafbfc;
+}
+.sample-office[data-sample-count]:not([data-sample-count='0']) > p {
+  flex: 1 1 150px;
+  margin: 0;
+}
+.sample-office[data-sample-count]:not([data-sample-count='0']) > .sample-confirm,
+.sample-office[data-sample-count]:not([data-sample-count='0']) > .sample-msg {
+  flex: 1 1 100%;
+  margin-top: 0;
+}
+.sample-msg {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sample-msg span {
+  flex: 1;
+}
+.sample-msg .link-btn {
+  margin: 0;
+  flex: none;
 }
 .sample-office b {
   color: var(--ink);
@@ -186,13 +547,34 @@ html.in-guide #root {
 .guide .guide-foot {
   right: 14px;
 }
+.macro-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
 .guide .small-text {
   font-size: 12px;
   line-height: 1.5;
 }
 .guide .guide-groups li {
-  margin-top: 8px;
+  margin-top: 0;
+  padding: 8px 0;
   line-height: 1.45;
+  border-top: 1px solid #ebecf0;
+}
+.guide .guide-groups li:first-child {
+  border-top: 0;
+}
+.guide .guide-count {
+  float: right;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.guide .plain.links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 16px;
 }
 .guide .known-issues .link {
   margin: 2px 0 6px;

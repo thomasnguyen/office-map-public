@@ -1,0 +1,6 @@
+ok   queue page: FAC requests from Jira · 25 sample
+FAIL sample: a sample office is already loaded; sample:remove first
+     page at the failure: /var/folders/cx/6qm51v7d30n25l7rgvgncbwc0000gn/T/drive-fail-sample.png
+--- exit 1 ; removing the sample office
+ok   WROTE sample:remove: Deleted 25 sample requests. Other FAC requests weren't touched. (FAC requests from Jira)
+FAIL wait: page.waitForTimeout: Target page, context or browser has been closed

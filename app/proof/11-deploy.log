@@ -1,0 +1,9 @@
+# Thu Dec  3 23:01:40 PST 2026: forge deploy -e development --non-interactive --approve MAJOR_VERSION_RULE
+
+✔ Deployed
+
+Deployed Office Map to the development environment with 1 approval acknowledged.
+
+ℹ The version of your app [12.2.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.

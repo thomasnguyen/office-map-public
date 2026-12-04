@@ -17,7 +17,11 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `sample:load` | **yes** | "Load sample office": 25 requests, "Sample:" summaries, label `office-map-sample` |
 | `sample:remove` | **yes** | "Remove sample requests", confirms; deletes only the app's sample requests |
 | `portal` | no | Opens the FAC help center's "Report a maintenance issue" form and waits for the map panel |
-| `room:<roomId>` | no | Clicks a room on the portal panel's map |
+| `room:<roomId>` | no | Clicks a room on the map: opens the room panel on the queue page, drops the pin on the portal panel |
+| `note:make` | **yes** | Resolves the open sample request in Harbour (sample requests only), approves the drafted room note |
+| `note:remove` | **yes** | Deletes the note this session's `note:make` saved, by id. Also runs by itself if the chain fails |
+| `guide` | no | Opens the Confluence office guide page (`app/proof/10-page-url.txt`) and waits for the macro |
+| `repeat` / `repeat:<n>` | no | Queue page: opens "Repeat problems"; with n, picks the nth one (a stacked pair opens Both floors) |
 | `kind:<category>` | no | Picks a category chip and waits for the duplicate check |
 | `automation` | no | Opens FAC's Automation list, finds "Office Map agent: note on new requests", prints draft / enabled / disabled |
 | `shot:<file.png>` | no | 1440x900 screenshot |
@@ -37,6 +41,7 @@ Categories: `hvac` (Heating & cooling), `plumbing`, `electrical`, `cleaning`, `a
 - **Other lanes deploy to the same development environment.** What you see is whatever the last lane deployed. If a selector here stops matching, check `forge deploy` history before blaming your change.
 - **Login.** `factory/state/auth.json` holds the owner's session. Never print or copy it. If a run lands on `id.atlassian.com`, the session expired. A human runs `node app/e2e/save-session.mjs --site demo` again.
 - **Real data is sacred.** Only write to requests you created and labelled. Check with `node app/e2e/census.mjs --site demo --out <after.json> --compare <before.json>` (read-only), which should print `SAME`.
+- **The request list steps aside inside Jira.** The app's frame is about 1040px wide there. While a room panel, "Repeat problems", the both-floors view or the agent's chat is open, the list collapses to its chevron and `.queue li` rows are not in the DOM. Click `.queue .queue-head` to bring it back (`drive.mjs` does this before `list`, `place`, `sample:` and `note:make`), or close the panel.
 - **Selectors.** Use roles and accessible names, our `data-testid` / `data-*` attributes, and `.queue li[data-key]`. Never hashed classes or DOM position. Jira's own classes change without notice.
 
 ## Queue page and floor switcher
@@ -49,7 +54,7 @@ Categories: `hvac` (Heating & cooling), `plumbing`, `electrical`, `cleaning`, `a
 ```
 node app/e2e/drive.mjs --site demo queue floor:both shot:/tmp/both.png floor:2 shot:/tmp/l2.png
 ```
-You should see `ok queue page: FAC requests from Jira`. In the shot: "Open requests" with a count, rows with WAITING FOR SUPPORT / IN PROGRESS pills, and the office with "Level 1", "Level 2", "Both floors" tabs at the bottom left of the map.
+You should see `ok queue page: FAC requests from Jira`. In the shot: "Open requests" with a count, rows with Waiting for support / In progress lozenges (JSM's own names), and the office with "Level 1", "Level 2", "Both floors" tabs at the bottom left of the map.
 
 **Selectors (inside the app frame):**
 - Data tag: `[data-testid="data-source"]`, with `data-source="jira|sample|loading"`, `data-count`, `data-sample`.
@@ -61,7 +66,37 @@ You should see `ok queue page: FAC requests from Jira`. In the shot: "Open reque
 
 **Evidence:** `app/proof/14-drive/queue-both.png`, `app/proof/14-drive/queue-level-2.png`.
 
-**Gotchas:** wait about 1.5 s after a tab click for the floor animation. The list is open requests only.
+**Gotchas:** wait about 1.5 s after a tab click for the floor animation. The list is open requests only, until "Show resolved" (beside the floor tabs) is ticked.
+
+**The app's bar and the keys (brief 11):** the bar at the top of the frame has the app icon, "Office Map", the data tag (`[data-testid="data-source"]`, same attributes as before) and the kinds of request with their icons (`.kind-key`, hidden under 940px). The floor colour key (`.heat-key`: 1 open, 2 open, 3+ open) sits beside the floor tabs, except in the both-floors view of a repeat problem. There's no fps chip any more: the number is still in `window.__officeMapFps` and the console. "Place on map" is at the end of a row's last line (`button.place`, same names).
+
+## Repeat problems and the both-floors view (brief 11)
+
+**Purpose:** rooms with 3 or more requests of one kind in 90 days. Picking one that has the same kind of problem in the room directly above or below opens Both floors on the pair, with the count. The copy says what's worth checking, never a cause.
+
+**How a user gets there:** queue page, the **N repeat problems** pill at the top left of the map (a list on pages 1280px or wider), then a row. "All repeat problems" goes back.
+
+**Drive:**
+```
+node app/e2e/drive.mjs --site demo queue sample:load repeat shot:/tmp/repeat.png repeat:1 shot:/tmp/pair.png sample:remove
+```
+You should see `ok repeat: 3 listed: L2 Bathrooms; L1 Harbour; L1 Kitchen` and `ok repeat:1: L2 Bathrooms (both floors, the stacked pair)`.
+
+**Selectors:** `[data-testid="repeat-problems"]` with `data-state="pill|open|focused"` and `data-count`; rows `.insight[data-insight="<roomId>:<category>"]`; the count on the map `.pipe-count`.
+
+**Preconditions:** the real demo requests have no repeat problem, so the pill only shows with the sample office loaded (always `sample:remove` after).
+
+**Evidence:** `app/proof/11-shots/2-repeat-problems.png`, `app/proof/11-shots/3-both-floors-stacked-pair.png`.
+
+**Gotchas:** a row without a stacked pair opens its room panel and ticks "Show resolved" instead. With a room panel open the list steps back to the pill.
+
+## Room panel on the queue page
+
+**Drive:** `node app/e2e/drive.mjs --site demo queue room:l1-harbour shot:/tmp/room.png` (read-only). Selector: `[data-testid="room-panel"][data-room="l1-harbour"]`. Evidence: `app/proof/11-shots/4-room-panel.png`.
+
+## Local preview shots (no deploy)
+
+`npm run dev` in `app/`, then `node app/e2e/local-shot.mjs <outDir> queue=#1040x684 room=@l1-harbour#1040x684 xray=+repeat+insight#1040x684 portal=portal@l1-kitchen#1000x900 guide=guide#1100x900`. It runs on the invented sample office in the browser, so it's for design work only, never proof of the real site. 1040x684 is the size of the app's frame in Jira at a 1440px window.
 
 ## Place on map
 
@@ -132,11 +167,33 @@ You should see `ok portal: "Report a maintenance issue" form on help center 5, m
 
 ## Room notes (brief 07)
 
-_Stub, for brief 07 to fill in once it lands on main._ Notes live in Forge KVS under `notes:<roomId>` as `{ id, roomId, text, author, fromKey, createdAt, approved }`. Only `approved: true` notes show. Resolvers `getRoomNotes` and `listNotes` in `app/src/notes.js` (not on main as of Dec 3).
+Notes live in Forge KVS under `notes:<roomId>` as `{ id, roomId, text, author, fromKey, createdAt, approved, category }`. Only `approved: true` notes show outside the queue page. Resolvers in `app/src/notes.js`.
+
+**How a user gets there:** queue page, click a room, pick an open request, **Resolve**, say what fixed it, then **Approve and save** (or Save draft, then Approve on the card). The room gets a green line and a green note mark on its label.
+
+**Drive (writes, sample requests only):**
+```
+node app/e2e/drive.mjs --site demo queue sample:load note:make shot:/tmp/note.png guide shot:/tmp/guide.png note:remove sample:remove
+```
+`note:make` prints `WROTE note:make: resolved FAC-123 and approved room note <id> on l1-harbour`. It only ever resolves a request with the Sample tag. The fix text it types starts with "Sample:".
+
+**Selectors:** `[data-testid="room-panel"][data-room]`, `[data-testid="room-note"][data-note][data-approved="yes|no"]`, `.card[data-key] .resolve-btn`, `[data-testid="resolve-dialog"][data-step="resolve|note"]`, buttons "Resolve", "Save draft", "Approve and save", "Approve", "Delete".
+
+**Evidence:** `app/proof/11-shots/4-room-panel-with-note.png`; the full path with the help center check is `judge-path.mjs --site demo --notes` (`app/proof/07-notes-run/`).
+
+**Gotchas:** with a room panel open, "Repeat problems" stays a pill; `repeat` closes the panel first. Run `note:remove` before `sample:remove`. If a chain stops early, `drive.mjs` deletes its own note before it exits and says so.
 
 ## Confluence macro (brief 10)
 
-_Stub, for brief 10 to fill in._
+**Purpose:** the office guide on a Confluence page: the live map (read-only), Known issues (approved room notes; with none, open requests by room) and what's not working right now.
+
+**Drive:** `node app/e2e/drive.mjs --site demo guide shot:/tmp/guide.png` (read-only). It opens the test page "Sample: Office guide (Office Map test)" whose URL is in `app/proof/10-page-url.txt`; `node app/e2e/confluence-guide.mjs` makes that page if it's missing.
+
+**Selectors (inside the macro frame):** `[data-testid="office-guide"]`, `[data-testid="known-issues"]` (room notes are `.rnote` inside it), `[data-testid="data-source"]`, the same floor tabs.
+
+**Evidence:** `app/proof/11-shots/5-confluence-guide.png`.
+
+**Gotchas:** the macro reads FAC through Jira, so the app has to be installed in Jira on the site too. A page has no project, so it's always FAC.
 
 ## Rovo agent (brief 08)
 

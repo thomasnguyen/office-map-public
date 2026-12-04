@@ -67,7 +67,8 @@ function Patch({ room, color, base, pulse, inColumn }: { room: Room; color: stri
   const mat = useRef<THREE.MeshBasicMaterial>(null)
   // a big room tinted as strongly as a small one would shout: the same heat gets a lighter wash over more floor
   const area = (room.x1 - room.x0) * (room.z1 - room.z0)
-  const wash = Math.min(1, Math.max(0.55, Math.sqrt(22 / area)))
+  // and the biggest rooms (the open office) a lighter one still, so the model stays white with a tint, not salmon
+  const wash = Math.min(1, Math.max(area > 45 ? 0.38 : 0.55, Math.sqrt(22 / area) * (area > 45 ? 0.72 : 1)))
   useFrame(({ clock }) => {
     if (!mat.current) return
     const o = (pulse ? base + Math.sin(clock.elapsedTime * 2.4) * 0.05 : base) * wash
@@ -194,7 +195,7 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
           <Outline key={`sel-${room.id}`} room={room} />
         ))}
       <Boxes boxes={walls} color="#ffffff" column={column} ghost={0.06} />
-      <Boxes boxes={caps} color="#8a97ab" column={column} ghost={0.48} />
+      <Boxes boxes={caps} color="#8a97ab" column={column} ghost={0.32} />
       <Boxes boxes={furniture} column={column} ghost={0.04} />
       {rooms.map((room) => (
         <Html portal={labels}
