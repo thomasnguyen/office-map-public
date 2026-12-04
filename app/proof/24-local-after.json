@@ -1,0 +1,329 @@
+{
+  "label": "after",
+  "url": "/var/folders/cx/6qm51v7d30n25l7rgvgncbwc0000gn/T/24-perf/after-dist ?standin",
+  "at": "2026-12-04T16:18:47.841Z",
+  "chrome": "158.0.8127.108",
+  "viewport": "1440x900@2x",
+  "uncapped": false,
+  "bundle": {
+    "entryJsKb": 1405.9,
+    "allJsKb": 2275,
+    "jsChunks": 7,
+    "cssKb": 59,
+    "texturesKb": 154.5,
+    "totalKb": 3944.4
+  },
+  "load": {
+    "firstMapMs": 428,
+    "effectsChunkMs": 57,
+    "domContentLoadedMs": 55,
+    "jsHeapMb": 56,
+    "requests": 10,
+    "transferredKb": 0
+  },
+  "where": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+    "canvas": "2240x1280",
+    "css": "1120x640",
+    "dpr": 2,
+    "model": "maquette-7"
+  },
+  "idle": {
+    "fps": 12,
+    "frames": 120,
+    "rafHz": 60,
+    "drawsPerFrame": 268,
+    "trisPerFrame": 145861,
+    "cpuMsPerFrame": 3.23,
+    "gpuProcessCpuPct": 0,
+    "rendererCpuPct": 4.4
+  },
+  "idleRested": {
+    "fps": 0,
+    "frames": 0,
+    "rendererCpuPct": 1.2
+  },
+  "switches": [
+    {
+      "name": "Level 1 to Level 2 (first time)",
+      "longestTaskMs": 9.7,
+      "busyMs": 130.4,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 61,
+      "top": [
+        "24.2 ms (program)",
+        "7.7 ms Et index-D-Uf4zZY.js:4232",
+        "7.1 ms p index-D-Uf4zZY.js:3830",
+        "6.1 ms (anonymous) index-D-Uf4zZY.js:4280",
+        "5.3 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "5.1 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "3.5 ms m index-D-Uf4zZY.js:4181",
+        "3.3 ms ht index-D-Uf4zZY.js:4232"
+      ]
+    },
+    {
+      "name": "Level 2 to Both floors (first time)",
+      "longestTaskMs": 5.1,
+      "busyMs": 207.3,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 77,
+      "top": [
+        "34.6 ms (program)",
+        "14.8 ms p index-D-Uf4zZY.js:3830",
+        "9.4 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "9.1 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "8.8 ms s index-D-Uf4zZY.js:3830",
+        "8.6 ms ht index-D-Uf4zZY.js:4232",
+        "7.5 ms Et index-D-Uf4zZY.js:4232",
+        "7.3 ms m index-D-Uf4zZY.js:4181"
+      ]
+    },
+    {
+      "name": "Both floors to Level 1",
+      "longestTaskMs": 8.1,
+      "busyMs": 155,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 76,
+      "top": [
+        "28.6 ms (program)",
+        "10 ms p index-D-Uf4zZY.js:3830",
+        "7.9 ms (garbage collector)",
+        "7.2 ms m index-D-Uf4zZY.js:4181",
+        "6.2 ms Et index-D-Uf4zZY.js:4232",
+        "5.9 ms (anonymous) index-D-Uf4zZY.js:4280",
+        "5.6 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "5.4 ms s index-D-Uf4zZY.js:3830"
+      ]
+    },
+    {
+      "name": "Level 1 to Level 2",
+      "longestTaskMs": 3.5,
+      "busyMs": 117.7,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 63,
+      "top": [
+        "24.1 ms (program)",
+        "7.2 ms p index-D-Uf4zZY.js:3830",
+        "6 ms (anonymous) index-D-Uf4zZY.js:4280",
+        "5.8 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "5.5 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "5 ms Et index-D-Uf4zZY.js:4232",
+        "4.1 ms s index-D-Uf4zZY.js:3830",
+        "3.4 ms i index-D-Uf4zZY.js:4232"
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1",
+      "longestTaskMs": 4.4,
+      "busyMs": 123.9,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 63,
+      "top": [
+        "29.5 ms (program)",
+        "7.4 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "6.8 ms p index-D-Uf4zZY.js:3830",
+        "5.7 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "4.5 ms (anonymous) index-D-Uf4zZY.js:4280",
+        "4.5 ms Et index-D-Uf4zZY.js:4232",
+        "3.5 ms s index-D-Uf4zZY.js:3830",
+        "3.4 ms ht index-D-Uf4zZY.js:4232"
+      ]
+    },
+    {
+      "name": "Level 1 to Both floors",
+      "longestTaskMs": 3.6,
+      "busyMs": 210.2,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 75,
+      "top": [
+        "32.7 ms (program)",
+        "14.4 ms p index-D-Uf4zZY.js:3830",
+        "14.2 ms Et index-D-Uf4zZY.js:4232",
+        "11.2 ms ht index-D-Uf4zZY.js:4232",
+        "9.9 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "7.9 ms i index-D-Uf4zZY.js:4232",
+        "6.9 ms s index-D-Uf4zZY.js:3830",
+        "6.7 ms m index-D-Uf4zZY.js:4181"
+      ]
+    },
+    {
+      "name": "Both floors to Level 2",
+      "longestTaskMs": 7.4,
+      "busyMs": 175.6,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 77,
+      "top": [
+        "35.5 ms (program)",
+        "11 ms p index-D-Uf4zZY.js:3830",
+        "7.6 ms Et index-D-Uf4zZY.js:4232",
+        "7 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "6.9 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "6.6 ms ht index-D-Uf4zZY.js:4232",
+        "6.1 ms i index-D-Uf4zZY.js:4232",
+        "5.6 ms (anonymous) index-D-Uf4zZY.js:4280"
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1 (again)",
+      "longestTaskMs": 3.9,
+      "busyMs": 141.1,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 64,
+      "top": [
+        "28.1 ms (program)",
+        "7.1 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "6.8 ms p index-D-Uf4zZY.js:3830",
+        "6.1 ms (anonymous) index-D-Uf4zZY.js:4280",
+        "5.6 ms s index-D-Uf4zZY.js:3830",
+        "5.3 ms ht index-D-Uf4zZY.js:4232",
+        "5 ms (anonymous) Effects-Nvn4kzZN.js:1272",
+        "4.8 ms Et index-D-Uf4zZY.js:4232"
+      ]
+    }
+  ],
+  "switchWorst": {
+    "longestTaskMs": 9.7,
+    "maxFrameGapMs": 16.8
+  },
+  "switchWarm": {
+    "longestTaskMs": 8.1,
+    "maxFrameGapMs": 16.8
+  },
+  "roomClick": {
+    "name": "Click a room (Harbour)",
+    "longestTaskMs": 15.7,
+    "busyMs": 162.7,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 75,
+    "top": [
+      "30.2 ms (program)",
+      "9 ms p index-D-Uf4zZY.js:3830",
+      "8.8 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+      "6.4 ms s index-D-Uf4zZY.js:3830",
+      "6.3 ms (anonymous) index-D-Uf4zZY.js:4280",
+      "5.2 ms Et index-D-Uf4zZY.js:4232",
+      "4.8 ms ht index-D-Uf4zZY.js:4232",
+      "4.7 ms renderBufferDirect index-D-Uf4zZY.js:4232"
+    ]
+  },
+  "roomClose": {
+    "name": "Close the room (Escape)",
+    "longestTaskMs": 6.8,
+    "busyMs": 181.7,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 82,
+    "top": [
+      "40.1 ms (program)",
+      "11.5 ms (anonymous) index-D-Uf4zZY.js:4280",
+      "9.4 ms p index-D-Uf4zZY.js:3830",
+      "8.4 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+      "5.8 ms Et index-D-Uf4zZY.js:4232",
+      "5.4 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+      "5.1 ms m index-D-Uf4zZY.js:4181",
+      "5 ms s index-D-Uf4zZY.js:3830"
+    ]
+  },
+  "insightOpen": {
+    "name": "Open a repeat problem (first time)",
+    "longestTaskMs": 13.3,
+    "busyMs": 384.4,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 93,
+    "top": [
+      "49.4 ms (program)",
+      "28.6 ms p index-D-Uf4zZY.js:3830",
+      "18 ms Et index-D-Uf4zZY.js:4232",
+      "16.7 ms s index-D-Uf4zZY.js:3830",
+      "15.1 ms ht index-D-Uf4zZY.js:4232",
+      "15.1 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+      "12.2 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+      "12.1 ms i index-D-Uf4zZY.js:4232"
+    ]
+  },
+  "insightClose": {
+    "name": "Back to Level 1",
+    "longestTaskMs": 5.9,
+    "busyMs": 200.6,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 75,
+    "top": [
+      "32.6 ms (program)",
+      "14.8 ms p index-D-Uf4zZY.js:3830",
+      "11.6 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+      "10.7 ms s index-D-Uf4zZY.js:3830",
+      "7.9 ms i index-D-Uf4zZY.js:4232",
+      "6.4 ms m index-D-Uf4zZY.js:4181",
+      "6 ms Et index-D-Uf4zZY.js:4232",
+      "5.9 ms renderBufferDirect index-D-Uf4zZY.js:4232"
+    ]
+  },
+  "insightAgain": {
+    "name": "Open a repeat problem (again)",
+    "longestTaskMs": 8.3,
+    "busyMs": 390.4,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 92,
+    "top": [
+      "50.7 ms (program)",
+      "31.1 ms p index-D-Uf4zZY.js:3830",
+      "28.1 ms s index-D-Uf4zZY.js:3830",
+      "22.8 ms Et index-D-Uf4zZY.js:4232",
+      "16.3 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+      "14.7 ms bindVertexArray",
+      "13.3 ms ht index-D-Uf4zZY.js:4232",
+      "13.3 ms updateMatrixWorld index-D-Uf4zZY.js:8"
+    ]
+  },
+  "hover": {
+    "fps": 49.8,
+    "maxFrameGapMs": 16.8,
+    "longTasks": [],
+    "cpuMsPerFrame": 3.67
+  },
+  "settle": [
+    {
+      "name": "Level 1 to Level 2",
+      "settledMs": 770,
+      "lastFrameMs": 3153
+    },
+    {
+      "name": "Level 2 to Both floors",
+      "settledMs": 1096,
+      "lastFrameMs": 3162
+    },
+    {
+      "name": "Both floors to Level 1",
+      "settledMs": 1096,
+      "lastFrameMs": 3179
+    }
+  ],
+  "orbit": {
+    "fps": 60,
+    "interval": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "max": 16.8
+    },
+    "drawsPerFrame": 354,
+    "trisPerFrame": 222883,
+    "cpuMsPerFrame": 4.23,
+    "longTasks": []
+  },
+  "hidden": {
+    "fps": 0,
+    "frames": 0
+  }
+}

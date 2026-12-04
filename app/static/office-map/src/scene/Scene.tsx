@@ -1,7 +1,6 @@
 import { CameraControls, Html } from '@react-three/drei'
 import { Canvas, addEffect, useFrame, useThree } from '@react-three/fiber'
-import { EffectComposer, N8AO, SMAA } from '@react-three/postprocessing'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { FLOOR_GAP, FLOOR_NAMES, PLAN_D, PLAN_W, ROOMS, WALL_H, roomAt, toWorldX, toWorldZ, type Room } from '../data/office'
@@ -16,6 +15,10 @@ import { NoteMarks } from './Notes'
 import { DraftPin, Pins } from './Pins'
 import { LabelLayer, useLabelLayer } from './labels'
 import './scene.css'
+
+/** fetched beside the bundle, not in front of it (see Effects.tsx); asked for at once, so it is usually there by the first frame */
+const effects = import('./Effects')
+const Effects = lazy(() => effects)
 
 const TEAL = '#0e9f9f'
 /** which cut of the model this is: the shot scripts wait for it, so a round is never shot on the build before */
@@ -376,16 +379,11 @@ function Pacer() {
       wake(250)
       if (now.hoverTicket === was.hoverTicket) cast(250)
     })
-    const offEffect = addEffect(() => {
-      pace.wasHot = pace.hot
-      pace.hot = false
-    })
     return () => {
       io.disconnect()
       document.removeEventListener('visibilitychange', apply)
       for (const e of events) window.removeEventListener(e, touched, { capture: true })
       off()
-      offEffect()
       if (mine) shownMaps--
       pace.shown = shownMaps > 0
     }
@@ -411,6 +409,11 @@ function Pacer() {
 }
 /** maps on the page that are showing right now (the builder's preview is a second one) */
 let shownMaps = 0
+// once for the page, before each round of frames: was a full-rate frame asked for during the last one?
+addEffect(() => {
+  pace.wasHot = pace.hot
+  pace.hot = false
+})
 
 /** soft daylight from all round (a studio room, built in code, no file to fetch): what gives pin heads and tiles their sheen */
 function Daylight() {
@@ -455,7 +458,8 @@ const LOOK = {
   aoRadius: 0.7,
 }
 
-type Quality = 'high' | 'low'
+/** mid: everything high has, drawn at three quarters of the pixel ratio (the frame is fill-bound: 3.8 ms against 6.5 on an M5 Pro) */
+type Quality = 'high' | 'mid' | 'low'
 const pinned = () => (typeof window === 'undefined' ? undefined : (window as unknown as { __officeMapQuality?: Quality }).__officeMapQuality)
 
 /** a software renderer (headless test browsers, a machine with no GPU) starts without the extras instead of finding out the slow way */
@@ -471,13 +475,17 @@ function softwareRenderer(): boolean {
   }
 }
 
-/** if the machine can't hold 30 fps with the extras on (a software renderer, an old laptop), drop them */
-function Governor({ onLow }: { onLow: () => void }) {
+/**
+ * If the machine can't hold 50 fps while the map moves, draw fewer pixels (the same picture, a little softer); if
+ * it can't hold 30 with the extras on (a software renderer, an old laptop), drop them.
+ */
+function Governor({ onSlow }: { onSlow: (fps: number) => void }) {
   const t0 = useRef(0)
   const last = useRef(0)
   const busy = useRef(0)
   const frames = useRef(0)
   const slow = useRef(0)
+  const soft = useRef(0)
   useFrame(() => {
     const now = performance.now()
     if (!t0.current) t0.current = now + 1200 // let the first frames compile shaders
@@ -494,7 +502,12 @@ function Governor({ onLow }: { onLow: () => void }) {
     frames.current = 0
     busy.current = 0
     slow.current = fps < 30 ? slow.current + 1 : 0
-    if (slow.current >= 2) onLow()
+    soft.current = fps < 50 ? soft.current + 1 : 0
+    if (slow.current >= 2) onSlow(0)
+    else if (soft.current >= 2) {
+      soft.current = 0
+      onSlow(fps)
+    }
   })
   return null
 }
@@ -662,7 +675,8 @@ function useLabelTidy(layer: RefObject<HTMLDivElement | null>) {
     const tick = () => {
       // labels move only when a frame is drawn: once the map has been at rest for a few ticks there is nothing to tidy
       // (a panel that opens or closes moves the camera, which draws frames)
-      if (pace.frames === seen && ++quiet > 4) return
+      // (still looked at every fifth tick, for a panel that opened without moving anything)
+      if (pace.frames === seen && ++quiet > 4 && quiet % 5) return
       if (pace.frames !== seen) quiet = 0
       seen = pace.frames
       const el = layer.current
@@ -699,7 +713,7 @@ export function Scene() {
   // full quality: drawn at 1.5x to 2x (capped) with 4x multisampling, soft contact shading and an edge-smoothing pass
   const [quality, setQuality] = useState<Quality>(() => pinned() ?? (softwareRenderer() ? 'low' : 'high'))
   const ratio = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
-  const dpr = quality === 'high' ? Math.min(2, Math.max(1.5, ratio)) : Math.min(1.25, ratio)
+  const dpr = quality === 'high' ? Math.min(2, Math.max(1.5, ratio)) : quality === 'mid' ? Math.max(1, Math.min(1.5, ratio * 0.75)) : Math.min(1.25, ratio)
   perf.low = quality === 'low'
   useEffect(() => {
     wake(500)
@@ -730,21 +744,21 @@ export function Scene() {
             intensity={L.sun}
             color={L.sunColor}
             castShadow
-            shadow-mapSize={quality === 'high' ? [4096, 4096] : [1024, 1024]}
+            shadow-mapSize={quality !== 'low' ? [4096, 4096] : [1024, 1024]}
             shadow-camera-left={-reach}
             shadow-camera-right={reach}
             shadow-camera-top={reach}
             shadow-camera-bottom={-reach}
             shadow-camera-near={1}
             shadow-camera-far={90}
-            shadow-radius={quality === 'high' ? L.shadowRadius : 3}
+            shadow-radius={quality !== 'low' ? L.shadowRadius : 3}
             shadow-bias={-0.0003}
             shadow-normalBias={0.02}
           />
           <directionalLight position={[14, 10, -8]} intensity={0.2} color="#d6e4ff" />
           <Daylight />
           <Pacer />
-          {quality === 'high' && !pinned() && <Governor onLow={() => setQuality('low')} />}
+          {quality !== 'low' && !pinned() && <Governor onSlow={(fps) => setQuality((q) => (fps < 30 ? 'low' : q === 'high' ? 'mid' : q))} />}
           <Drivers columnOn={!!column} sun={sun} />
           <Ground />
           <FloorModel floor={1} visible={showL1} showLabels={view !== 'all'} column={column} />
@@ -755,11 +769,10 @@ export function Scene() {
           {insight && <XrayPipe key={insight.id} insight={insight} />}
           <CameraDirector />
           <ScreenProbe />
-          {quality === 'high' && (
-            <EffectComposer multisampling={4} enableNormalPass={false} frameBufferType={THREE.UnsignedByteType}>
-              <N8AO halfRes aoRadius={L.aoRadius} distanceFalloff={1} intensity={L.ao} quality="high" color={L.aoColor} />
-              <SMAA />
-            </EffectComposer>
+          {quality !== 'low' && (
+            <Suspense fallback={null}>
+              <Effects ao={L.ao} aoColor={L.aoColor} aoRadius={L.aoRadius} />
+            </Suspense>
           )}
         </Canvas>
       </LabelLayer.Provider>

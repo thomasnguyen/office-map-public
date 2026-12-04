@@ -178,8 +178,10 @@ async function processes(browser) {
  * The measurement. `app` is the frame the map is in (the page itself locally, the Forge iframe on a site).
  * The sample office should already be loaded, the map on its first floor, and the pointer parked off the map.
  */
-export async function measure(page, app, { log = console.log, browser = page.context().browser() } = {}) {
+export async function measure(page, app, { log = console.log, browser = page.context().browser(), only = '' } = {}) {
   const out = {}
+  /** --only idle,rested,switch,room,insight,hover,settle,orbit,hidden: just those parts */
+  const want = (n) => !only || String(only).split(',').includes(n)
   const ev = (fn, arg) => app.evaluate(fn, arg)
   out.where = await ev(() => {
     const cv = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]
@@ -192,6 +194,7 @@ export async function measure(page, app, { log = console.log, browser = page.con
   await sleep(4000)
 
   // 1. idle for 10 s
+  if (want('idle')) {
   const p0 = await processes(browser)
   await ev(() => window.__perf.start())
   await sleep(10_000)
@@ -199,8 +202,10 @@ export async function measure(page, app, { log = console.log, browser = page.con
   const p1 = await processes(browser)
   out.idle = { fps: idle.fps, frames: idle.frames, rafHz: idle.rafHz, drawsPerFrame: idle.drawsPerFrame, trisPerFrame: idle.trisPerFrame, cpuMsPerFrame: idle.cpuMsPerFrame, gpuProcessCpuPct: p0 && p1 ? round(((p1.gpu - p0.gpu) / 10) * 100) : null, rendererCpuPct: p0 && p1 ? round(((p1.renderer - p0.renderer) / 10) * 100) : null }
   log(`  idle 10 s: ${idle.fps} frames/s rendered (${idle.frames} frames), ${idle.drawsPerFrame} draw calls and ${idle.trisPerFrame} triangles a frame, GPU process ${out.idle.gpuProcessCpuPct}% CPU, renderers ${out.idle.rendererCpuPct}%`)
+  }
   // and again once the page has been left alone for 28 s (the repeat rooms' slow pulse rests after 20 s without input)
-  await sleep(14_000)
+  if (want('rested')) {
+  await sleep(want('idle') ? 14_000 : 24_000)
   const q0 = await processes(browser)
   await ev(() => window.__perf.start())
   await sleep(10_000)
@@ -208,6 +213,7 @@ export async function measure(page, app, { log = console.log, browser = page.con
   const q1 = await processes(browser)
   out.idleRested = { fps: rest.fps, frames: rest.frames, rendererCpuPct: q0 && q1 ? round(((q1.renderer - q0.renderer) / 10) * 100) : null }
   log(`  idle 10 s, 28 s after the last input: ${rest.fps} frames/s rendered (${rest.frames} frames), renderers ${out.idleRested.rendererCpuPct}% CPU`)
+  }
 
   // 2. floor switches: the longest main-thread task (CPU profile), long tasks, the worst frame gap
   const tabs = app.locator('[role=tablist]:not([hidden]) [role=tab]')
@@ -231,7 +237,7 @@ export async function measure(page, app, { log = console.log, browser = page.con
     return row
   }
   out.switches = []
-  if (nTabs >= 3) {
+  if (nTabs >= 3 && want('switch')) {
     const seq = [[1, 'Level 1 to Level 2 (first time)'], [2, 'Level 2 to Both floors (first time)'], [0, 'Both floors to Level 1'], [1, 'Level 1 to Level 2'], [0, 'Level 2 to Level 1'], [2, 'Level 1 to Both floors'], [1, 'Both floors to Level 2'], [0, 'Level 2 to Level 1 (again)']]
     for (const [i, name] of seq) out.switches.push(await act(name, () => tabs.nth(i).click()))
     out.switchWorst = { longestTaskMs: Math.max(...out.switches.map((s) => s.longestTaskMs)), maxFrameGapMs: Math.max(...out.switches.map((s) => s.maxFrameGapMs ?? 0)) }
@@ -242,7 +248,7 @@ export async function measure(page, app, { log = console.log, browser = page.con
   const point = (room) => ev((r) => window.__officeMapScreenPoint?.(r), room)
   const box = await app.locator('canvas').first().boundingBox()
   const pt = await point('l1-harbour')
-  if (pt) {
+  if (pt && want('room')) {
     out.roomClick = await act('Click a room (Harbour)', () => page.mouse.click(box.x + pt.x, box.y + pt.y))
     out.roomClose = await act('Close the room (Escape)', async () => {
       const close = app.locator('[data-testid="room-panel"] button[aria-label*="lose"]').first()
@@ -252,12 +258,12 @@ export async function measure(page, app, { log = console.log, browser = page.con
   }
   // a repeat problem on two floors: the x-ray, where walls turn to glass
   const pill = app.locator('[data-testid="repeat-problems"][data-state="pill"]')
-  if (await pill.count()) {
+  if (want('insight') && (await pill.count())) {
     await pill.click()
     await sleep(2500)
   }
   const insight = app.locator('[data-testid="repeat-problems"] .insight').first()
-  if (await insight.count()) {
+  if (want('insight') && (await insight.count())) {
     out.insightOpen = await act('Open a repeat problem (first time)', () => insight.click(), 4500)
     out.insightClose = await act('Back to Level 1', () => tabs.nth(0).click())
     if (await app.locator('[data-testid="repeat-problems"] .insight').count()) {
@@ -268,6 +274,7 @@ export async function measure(page, app, { log = console.log, browser = page.con
   }
   await page.mouse.move(4, 4)
   await sleep(600)
+  if (want('hover')) {
   await ev(() => window.__perf.start())
   for (let i = 0; i <= 120; i++) {
     await page.mouse.move(box.x + box.width * (0.25 + 0.5 * (i / 120)), box.y + box.height * (0.5 + 0.12 * Math.sin(i / 9)))
@@ -279,10 +286,11 @@ export async function measure(page, app, { log = console.log, browser = page.con
   log(`  hover sweep: ${hov.fps} frames/s, worst frame gap ${hov.maxRafGap} ms, ${hov.cpuMsPerFrame} ms of script a frame`)
   await page.mouse.move(4, 4)
   await sleep(1500)
+  }
 
   // 4. click to settled: when the picture stops changing after a floor switch
   out.settle = []
-  if (nTabs >= 3) {
+  if (nTabs >= 3 && want('settle')) {
     for (const [i, name] of [[1, 'Level 1 to Level 2'], [2, 'Level 2 to Both floors'], [0, 'Both floors to Level 1']]) {
       await ev(() => window.__perf.start(true))
       await sleep(100)
@@ -298,6 +306,7 @@ export async function measure(page, app, { log = console.log, browser = page.con
   }
 
   // 5. orbit: drag the map round for 4 s
+  if (want('orbit')) {
   const cx = box.x + box.width / 2
   const cy = box.y + box.height * 0.55
   await page.mouse.move(cx, cy)
@@ -315,8 +324,10 @@ export async function measure(page, app, { log = console.log, browser = page.con
   log(`  orbit 4 s: ${orb.fps} frames/s, frame interval p50 ${orb.interval.p50} / p95 ${orb.interval.p95} / max ${orb.interval.max} ms, ${orb.cpuMsPerFrame} ms of script a frame, ${orb.drawsPerFrame} draw calls, ${orb.trisPerFrame} triangles`)
   await page.mouse.move(4, 4)
   await sleep(2500)
+  }
 
   // 6. hidden tab: nothing may draw (the page is told it is hidden; a real hidden tab also stops rAF itself)
+  if (want('hidden')) {
   await ev(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
@@ -335,6 +346,7 @@ export async function measure(page, app, { log = console.log, browser = page.con
   })
   if (nTabs >= 3) await tabs.nth(0).click().catch(() => {})
   await sleep(2000)
+  }
   await cdp.detach().catch(() => {})
   return out
 }
@@ -412,7 +424,8 @@ async function main() {
     await page.goto(url, { waitUntil: 'domcontentloaded' })
     await page.locator('canvas').first().waitFor({ timeout: 30_000 })
     await page.waitForFunction(() => window.__perf.firstDraw > 0, null, { timeout: 30_000 })
-    const load = await page.evaluate(() => ({ firstMapMs: Math.round(window.__perf.firstDraw), domContentLoadedMs: Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd), jsHeapMb: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }))
+    await page.waitForTimeout(400)
+    const load = await page.evaluate(() => ({ firstMapMs: Math.round(window.__perf.firstDraw), effectsChunkMs: Math.round(performance.getEntriesByType('resource').find((r) => /Effects-/.test(r.name))?.responseEnd ?? 0) || null, domContentLoadedMs: Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd), jsHeapMb: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }))
     return { ctx, page, load: { ...load, requests, transferredKb: Math.round(bytes / 1024) } }
   }
   const sample = async (page) => {
@@ -424,23 +437,23 @@ async function main() {
   }
 
   console.log(`${out.label || 'run'}: ${out.url}, Chrome ${out.chrome}, ${out.viewport}${args.uncapped ? ', frame rate uncapped' : ''}`)
-  {
-    // load: three cold loads, the median
+  if (!args.only || String(args.only).split(',').includes('load')) {
+    // load: five cold loads, the median
     const loads = []
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const { ctx, load } = await open()
       loads.push(load)
       await ctx.close()
     }
     loads.sort((a, b) => a.firstMapMs - b.firstMapMs)
-    out.load = loads[1]
-    console.log(`  load: first map drawn at ${out.load.firstMapMs} ms (three loads: ${loads.map((l) => l.firstMapMs).join(', ')}), ${out.load.requests} requests`)
+    out.load = loads[2]
+    console.log(`  load: first map drawn at ${out.load.firstMapMs} ms (five loads: ${loads.map((l) => l.firstMapMs).join(', ')}), ${out.load.requests} requests`)
   }
-  {
+  if (args.only !== 'load') {
     const { ctx, page } = await open()
     await sample(page)
     await sleep(2500)
-    Object.assign(out, await measure(page, page.mainFrame(), { browser }))
+    Object.assign(out, await measure(page, page.mainFrame(), { browser, only: args.only }))
     await ctx.close()
   }
   if (args.shots) {

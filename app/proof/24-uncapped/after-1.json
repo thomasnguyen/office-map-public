@@ -1,0 +1,43 @@
+{
+  "label": "after-uncapped-1",
+  "url": "static/office-map/build ?standin",
+  "at": "2026-12-04T16:29:50.079Z",
+  "chrome": "158.0.8127.108",
+  "viewport": "1440x900@2x",
+  "uncapped": true,
+  "bundle": {
+    "entryJsKb": 1405.8,
+    "allJsKb": 2274.9,
+    "jsChunks": 7,
+    "cssKb": 59,
+    "texturesKb": 154.5,
+    "totalKb": 3944.3
+  },
+  "where": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+    "canvas": "2240x1280",
+    "css": "1120x640",
+    "dpr": 2,
+    "model": "maquette-7"
+  },
+  "switches": [],
+  "hover": {
+    "fps": 145,
+    "maxFrameGapMs": 17.8,
+    "longTasks": [],
+    "cpuMsPerFrame": 7.35
+  },
+  "settle": [],
+  "orbit": {
+    "fps": 162.5,
+    "interval": {
+      "p50": 6.3,
+      "p95": 7.7,
+      "max": 13
+    },
+    "drawsPerFrame": 367,
+    "trisPerFrame": 217796,
+    "cpuMsPerFrame": 5.59,
+    "longTasks": []
+  }
+}

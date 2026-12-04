@@ -341,18 +341,9 @@ function RoomSlab({ room, visible, inColumn }: { room: Room; visible: boolean; i
       onPointerOver={(e) => {
         if (!visible) return
         e.stopPropagation()
+        hover.room = room.id
+        wake()
         document.body.style.cursor = mode === 'browse' ? 'pointer' : 'crosshair'
-        // while the map is being dragged round, the rooms the pointer crosses stay down
-        if (e.buttons) return
-        hover.room = room.id
-        wake()
-      }}
-      onPointerMove={(e) => {
-        // (the room under the pointer when the drag ends rises on the next move)
-        if (!visible || e.buttons || hover.room === room.id) return
-        e.stopPropagation()
-        hover.room = room.id
-        wake()
       }}
       onPointerOut={() => {
         if (hover.room === room.id) hover.room = null
