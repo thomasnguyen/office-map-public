@@ -11,3 +11,5 @@ Done when:
 
 ### Known item from the coordinator (2026-12-04)
 - The queue page header reads "FAC requests from Jira · 24 sample" while the sample panel says "25 sample requests in FAC" (seen in 25's site pair 02). One of them counts open requests and the other all of them: make them agree, or say which is which.
+- **Floor switches feel slow:** brief 24 measured click → settled at 770 / 1096 / 1096 ms (Level 1 → 2 → Both). The eye-candy motion rules put UI transitions under about 400 ms. The owner feels this as lag. Shorten the floor and camera transitions to roughly 350–450 ms with an ease-out (move on the first frame), keep them smooth, and re-measure with 24's harness (`app/proof/24-*`, the perf script).
+- **Lazy-load the room builder** (about 180 KB) from `App.tsx`, as brief 24 recommended; keep 24's render-on-demand intact (any new animation must call `invalidate()`).
