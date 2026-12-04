@@ -23,6 +23,7 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `guide` | no | Opens the Confluence office guide page (`app/proof/10-page-url.txt`) and waits for the macro |
 | `repeat` / `repeat:<n>` | no | Queue page: opens "Repeat problems"; with n, picks the nth one (a stacked pair opens Both floors) |
 | `kind:<category>` | no | Picks a category chip and waits for the duplicate check |
+| `addme` | **yes** | After `kind:`: clicks "Add me to FAC-n" on the duplicate (sample requests only), checks the participant with the REST API |
 | `automation` | no | Opens FAC's Automation list, finds "Office Map agent: note on new requests", prints draft / enabled / disabled |
 | `shot:<file.png>` | no | 1440x900 screenshot |
 | `wait:<ms>` | no | Waits |
@@ -140,6 +141,14 @@ Load prints `WROTE sample:load: Added 25 sample requests to FAC. 11 moved to a D
 **Preconditions:** saved login with permission to create and delete FAC issues. `sample:load` refuses if a sample is already loaded.
 
 **Evidence:** `app/proof/14-drive/sample-loaded.png`, `app/proof/14-drive/sample-removed.png`, `app/proof/14-census.log` (back to 266 FAC requests, 0 labelled).
+
+**Real help-center requests (lane 21):** in a service desk project the sample requests go through `POST /rest/servicedeskapi/request` with the best-fitting request type ("Report a maintenance issue" on the demo site), then get the mark, spot and label, and their reporter is cleared (`notifyUsers=false`) so the loading admin gets "Add me" in the help center, like a colleague would. The queue shows the made-up reporter from the sample mark. A project that isn't a service desk falls back to the old bulk create. Proof chain:
+
+```
+node app/e2e/drive.mjs --site demo queue sample:load portal room:l1-kitchen kind:plumbing shot:/tmp/addme.png addme shot:/tmp/added.png queue sample:remove
+```
+
+Evidence: `app/proof/21-portal-addme.png`, `app/proof/21-portal-added.png`, `app/proof/21-REPORT.md`.
 
 **Gotchas:** loading takes up to a minute (25 creates plus workflow transitions). Always run `sample:remove` in the same session of work, and run the census after. The full load-and-check: `judge-path.mjs --site demo --sample-office`.
 
