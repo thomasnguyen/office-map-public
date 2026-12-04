@@ -1,0 +1,74 @@
+{
+  "target": "https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449",
+  "finishedAt": "2026-12-04T21:56:20.590Z",
+  "appFrame": null,
+  "fps": null,
+  "source": null,
+  "sourceText": null,
+  "placed": null,
+  "sampleOffice": null,
+  "portal": null,
+  "notes": null,
+  "agent": null,
+  "space": null,
+  "tour": {
+    "project": "FAC",
+    "steps": {
+      "1": "Level 2 lifts off Level 1. A room's shading is how many requests are open there now.",
+      "2": "One kind of problem, in one room and in the room directly above or below it. The panel on the map says what's worth checking.",
+      "3": "Harbour has no approved room note yet. Resolving a request there drafts one from what fixed it."
+    },
+    "before": {
+      "space": "FAC",
+      "requestType": "44"
+    },
+    "chose": {
+      "space": "FAC",
+      "requestType": "44"
+    },
+    "sampleText": "Facilities requests from Jira · 25 sample",
+    "hint": "Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack.",
+    "room": "l1-harbour",
+    "approvedNotes": 0,
+    "removed": "Deleted 25 sample requests. Other FAC requests weren't touched.",
+    "after": {
+      "space": "FAC",
+      "requestType": "44"
+    },
+    "ok": false
+  },
+  "shots": [
+    {
+      "file": "01-tour-start.png",
+      "note": "nothing chosen: one primary button, \"Try it with sample data\", and the quiet \"Choose a request type instead\""
+    },
+    {
+      "file": "02-tour-loading.png",
+      "note": "the click: the space is chosen, the sample office is loading, the five steps are already laid out"
+    },
+    {
+      "file": "03-tour-ready.png",
+      "note": "one click later: Office Map uses FAC (request type 44), \"Facilities requests from Jira · 25 sample\", and the tour"
+    },
+    {
+      "file": "04-tour-1-both-floors.png",
+      "note": "step 1, See both floors"
+    },
+    {
+      "file": "05-tour-2-repeat-problem.png",
+      "note": "step 2, Find the repeat problem: l2-bath:plumbing, \"Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack.\""
+    },
+    {
+      "file": "06-tour-site-as-found.png",
+      "note": "put back: Office Map uses FAC, request type 44; the sample office removed"
+    }
+  ],
+  "failures": [
+    {
+      "step": "tour-step-3-room-note",
+      "error": "no approved note, and the line offers no Resolve"
+    }
+  ],
+  "appConsoleErrors": [],
+  "hostPageConsoleErrors": 14
+}

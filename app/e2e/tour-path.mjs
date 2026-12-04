@@ -95,8 +95,11 @@ export async function runTour({ page, context, step, shot, timeout, findFrame, q
       await clickStep(3, () => panel.waitFor({ timeout: 15_000 }))
       result.room = await panel.getAttribute('data-room')
       result.approvedNotes = await panel.locator('[data-testid="room-note"][data-approved="yes"]').count()
+      // Jira's search can list the newest sample request a little late: the page reads again by itself, the line follows
+      if (!result.approvedNotes) await tour().locator('[data-testid="tour-resolve"]').waitFor({ timeout: 75_000 }).catch(() => {})
       const offer = await tour().locator('[data-testid="tour-resolve"]').count()
-      if (!result.approvedNotes && !offer) throw new Error('no approved note, and the line offers no Resolve')
+      if (!result.approvedNotes && !offer) throw new Error(`no approved note, and the line offers no Resolve: ${await line()}`)
+      result.steps[3] = await line()
       await shot('tour-3-room-note', `step 3, Read a room note: ${result.room}, ${result.approvedNotes} approved note(s)${offer ? '; the line offers Resolve on the sample request' : ''}`)
     })) &&
     (await step('tour-step-4-help-center', async () => {
@@ -112,7 +115,7 @@ export async function runTour({ page, context, step, shot, timeout, findFrame, q
       }
       result.helpCenterPath = new URL(tab.url()).pathname
       if (panel) {
-        await (await panel.frameElement()).scrollIntoViewIfNeeded().catch(() => {})
+        await panel.frameElement().then((el) => el.scrollIntoViewIfNeeded()).catch(() => {}) // the local preview's form is the page itself
         await tab.waitForTimeout(2500)
       }
       await shot('tour-4-help-center-tab', `step 4, the new tab: ${result.helpCenterPath}${panel ? ', the map panel showing' : ', NO map panel'}`, tab)

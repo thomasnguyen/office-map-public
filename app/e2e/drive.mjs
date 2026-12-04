@@ -615,7 +615,7 @@ async function main() {
             if (!panel) await tab.waitForTimeout(500)
           }
           const path = new URL(tab.url()).pathname
-          if (panel) { await (await panel.frameElement()).scrollIntoViewIfNeeded().catch(() => {}); await tab.waitForTimeout(2500) }
+          if (panel) { await panel.frameElement().then((el) => el.scrollIntoViewIfNeeded()).catch(() => {}); await tab.waitForTimeout(2500) }
           if (a.file) { mkdirSync(dirname(a.file), { recursive: true }); await tab.screenshot({ path: a.file }) }
           await tab.close()
           if (!panel) throw new Error(`the new tab (${path}) never showed the map panel`)

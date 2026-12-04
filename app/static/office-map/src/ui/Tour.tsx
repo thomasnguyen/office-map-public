@@ -3,7 +3,7 @@
 // with nothing chosen and no sample office yet), then the load's progress with the five steps already laid out,
 // then the tour: each step does what it names when clicked, ticks, and says in one line what you're looking at.
 // The row never covers the map. "Hide tour" is remembered in this browser; "Take the tour" in the bar brings it back.
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useChatAsk } from '../agent/chat'
 import { findRoom } from '../data/office'
 import { deskPlan } from '../data/sample'
@@ -52,6 +52,29 @@ async function tryIt() {
   after.dismissSample()
 }
 
+/**
+ * Just after a load, Jira's search can take a while to list the newest requests (seen on the demo site: 24 of 25,
+ * and step 3 had no request to offer). While the list shows fewer sample requests than the app made, read again
+ * every few seconds, quietly: pins already on the map stay put. Gives up after a minute.
+ */
+function useCatchUp() {
+  const behind = useStore((s) => s.source === 'jira' && s.sampleBusy === null && s.sampleCount > 0 && s.tickets.filter((t) => t.sample).length < s.sampleCount)
+  const tries = useRef(0)
+  const [round, setRound] = useState(0)
+  useEffect(() => {
+    if (!behind) return void (tries.current = 0)
+    if (tries.current >= 15) return
+    const id = setTimeout(() => {
+      tries.current++
+      void useStore
+        .getState()
+        .loadRequests(true, true)
+        .finally(() => setRound((n) => n + 1))
+    }, 4000)
+    return () => clearTimeout(id)
+  }, [behind, round])
+}
+
 /** the room step 3 opens: Harbour, or on a company's own plan the first room with an approved note or a sample request */
 function tourRoom(): string | null {
   if (findRoom(TOUR_ROOM)) return TOUR_ROOM
@@ -83,7 +106,7 @@ async function runStep(id: StepId) {
         // just after a load, Jira's search can take a while to return the new requests: read again for a bit
         tour.set({ working: 2, last: 2, noRepeat: false })
         for (let i = 0; i < 5 && !hit; i++) {
-          await useStore.getState().loadRequests()
+          await useStore.getState().loadRequests(true, true)
           hit = find()
           if (!hit) await wait(4000)
         }
@@ -107,8 +130,8 @@ async function runStep(id: StepId) {
       await openHelpCenter(reportFormPath(useSpace.getState().setup?.space ?? null)).catch((e) => console.error('[office-map] could not open the help center:', e))
       return tour.tick(4)
     case 5:
-      // one supporting panel at a time: the room panel steps out for the chat
-      store.selectRoom(null)
+      // one supporting panel at a time: the room panel steps out for the chat, and the map pulls back to the whole floor
+      store.setView(store.view)
       useChatAsk.getState().ask(TOUR_QUESTION)
       return tour.tick(5)
   }
@@ -160,7 +183,7 @@ function StepLine({ step }: { step: StepId | null }) {
       )
     }
     case 4:
-      return <>The report form opened in a new tab. There: click the Kitchen, pick Plumbing. If a request is already open, Office Map offers "Add me".</>
+      return <>Opened in a new tab: scroll to the map, click the Kitchen, pick Plumbing. If a request is already open there, Office Map offers "Add me".</>
     case 5:
       return <>Asked for you: "{TOUR_QUESTION}" The answer comes from the same requests, and each row opens its place on the map.</>
   }
@@ -217,6 +240,7 @@ export function TourRow() {
   const progress = useStore((s) => s.sampleProgress)
   const name = setup?.hereName ?? setup?.here ?? 'this space'
   const loading = phase === 'choosing' || phase === 'loading'
+  useCatchUp()
 
   if (start && !loading)
     return (

@@ -68,8 +68,11 @@ interface State {
   jiraError: string | null
   /** request keys whose new spot is being written to Jira right now */
   saving: Record<string, true>
-  /** withSamples false (the Confluence guide): skip the sample-office list, whose resolver the macro doesn't have */
-  loadRequests: (withSamples?: boolean) => Promise<void>
+  /**
+   * withSamples false (the Confluence guide): skip the sample-office list, whose resolver the macro doesn't have.
+   * quiet (the tour's catch-up read, brief 36): only requests that are new drop in, and a failed read changes nothing.
+   */
+  loadRequests: (withSamples?: boolean, quiet?: boolean) => Promise<void>
   /** true when the requests come from the self-test's local stand-in, not a real site */
   standIn: boolean
   /** how many sample requests Office Map created in this project (from app storage) */
@@ -252,6 +255,15 @@ function openingDrops(tickets: Ticket[]): Record<string, number> {
   return out
 }
 
+/** a quiet re-read: the pins already on the map stay put, only the requests that are new drop in */
+function laterDrops(drops: Record<string, number>, before: Ticket[], after: Ticket[]): Record<string, number> {
+  const had = new Set(before.map((t) => t.key))
+  const out = { ...drops }
+  const t0 = performance.now() + 200
+  after.filter((t) => !had.has(t.key) && t.status !== 'done').forEach((t, i) => (out[t.key] = t0 + i * 45))
+  return out
+}
+
 // Inside Jira, start empty and load the project's requests; never flash the sample office first.
 const forge = inJira()
 const initial = forge ? [] : load()
@@ -275,7 +287,7 @@ export const useStore = create<State>((set, get) => ({
   sampleBatches: 0,
   samplePending: false,
 
-  loadRequests: async (withSamples = true) => {
+  loadRequests: async (withSamples = true, quiet = false) => {
     if (!forge) return
     let key: string | null = null
     try {
@@ -294,7 +306,7 @@ export const useStore = create<State>((set, get) => ({
         source: 'jira',
         projectKey: key,
         jiraError: null,
-        drops: openingDrops(tickets),
+        drops: quiet ? laterDrops(get().drops, get().tickets, tickets) : openingDrops(tickets),
         sampleCount: status?.batches.reduce((n, b) => n + b.issues.length, 0) ?? 0,
         sampleBatches: status?.batches.length ?? 0,
         samplePending: !!status?.pending,
@@ -302,6 +314,7 @@ export const useStore = create<State>((set, get) => ({
       void get().loadNotes()
     } catch (e) {
       console.error('[office-map] could not read requests:', e)
+      if (quiet) return
       set({ tickets: [], source: 'jira', projectKey: key, jiraError: `Couldn't read ${key ?? 'the'} requests. ${message(e)}` })
     }
   },
