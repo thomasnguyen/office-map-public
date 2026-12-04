@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   SAMPLE_LABEL, SAMPLE_PREFIX, SampleLoadError, loadSampleOffice, memoryStore, newToken, parseBatch, pickIssueType, removeSampleOffice,
-  sampleTickets, transitionFields, pickRequestType,
+  sampleTickets, transitionFields, pickRequestType, requestBody, sampleWhere,
 } from '../static/office-map/src/data/sample.ts'
 import { SAMPLE_PROPERTY, fetchRequests } from '../static/office-map/src/data/jira.ts'
 import { SEED_TICKETS } from '../static/office-map/src/data/tickets.ts'
@@ -458,4 +458,39 @@ test('pickRequestType: maintenance first, never a type with a required field the
     { id: '2', name: 'Report a broken thing', fields: [f('summary', true)] },
   ]).id, '2')
   assert.equal(pickRequestType([{ id: '3', name: 'Book a room', fields: [f('customfield_2', true)] }]), null)
+})
+
+// brief 33: a fresh site's Facilities template. "Report a maintenance issue" also requires a select, a location
+// text field and the priority (the form as thomasnguyen.atlassian.net returned it on Dec 4, 2026). Before, the
+// sample skipped it for "Manage maintenance issue", a Case with no path to Done, so nothing resolved.
+const FACILITIES_TEMPLATE = [
+  { id: '3', name: 'Report a maintenance issue', fields: [
+    { fieldId: 'summary', required: true },
+    { fieldId: 'customfield_10052', required: true, jiraSchema: { type: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' },
+      validValues: [{ value: '10020', label: 'Major repair' }, { value: '10021', label: 'Minor repair' }, { value: '10022', label: 'A safety hazard' }] },
+    { fieldId: 'customfield_10051', required: true, jiraSchema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textfield' } },
+    { fieldId: 'description', required: true },
+    { fieldId: 'priority', required: true, jiraSchema: { type: 'priority', system: 'priority' },
+      validValues: ['Highest', 'High', 'Medium', 'Low', 'Lowest'].map((label, i) => ({ value: String(i + 1), label })) },
+    { fieldId: 'attachment', required: false },
+  ] },
+  { id: '2', name: 'Manage maintenance issue', fields: [{ fieldId: 'summary', required: true }, { fieldId: 'description', required: true }] },
+]
+
+test('pickRequestType: the Facilities template maintenance form is filled in, not skipped', () => {
+  assert.equal(pickRequestType(FACILITIES_TEMPLATE).id, '3')
+  // a required field of a kind it can't fill (a user picker) still rules a type out
+  assert.equal(pickRequestType([{ id: '9', name: 'Report a maintenance issue', fields: [{ fieldId: 'customfield_1', required: true, jiraSchema: { type: 'user' } }] }]), null)
+})
+
+test('requestBody fills the select, the location text and the priority', () => {
+  const t = sampleTickets().find((x) => x.roomId === 'l1-kitchen')
+  const plan = { serviceDeskId: '1', requestType: { id: '3', name: 'Report a maintenance issue' }, description: true, labels: false,
+    extra: [{ fieldId: 'customfield_10052', value: { id: '10021' } }, { fieldId: 'customfield_10051', where: true }, { fieldId: 'priority', value: { id: '3' } }] }
+  const v = requestBody(t, plan).requestFieldValues
+  assert.deepEqual(v.customfield_10052, { id: '10021' })
+  assert.equal(v.customfield_10051, 'Level 1 · Kitchen')
+  assert.equal(v.customfield_10051, sampleWhere(t))
+  assert.deepEqual(v.priority, { id: '3' })
+  assert.ok(v.summary.startsWith(SAMPLE_PREFIX))
 })

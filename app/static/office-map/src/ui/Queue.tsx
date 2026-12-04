@@ -5,6 +5,7 @@ import { CATEGORIES, SEED_TICKETS, STATUS_LABEL, ageLabel, type Category, type T
 import { SAMPLE_LABEL } from '../data/sample'
 import { computeInsights, roomLabel } from '../insights'
 import { useStore } from '../store'
+import { useSpaceName } from './SpacePicker'
 import { NARROW, useRepeatList } from './repeatList'
 import { BoltIcon, ChairIcon, ChevronLeftIcon, DropletIcon, HelpIcon, MailIcon, MonitorIcon, PinIcon, SprayBottleIcon, ThermometerIcon } from './icons'
 
@@ -191,6 +192,7 @@ export function Queue() {
 function SampleOffice() {
   const source = useStore((s) => s.source)
   const key = useStore((s) => s.projectKey)
+  const name = useSpaceName(key)
   const empty = useStore((s) => s.tickets.length === 0)
   const count = useStore((s) => s.sampleCount)
   const busy = useStore((s) => s.sampleBusy)
@@ -215,11 +217,11 @@ function SampleOffice() {
       ) : confirming ? (
         <div className="sample-confirm" role="alertdialog" aria-labelledby="sample-confirm-q" aria-describedby="sample-confirm-d">
           <p id="sample-confirm-q">
-            <b>Delete {many(count)} from {key}?</b>
+            <b>Delete {many(count)} from {name}?</b>
           </p>
           <p id="sample-confirm-d">
             A request is deleted only if Office Map created it, it is labelled <code>{SAMPLE_LABEL}</code> and its summary starts with "Sample:". Every
-            other {key} request stays as it is.
+            other {name} request stays as it is.
           </p>
           <div className="sample-btns">
             <button
@@ -237,11 +239,11 @@ function SampleOffice() {
           </div>
         </div>
       ) : pending ? (
-        <p role="status">A sample office is being loaded or removed in {key} right now, maybe in another tab. Reload in a minute.</p>
+        <p role="status">A sample office is being loaded or removed in {name} right now, maybe in another tab. Reload in a minute.</p>
       ) : count > 0 || batches > 0 ? (
         <>
           <p title={count > 0 ? `Made up by Office Map. In Jira their summaries start with "Sample:" and they carry the label ${SAMPLE_LABEL}.` : undefined}>
-            {count > 0 ? `${many(count)} in ${key}, tagged Sample.` : `An earlier sample load in ${key} didn't finish. Remove clears it.`}
+            {count > 0 ? `${many(count)} in ${name}, tagged Sample.` : `An earlier sample load in ${name} didn't finish. Remove clears it.`}
           </p>
           <button className="ghost small" onClick={() => setConfirming(true)}>
             Remove sample requests
@@ -250,8 +252,8 @@ function SampleOffice() {
       ) : (
         <>
           <p>
-            {empty && !jiraError ? <b>{key} has no requests yet. </b> : null}
-            Load a sample office to see how the map works: {SEED_TICKETS.length} made-up requests in {key}, each labelled sample. "Remove sample requests" takes them out again, after you confirm.
+            {empty && !jiraError ? <b>{name} has no requests yet. </b> : null}
+            Load a sample office to see how the map works: {SEED_TICKETS.length} made-up requests in {name}, each labelled sample. "Remove sample requests" takes them out again, after you confirm.
           </p>
           <button className={empty ? 'primary small' : 'ghost small'} onClick={() => void loadSample()}>
             Load sample office

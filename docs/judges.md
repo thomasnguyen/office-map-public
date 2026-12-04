@@ -1,26 +1,37 @@
 # Office Map: setup for judges
 
 This takes about 15 minutes: 5 to install and set up, 10 for the tour. Every button named here is the label you'll see
-on screen. Screenshots marked TODO get filled from a run on a fresh site.
-
-<!-- TODO(brief 33): fill every docs/img/judges-*.png from the fresh-site test, and drop the TODO lines. -->
+on screen. The screenshots come from a run on a fresh site (Dec 4, 2026): an empty Jira Service Management site that
+had never had Office Map.
 
 ## 1. What you need
 
 - **A Jira Service Management site where you're an admin.** Required. Office Map works on one service space; a space
-  made from the Facilities template fits best, but any service space works.
+  made from the Facilities template fits best, but any service space works. No service space yet? See below.
 - **Confluence on the same site.** Optional. Only for the office guide macro.
 - **Rovo on the same site.** Optional. Only for the Office Map agent in Rovo chat. Without it, the chat panel on the
   queue page runs the same actions (part 6).
 
+### No service space yet: make one from the Facilities template (2 minutes)
+
+1. In Jira's sidebar, **Spaces › +** (Create space).
+2. Under Categories pick **Facilities**, then **Facilities service management**, then **Use template**.
+3. **Select a company-managed space**.
+4. Name it what your team would (we used **Workplace**; Jira makes the key, WOR). Team type: **Facilities**. Leave
+   Channel access on Open. **Create space**.
+
+On our run Jira showed "Space not created" while it was in fact made. If you see that, reload: the space is in your
+sidebar.
+
 ## 2. Install
 
-1. Open the [install link][install].
-   The install page shows the developer's privacy policy and terms: https://officemap-1pt.pages.dev/.
-2. Pick your site.
-3. Pick **Jira**. Add **Confluence** too if you want the office guide macro.
-4. Atlassian shows a one-time consent screen listing what the app may do. Allow it. Here is what each permission is for
-   (from `app/manifest.yml`):
+1. Open the [install link][install]. The page lists the permissions Office Map asks for, and links the developer's
+   privacy policy: https://officemap-1pt.pages.dev/. Click **Get app**.
+2. Under "Select a site to install this app on", pick your site.
+3. Jira is always installed. Tick **Confluence** too if you want the office guide macro.
+4. Click **Install**. There's no separate consent screen: the permissions on the first page are what you agree to.
+   Wait for **Installation successful** next to Jira (and Confluence). It took about a minute on our run. Here is what
+   each permission is for (from `app/manifest.yml`):
 
 | Permission | What Office Map uses it for |
 |---|---|
@@ -33,24 +44,26 @@ on screen. Screenshots marked TODO get filled from a run on a fresh site.
 | `write:page:confluence` | The agent's "save to Confluence": create the page, as the person asking |
 | Outside call: `officemap-ai-proxy.corgi-quest.workers.dev` | Upload a floor plan only: the picture goes to a vision model that traces the rooms. Nothing else leaves Atlassian |
 
-![TODO: the consent screen](img/judges-consent.png)
+![The install page with the permissions it asks for](img/judges-consent.png)
 
 ## 3. Open it and pick your space
 
 1. In Jira, open any service space, then **Queues › Office Map** (in the queue list on the left).
-2. The first time, an admin sees a one-line prompt: **Use this space for Office Map**, with a request type select. Pick
-   the request type new requests should use (on a Facilities space, a maintenance or repair one), and save.
+2. The first time, an admin sees a one-line prompt: "Office Map isn't set to a service space yet", a **New requests**
+   select and **Use this space for Office Map**. Pick the request type new requests should use (on a Facilities space
+   it already shows **Report a maintenance issue**) and click **Use this space for Office Map**.
 3. From then on the page says **Office Map uses <your space> · Change**. Click **Change** to pick another space.
 
 The help center panel, the Confluence guide and the agent all follow this choice. People who aren't admins don't see
 the prompt.
 
-![TODO: the "Use this space for Office Map" prompt](img/judges-space-picker.png)
+![The "Use this space for Office Map" prompt on a new space](img/judges-space-picker.png)
 
 ## 4. Load the sample office
 
-A new site has no requests on a map, so the office looks empty. At the bottom of the request list, click
-**Load sample office**. It takes up to a minute.
+A new site has no requests on a map, so the office looks empty and the list says "<KEY> has no requests yet". Click
+**Load sample office** (in the request list; once loaded, **Remove sample requests** sits at the bottom of the list).
+It takes up to a minute.
 
 What appears:
 
@@ -61,7 +74,7 @@ What appears:
 
 Jira's search can take a minute or two to list new requests. If the list looks short, wait and reload.
 
-![TODO: the queue page with the sample office loaded](img/judges-sample-loaded.png)
+![The queue page with the sample office loaded](img/judges-sample-loaded.png)
 
 ## 5. A 10-minute tour
 
@@ -78,8 +91,8 @@ Jira's search can take a minute or two to list new requests. If the list looks s
    ![The room panel with a room note](../app/proof/11-shots/4-room-panel-with-note.png)
 4. **Place a pin.** Close the panel. In the list, find a request that says "No location yet" and click
    **Place on map**. The banner says "Click where <key> is". Click the floor. The pin saves to the request.
-5. **The help center.** Open your space's help center and the request type you picked in part 3 (on the demo site:
-   **Report a maintenance issue**). Scroll to "Where is it?" and click the Kitchen on Level 1, then pick **Plumbing**
+5. **The help center.** Open your space's help center and the request type you picked in part 3 (on a Facilities
+   space: **Report a maintenance issue**). Scroll to "Where is it?" and click the Kitchen on Level 1, then pick **Plumbing**
    under "What kind of problem?". The sample office has an open plumbing request there, so the panel shows it with
    **Add me to <key>**. Click it: you become a request participant instead of filing a duplicate. If the room has an
    approved note, it shows beside the map under "Facilities already know about this". You don't have to send the form.
@@ -89,11 +102,11 @@ Jira's search can take a minute or two to list new requests. If the list looks s
    the floor-plan reader: **Upload a floor plan**, choose a PNG, JPEG or one-page PDF of one floor, type the building's
    width in metres, then **Trace rooms**. The rooms come back as an unsaved draft; check each one. **Cancel** leaves
    everything as it was. If you do click **Save office**, **Reset to sample** puts the sample office back.
-   ![TODO: a traced floor plan in the builder](img/judges-upload.png)
+   ![A traced floor plan in the builder, an unsaved draft](img/judges-upload.png)
 7. **The Confluence guide** (if you added Confluence). Edit any page, **Insert › Office Map guide** (or type
-   `/Office Map guide`), publish. It shows the live map, read-only, with Known issues by room.
+   `/Office Map guide`), then **Publish** (**Update** on a page that was already published). It shows the live map, read-only, with Known issues by room.
    ![The Confluence office guide](../app/proof/11-shots/5-confluence-guide.png)
-8. **Rovo** (if your site has it). In Jira's top bar, **Ask Rovo › Change agent**, type "Office Map" in Search agents,
+8. **Rovo** (if your site has it: then Jira's top bar has an **Ask Rovo** button; a new site may not). In Jira's top bar, **Ask Rovo › Change agent**, type "Office Map" in Search agents,
    pick **Office Map agent**. Ask "What keeps breaking in the office?" With the sample office loaded it names the
    repeat problems from step 2.
    ![Rovo naming the repeat problems](../app/proof/08-rovo-what-keeps-breaking.png)
@@ -106,7 +119,7 @@ Reads run straight away. Anything that changes something (raise a request, add y
 waits for you to confirm it. The panel's subtitle says "The same actions as the Rovo agent". Where Rovo is on the site
 it says "Also in Rovo chat" and shows **Open in Rovo**.
 
-![TODO: the chat panel on a site without Rovo](img/judges-chat-panel.png)
+![The chat panel on a site without Rovo](img/judges-chat-panel.png)
 
 ## 7. Clean up and uninstall
 

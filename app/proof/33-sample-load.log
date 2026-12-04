@@ -1,0 +1,28 @@
+ok   queue page: WOR has no requests yet
+ok   WROTE sample:load: Added 25 sample requests to WOR. 11 requests stayed in WOR's first status: the workflow has no transition to a Done status from here. (WOR requests from Jira · 25 sample)
+ok   list: 25 rows
+WOR-25	none	No location yet	sample	Place on map
+WOR-24	placed	Level 1 · Kitchen	sample	
+WOR-23	placed	Level 2 · Bathrooms	sample	
+WOR-22	placed	Level 1 · Reception	sample	
+WOR-21	placed	Level 1 · Kitchen	sample	
+WOR-20	placed	Level 1 · Harbour	sample	
+WOR-19	placed	Level 1 · Bathrooms	sample	
+WOR-18	placed	Level 1 · Summit	sample	
+WOR-17	placed	Level 2 · Breakout lounge	sample	
+WOR-16	placed	Level 1 · Open office	sample	
+WOR-15	placed	Level 2 · Open office	sample	
+WOR-14	placed	Level 2 · Bathrooms	sample	
+WOR-13	placed	Level 1 · Bathrooms	sample	
+WOR-12	placed	Level 2 · Boardroom	sample	
+WOR-11	placed	Level 1 · Harbour	sample	
+WOR-10	placed	Level 2 · Open office	sample	
+WOR-9	placed	Level 2 · Bathrooms	sample	
+WOR-8	placed	Level 1 · Kitchen	sample	
+WOR-7	placed	Level 2 · Breakout lounge	sample	
+WOR-6	placed	Level 1 · Harbour	sample	
+WOR-5	placed	Level 2 · Bathrooms	sample	
+WOR-4	placed	Level 1 · Reception	sample	
+WOR-3	placed	Level 2 · Bathrooms	sample	
+WOR-2	placed	Level 1 · Harbour	sample	
+WOR-1	placed	Level 2 · Bathrooms	sample	

@@ -8,6 +8,7 @@
 import { APP_PROPERTY_KEY, LOCATION_PROPERTY, SAMPLE_PROPERTY, categoryOfIssue, parsePanelProperty } from '../shared/portal.js'
 import { CATEGORY_LABEL, CATEGORY_NOUN, FLOOR_NAMES, ROOMS, categoryOf, floorOf, roomById, roomCentre, roomName, roomsIn, stackedRooms } from '../shared/office.js'
 import { WINDOW_DAYS, computeInsights } from '../shared/insights.js'
+import { extraFields, extraValues } from '../shared/requestForm.js'
 
 /** only when no service space is chosen (src/space.js), so the demo site keeps working */
 export const DEFAULT_PROJECT = 'FAC'
@@ -63,6 +64,19 @@ function pickRoom(text, floor) {
   if (!rooms.length) return { ask: `I don't know a room called "${String(text).slice(0, 40)}". Rooms: ${ROOMS.filter((r) => r.kind !== 'hall').map(roomName).join(', ')}.` }
   if (rooms.length > 1 && !floorOf(text) && !floor) return { ask: `There's a ${rooms[0].name} on both floors. Which one: ${rooms.map(roomName).join(' or ')}?`, options: rooms }
   return { room: rooms[0] }
+}
+
+/**
+ * The chosen request type's form: { extra, description } to fill it, false if a required field can't be filled,
+ * null if the form couldn't be read (then the request goes with its summary only, as before).
+ */
+async function readRequestForm(jira, requestType) {
+  const res = await jira(`/rest/servicedeskapi/servicedesk/${encodeURIComponent(requestType.serviceDeskId)}/requesttype/${encodeURIComponent(requestType.requestTypeId)}/field`, { headers: { Accept: 'application/json' } }).catch(() => null)
+  if (!res?.ok) return null
+  const fields = (await res.json().catch(() => ({}))).requestTypeFields ?? []
+  const extra = extraFields(fields)
+  if (!extra) return false
+  return { extra, description: fields.some((f) => f.fieldId === 'description') }
 }
 
 /**
@@ -242,14 +256,25 @@ export function officeAgent({ jira, confluence, notes, accountId, projectKey = D
       const cat = categoryOf(category) ?? categoryOf(text) ?? 'other'
       // a request whose summary starts "Sample:" is a test: labelled like the sample office's, so it can be found and removed
       const sample = /^sample:/i.test(text)
-      // the chosen request type's form may need fields the agent can't fill (Jira answers 400): then a plain issue, as before
-      const viaDesk = requestType
+      // the chosen request type's form: its other required fields filled like the sample office's (a select, the
+      // priority, the room as text: Jira's Facilities template, brief 33). A field it can't fill, or a 400: a plain issue
+      const form = requestType ? await readRequestForm(jira, requestType) : null
+      const viaDesk = requestType && form !== false
         ? await jira('/rest/servicedeskapi/request', {
             method: 'POST',
             headers: JSON_HEADERS,
-            body: JSON.stringify({ serviceDeskId: requestType.serviceDeskId, requestTypeId: requestType.requestTypeId, requestFieldValues: { summary: text } }),
+            body: JSON.stringify({
+              serviceDeskId: requestType.serviceDeskId,
+              requestTypeId: requestType.requestTypeId,
+              requestFieldValues: {
+                summary: text,
+                ...(form?.description ? { description: `${text}. Raised from Office Map, in ${roomName(p.room)}.` } : {}),
+                ...extraValues(form?.extra, roomName(p.room)),
+              },
+            }),
           })
         : null
+      if (form === false) console.warn(`[office-map] the chosen request type in ${projectKey} needs a field Office Map can't fill; raising a plain issue instead`)
       if (viaDesk?.status === 400) console.warn(`[office-map] the chosen request type in ${projectKey} refused the request (HTTP 400); raising a plain issue instead`)
       if (viaDesk && viaDesk.status !== 400) {
         const properties = { [LOCATION_PROPERTY]: roomCentre(p.room) }
