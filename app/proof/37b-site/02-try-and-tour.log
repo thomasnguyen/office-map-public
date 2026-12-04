@@ -1,0 +1,14 @@
+ok   queue page: Workplace has no requests yet
+ok   WROTE try: one click chose space WOR (request type 3, "Report a maintenance issue") and loaded the sample office (Workplace requests from Jira · 25 sample); the tour is showing. The start said: "See Office Map working on a sample office, then take a five-step tour.Sets Office Map to Workplace and adds 25 made-up requests, labelled Sample. Remove them any time."
+ok   shot: factory/state/lanes/37b-fresh-shots/app/proof/37b-site/04-tour-ready.png
+ok   tour:1: "See both floors" ticked (1 done); opened floor tab "Both floors"; the line: "Level 2 lifts off Level 1. A room's shading is how many requests are open there now."
+ok   shot: factory/state/lanes/37b-fresh-shots/app/proof/37b-site/05-step-1-both-floors.png
+ok   tour:2: "Find the repeat problem" ticked (1,2 done); opened repeat problem l2-bath:plumbing: "Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack."; the line: "One kind of problem, in one room and in the room directly above or below it. The panel on the map says what's worth checking."
+ok   shot: factory/state/lanes/37b-fresh-shots/app/proof/37b-site/06-step-2-repeat-problem.png
+ok   tour:3: "Read a room note" ticked (1,2,3 done); opened room panel l1-harbour, 1 approved note(s): "Harbour shares an air zone with Summit, so it runs cold on busy mornings." (tagged Sample); the line: "Harbour's room note is what fixed it last time; whoever reports that there next sees it first. This one is a sample."
+ok   shot: factory/state/lanes/37b-fresh-shots/app/proof/37b-site/07-step-3-room-note.png
+ok   tour:4: "Report from the help center" ticked (1,2,3,4 done); opened a new tab at /servicedesk/customer/portal/1/create/3, map panel showing, shot factory/state/lanes/37b-fresh-shots/app/proof/37b-site/08-step-4-help-center-tab.png; the line: "The report form opened in a new tab. Scroll to its map, click the Kitchen, pick Plumbing."
+ok   shot: factory/state/lanes/37b-fresh-shots/app/proof/37b-site/09-step-4-ticked.png
+ok   tour:5: "Ask Office Map" ticked (1,2,3,4,5 done); opened the chat, asked "What keeps breaking in the office?"; it answered: "3 repeat problems in the last 90 days (3 or more requests of one kind in one room). The biggest: 8 plumbing requests in Level 2 Bathrooms and Level 1 Bathrooms "; the line: "Asked for you: "What keeps breaking in the office?" The answer comes from the same requests, and each row opens its place on the map."
+ok   shot: factory/state/lanes/37b-fresh-shots/app/proof/37b-site/10-step-5-ask.png
+ok   space: link: "Office Map uses Workplace · Change" (space WOR, request type 3)
