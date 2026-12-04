@@ -1,0 +1,17 @@
+modules:
+  jiraServiceManagement:queuePage:
+    - key: office-map-queue-page
+      resource: main
+      title: Office Map
+resources:
+  - key: main
+    path: static/office-map/build
+permissions:
+  content:
+    styles:
+      - unsafe-inline
+app:
+  runtime:
+    name: nodejs24.x
+  # placeholder until `forge register` runs (needs a Developer Space, created by a human); register rewrites this line
+  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
