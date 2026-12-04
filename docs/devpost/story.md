@@ -1,16 +1,14 @@
-**Tagline:** Facilities requests on a 3D model of your office, inside Jira Service Management
+**Tagline:** See every facilities request on a 3D map of your office, inside the Jira Service Management queue you already use
 
-Office Map puts a facilities team's Jira Service Management queue on a 3D model of the office. The Office Map agent in Rovo answers "what keeps breaking?" by place, and checks for an open request before anyone raises a second one.
+**Office Map is for the office manager or workplace team at a 50 to 2,000-person company that already runs facilities requests in Jira Service Management.** Their JSM admin installs it. Every request shows up on a 3D map of the office in the queue page, employees report by clicking the spot in the help center, and the Office Map agent in Rovo answers "what keeps breaking?" by room.
 
-It is for the office or facilities coordinator who runs a Facilities project in JSM, and for everyone in the company who reports to it from the help center.
-
-I built it with an overnight crew of agents, and every feature here was run on an Atlassian demo site with JSM and Rovo, with screenshots. My own dev site's JSM wasn't active yet, so none of it ran there.
+The problem: requests that say what broke but not where, follow-ups and walks to find the spot, the same problem reported twice, and the same room breaking again with nobody seeing it.
 
 DRAFT: install link · video link
 
 ![queue page](../img/queue.png) <!-- TODO swap after 11/15 -->
 
-**Business Teams: the facilities team's queue, by place.** The map is the queue page. The report form is the help center. The fix lives on as a room note. Rovo does the looking up.
+**Business Teams: the facilities team's queue, by place.** The map is the queue page. The report form is the help center. The fix lives on as a room note. Rovo does the looking up. Every feature below was run on an Atlassian demo site with JSM and Rovo, with screenshots.
 
 ## Inspiration
 
@@ -20,13 +18,30 @@ Facilities teams get requests that don't say where, and they can't see when the 
 
 **Repeat problems hide in a list.** Maintenance teams already go through their work-order history for the "bad actor" that keeps failing ([Allied Reliability](https://www.alliedreliability.com/services/reliability-consulting/root-cause-analysis)). One technician at a large tech office spotted about ten broken-toilet-seat work orders over six years, all in the women's restrooms, from memory ([r/maintenance](https://www.reddit.com/r/maintenance/comments/1hx3ebp/all_my_broken_toilet_seat_work_orders_are_in)). In the sample office, six plumbing requests in the Level 2 bathrooms and two in the Level 1 bathrooms directly below look like eight separate jobs. On a map they sit on top of each other.
 
-**Big platforms already do it, at a high price.** ServiceNow Workplace Service Delivery lets employees "report a workplace issue using the floor map" ([ServiceNow Store](https://store.servicenow.com/store/app/e1e8e72e1be06a50a85b16db234bcb12)), and a ServiceNow partner says it needs fulfiller licences, "the priciest seats ServiceNow sells", plus a CAD file per floor ([Elia](https://www.elia.io/blog/servicenow-workplace-service-delivery-overview)). ServiceChannel puts work orders on a map of each location and charges per location ([ServiceChannel](https://servicechannel.com/blog/see-your-facilities-in-a-whole-new-way-with-servicechannel-spaces), [Facilio](https://facilio.com/blog/servicechannel-pricing)). Planon and Archibus are enterprise workplace systems priced by quote. Each is a separate platform.
-
 **Nothing on the Atlassian Marketplace does it.** On 2026-12-03 I searched the Marketplace for "floor plan", "office map", "indoor map", "facilities", "3D" and more. I found street maps and desk booking, but no app that puts JSM requests on an indoor floor plan. And people have asked: a JSM user on the Atlassian Community wanted "a map view of each floor and able to drop a little pin of where the issue is", and the reply was "I don't know any solutions on the Atlassian Marketplace" ([thread](https://community.atlassian.com/forums/Jira-Service-Management/Has-anyone-tried-to-add-a-quot-interactive-map-quot-as-a-field/qaq-p/1114580)).
 
-So the problem is real and common, and today only separate, expensive platforms solve it. Office Map tries it inside the JSM a team already has.
+So the problem is real and common, and today only separate, expensive platforms solve it (below). Office Map does it inside the JSM a team already has.
 
 ## What it does
+
+On day one, a facilities team gets:
+
+- **Every request on a 3D map of the office**, in the JSM queue page they already work in, with each request's real status: Waiting for support, In progress, Resolved.
+- **Reporting by clicking the spot.** On the help center, employees click the room and pick the kind of problem. If it's already reported and they can open that request, they click **Add me** and become a request participant instead of raising a duplicate.
+- **Repeat problems by room**, including rooms stacked on two floors. The hint says what's worth checking, never the cause.
+- **A room note**, so the next person who reports a problem in a room sees what fixed it last time.
+- **Rovo answering "what keeps breaking?"**, from the same queue.
+- **A Confluence page for the whole office**, with the live map and what's not working right now.
+
+**Not yet: your own floor plan.** Today the app draws one sample office, two floors, defined in the code. Loading a real plan is the next thing to build.
+
+### Why not a separate facilities platform
+
+Putting requests on a floor plan isn't new. The tools that do it are separate platforms. ServiceNow Workplace Service Delivery lets employees "report a workplace issue using the floor map" ([ServiceNow Store](https://store.servicenow.com/store/app/e1e8e72e1be06a50a85b16db234bcb12)), and a ServiceNow partner says it needs fulfiller licences, "the priciest seats ServiceNow sells", plus a floor plan exported from AutoCAD, one file per floor ([Elia](https://www.elia.io/blog/servicenow-workplace-service-delivery-overview)). ServiceChannel puts work orders on a map of each location and charges per location ([ServiceChannel](https://servicechannel.com/blog/see-your-facilities-in-a-whole-new-way-with-servicechannel-spaces), [Facilio](https://facilio.com/blog/servicechannel-pricing)). Planon and Archibus are enterprise workplace systems priced by quote. Maintenance tools like UpKeep, MaintainX and Limble charge about $20 to $75 per technician seat a month ([UpKeep](https://www.upkeep.com/), [rfp.wiki](https://rfp.wiki/specialty-industries/facility-management-software/maintainx/limble)).
+
+Office Map asks for none of that. No new system: employees use the help center, facilities use the queue. No CAD export. No per-seat platform licence. Nothing to migrate: the requests, statuses and request participants are the ones already in JSM, and a request's spot is saved on the Jira issue itself.
+
+**Pricing is planned, not live:** per JSM agent, not per Jira user, which Atlassian allows for apps that only use JSM ([Atlassian Developer docs](https://developer.atlassian.com/platform/marketplace/setting-the-price-for-jsm-only-apps)). A company with 500 Jira users and 3 JSM agents would pay for 3. The price isn't set.
 
 ### The queue as an office
 

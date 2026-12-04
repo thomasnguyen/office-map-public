@@ -22,3 +22,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 12-readme-devpost | done | docs | README and Devpost story drafts in the owner's voice |
 | 13-video-script | done | docs | Three-minute video script from the tour, for the owner to rewrite aloud |
 | 17-research-framing | done | docs | Tell the story from the research, honestly |
+| 18-sales-pitch | done | docs | Pitch it the way we would sell it to a company |
