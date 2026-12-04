@@ -7,7 +7,7 @@
 //   node factory/loop.mjs merge <id> "<title>"      → commit the lane, merge to main, push, remove the lane
 //   node factory/loop.mjs note <id> "<text>"        → append a "Coordinator note" to the brief
 //   node factory/loop.mjs pause <claude|codex> [hours] → after a usage-limit error
-import { appendFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runChecks } from './checks.mjs'
 import { REPO, STATE, briefPath, log, pause, pausedUntil, readRoadmap, run, setStatus } from './lib.mjs'
@@ -88,6 +88,57 @@ if (cmd === 'next') {
   appendFileSync(briefPath(id), `\n\n### Coordinator note (${new Date().toISOString().slice(0, 16)})\n${rest.join(' ')}\n`)
   await commitFactory(`${id} note`)
   console.log('noted')
+} else if (cmd === 'sync') {
+  // bring main into a lane (after another lane merged); commits the lane's work first
+  const lane = laneOf(id)
+  await run('git', ['add', '-A'], { cwd: lane })
+  await run('git', ['commit', '-q', '-m', `${id}: work in progress`], { cwd: lane })
+  const m = await run('git', ['merge', '-q', '--no-edit', 'main'], { cwd: lane })
+  if (m.code !== 0) {
+    const files = (await run('git', ['diff', '--name-only', '--diff-filter=U'], { cwd: lane })).out.trim()
+    await run('git', ['merge', '--abort'], { cwd: lane })
+    console.log(`conflict, merge aborted; files:\n${files}`)
+    process.exit(1)
+  }
+  console.log(`${id} synced with main`)
+} else if (cmd === 'prompt') {
+  // print a filled worker or reviewer prompt: loop.mjs prompt worker <id> [--context "..."] | prompt review <id>
+  const kind = id
+  const bid = rest[0]
+  const ctxAt = rest.indexOf('--context')
+  const extra = ctxAt >= 0 ? rest.slice(ctxAt + 1).join(' ') : ''
+  const lane = laneOf(bid)
+  const brief = readFileSync(briefPath(bid), 'utf8').split('\n### ')[0].trim()
+  const common = readFileSync(join(REPO, 'factory', 'playbooks', 'worker-context.md'), 'utf8').trim()
+  if (kind === 'worker') {
+    console.log(`You are the Builder worker for brief ${bid} of the Office Map factory. Work only inside this git worktree: ${lane}.
+First read ${REPO}/factory/FACTORY.md (rules, honesty, voice). Then do this brief:
+
+${brief}
+
+${common.replaceAll('<id>', bid.slice(0, 2)).replaceAll('<lane>', lane)}
+${extra ? `\nFor this brief:\n${extra}\n` : ''}
+Reply with a report of at most 120 words: what changed, the proof files, what a human must still do.`)
+  } else if (kind === 'review') {
+    const runDir = join(STATE, 'runs', runsOf(bid).at(-1) ?? '')
+    console.log(`You are the reviewer for brief ${bid} in the Office Map factory (a hackathon entry: the owner wants speed and a good-looking app that works). Judge only the evidence. Don't edit any file.
+
+Brief and any notes: ${briefPath(bid)}
+Work: ${lane} (\`git -C ${lane} diff main...HEAD\`)
+Checks: ${runDir}/checks.json
+Proof: ${lane}/app/proof/${bid.slice(0, 2)}-REPORT.md and the ${bid.slice(0, 2)}-* files beside it.
+Rules: ${REPO}/factory/FACTORY.md
+${extra ? `\n${extra}\n` : ''}
+The hackathon bar. FAIL only for:
+- a Done-when line not shown working on the real site (the demo site stands in for the dev site);
+- something visibly broken or ugly in the shots;
+- an honesty-rule break;
+- real data or privacy harm to a site's users.
+Everything else goes in notes. You may run \`npm test\` in app/. Don't run judge-path, don't log in, don't read factory/state/auth.json. Keep the reply short.
+
+End your reply with exactly one line of JSON and nothing after it:
+{"verdict":"PASS"|"FAIL","failing":["<item>: <why>"],"fix":"<what the worker should do next>"}`)
+  } else console.log('usage: loop.mjs prompt worker|review <id> [--context "..."]')
 } else {
-  console.log('usage: loop.mjs next | lane <id> | set <id> <status> | checks <id> | merge <id> "<title>" | note <id> "<text>"')
+  console.log('usage: loop.mjs next | lane <id> | set <id> <status> | checks <id> | sync <id> | prompt worker|review <id> [--context "..."] | merge <id> "<title>" | note <id> "<text>"')
 }

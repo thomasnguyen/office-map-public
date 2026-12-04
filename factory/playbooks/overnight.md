@@ -54,3 +54,4 @@ It's a hackathon entry: the owner cares about the look, the app generally workin
 - **One send-back.** If it still fails, the coordinator decides: merge with the note, or block. Don't run a second full round for nits.
 - **Workers**: medium thinking, a few unit tests rather than suites, one real-site click-through as proof, about 30 minutes per brief.
 - Keep the safety rules that protect real data: label test data, delete only what you created, and never touch secrets.
+- **Scripts, not hand-written steps.** Write worker prompts with `node factory/loop.mjs prompt worker <id> --context "<brief-specific notes>"` and reviewer prompts with `prompt review <id>`, and pass their output to `create_agent` as is. Run `loop.mjs sync <id>` after any merge to bring main into the other lanes. The gate runs Node 24 and retries a deploy that failed on a network error. If the login expires, the owner runs `node factory/save-session-chrome.mjs --site demo`.
