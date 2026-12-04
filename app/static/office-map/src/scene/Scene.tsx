@@ -141,10 +141,12 @@ function CameraDirector() {
     const room = focus && !focus.side ? roomAt(floor, focus.x + PLAN_W / 2, focus.z + PLAN_D / 2) : undefined
     if (focus && room && aspect >= 1) {
       // one request comes a little closer than its whole room
-      const around = roomView ? 2.9 : 2.6
+      const around = roomView ? 3.4 : 3
+      // the strip stops at the outside walls: a corner room is framed with the rooms beside it, not with empty mat
+      const edge = 0.35
       const box = new THREE.Box3(
-        new THREE.Vector3(toWorldX(room.x0) - around, focus.y - 0.2, toWorldZ(room.z0) - around),
-        new THREE.Vector3(toWorldX(room.x1) + around, focus.y + WALL_H + 0.9, toWorldZ(room.z1) + around),
+        new THREE.Vector3(Math.max(-PLAN_W / 2 - edge, toWorldX(room.x0) - around), focus.y - 0.2, Math.max(-PLAN_D / 2 - edge, toWorldZ(room.z0) - around)),
+        new THREE.Vector3(Math.min(PLAN_W / 2 + edge, toWorldX(room.x1) + around), focus.y + WALL_H + 0.9, Math.min(PLAN_D / 2 + edge, toWorldZ(room.z1) + around)),
       )
       const mid = new THREE.Vector3(toWorldX((room.x0 + room.x1) / 2), focus.y, toWorldZ((room.z0 + room.z1) / 2))
       overview(box, mid, new THREE.Vector3(0.35, 0.95, 0.75), anim)

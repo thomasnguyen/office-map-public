@@ -1,0 +1,53 @@
+**1. First read**
+
+“Jira has a miniature office inside it.” That lands immediately. “This connects recurring requests across floors and preserves what facilities learned” only lands in frame 3—and the knowledge part still requires reading.
+
+The model looks deliberately made. The surrounding product looks like a competent enterprise extension. **Frame 3 is the memorable product; frames 1 and 2 spend too long introducing it.**
+
+**2. What works**
+
+- **The white model earns its place.** Wall caps, birch tables, furniture shadows and restrained plants make this an office you can recognize. It avoids the generic AI dashboard look.
+- **Frame 3 has a clear visual argument:** two rooms, one vertical connection, eight requests. Teal gives it a strong identity without breaking the enterprise setting.
+- **The room selection in frame 4 reads immediately.** The blue perimeter makes Harbour unmistakable.
+- **The same note across Jira, Confluence and the help center is convincing integration evidence.** Its consistent green header helps recognition.
+- **The help center has the cleanest hierarchy.** Location, existing knowledge, problem type, submit. Almost no explanation needed.
+
+Stills demonstrate depth and polish; they do not establish whether the motion feels alive.
+
+**3. Faults, ranked by visibility**
+
+1. **Jira gets too much of the opening frame.** Its 320px sidebar and large upper whitespace make the product feel like a small feature embedded in a much bigger product.  
+   **Fix:** establish Jira for one second, then collapse its navigation for the main demo. Where the extension controls spacing, reduce the gap between “Office Map” and the module toolbar by 24px. Keep one full-chrome integration shot.
+
+2. **The payoff count is visually disconnected from its explanation.** In frame 3, the oversized “8,” “plumbing requests,” “one spot, two floors” and “last 90 days” form several separate reading targets.  
+   **Fix:** use one compact block: **64px teal “8”**, then **22px “plumbing requests”**, then **14px “Across two floors · Last 90 days.”** Align all three to a shared left edge. Keep the room counts beside the rooms.
+
+3. **The x-ray loses too much building context.** The two bathroom boxes read beautifully, but the surrounding geometry is so faint that they can look like detached trays.  
+   **Fix:** strengthen the ghosted wall-top outlines to roughly 25% opacity, with walls around 8–10%. Preserve a recognizable outer perimeter on each floor. Keep the pipe visually behind the pins so it does not merge with their stems.
+
+4. **The room-note payoff is mostly small text.** In frame 4, the blue selection outline dominates; the green memory line nearly disappears. The note looks useful, but saving knowledge has no equally strong spatial consequence.  
+   **Fix:** make the interior green line a consistent 2–3 screen pixels at the settled camera distance. Give the label’s green note icon 16px and clear spacing. After approval, briefly ease the camera closer, fade in the line over 360ms and ring the icon once.
+
+5. **Frame 2 feels like a pause, not an escalation.** A small list sits beside a smaller model, surrounded by blue mat. The numbers 6, 4 and 3 are buried in routine panel typography.  
+   **Fix:** increase those counts to 26px, keep room names at 14px, and make the first row’s “2 more directly below” a distinct 14px teal line. Increase the model’s settled size about 12% and shift it upward into the unused space.
+
+6. **The queue is dominated by repeated metadata.** “Waiting for support,” sample badges, channel labels and IDs compete with the actual requests. The bottom row is awkwardly cut off above the sample-management footer.  
+   **Fix:** give request titles the strongest weight; lower metadata contrast and keep it on one line where possible. Move sample removal into a secondary menu while retaining sample disclosure. For the recording, settle the list on complete rows.
+
+7. **The note copy implies a more definitive fix than it delivers.** “Ask building management…” is a next step. “Harbour and Summit are on one zone” reads as an established fact, but the card’s visual evidence is request counts.  
+   **Fix:** make the provenance explicit if verified: “Facilities confirmed Harbour and Summit share an air zone.” Otherwise use “Ask building management whether Harbour and Summit share an air zone.” Keep the action as the bold lead.
+
+8. **Confluence proves breadth but loses visual momentum.** The map, note, outage list and directory all ask for attention at once.  
+   **Fix:** in the demo, land on Harbour already selected, with its green label mark visible. Keep the note aligned beside it and show only the first three current requests above the fold. The viewer should recognize the saved note before inspecting the directory.
+
+**4. One idea that would add wow**
+
+**Make room memory travel visibly through the three products.**
+
+Approve the draft in Jira; the green room line appears and the label icon rings. Then match-cut to Confluence with Harbour in the same screen position and the identical note visible. Match-cut again to the help center as selecting Harbour reveals that note.
+
+Use a 900ms approval payoff, 220ms transitions, then hold each destination for at least one second. No flying cards or extra effects. The memorable event is that a resolution becomes knowledge people encounter before submitting another request.
+
+**5. Camera-readiness: 7/10**
+
+The model is ready for close-ups. Frame 3 is close to a hero shot. The remaining gap is directing attention: larger evidence, more visible room memory, and less time spent looking at Jira’s furniture.

@@ -1,0 +1,55 @@
+**1. First read**
+
+“A polished miniature office inside Jira.” The model registers immediately; the product’s intelligence takes longer. Frames 1 and 2 mostly say *tickets on a floor plan*. Frame 3 finally says something memorable: **eight requests, two rooms directly above each other**.
+
+Frame 4 should deliver the second payoff—what the team learned—but currently reads as a sidebar of text. Frames 5 and 6 demonstrate useful integration, with less visual impact.
+
+**2. What works**
+
+- **The physical model has character.** Birch furniture, grey wall tops and soft contact shadows make it feel deliberately built. It avoids the generic AI dashboard look.
+- **The x-ray is the strongest frame by a distance.** Teal room outlines, the connecting pipe and the large eight form a clear visual argument. Keep this as the demo’s centre.
+- **The chrome belongs in Jira.** Restraint makes the model more distinctive. A louder interface would weaken it.
+- **The same room note appearing across three surfaces is convincing.** That is a product story worth showing: a resolution becomes useful knowledge at the next request.
+- **The help centre is the cleanest functional composition.** Location, existing knowledge, category, send. It looks usable.
+
+**3. Faults, ranked by visibility**
+
+1. **Frame 4 breaks the miniature’s composition.**  
+   The left and bottom of the building disappear, labels get clipped, and a large patch of empty mat separates the selected room from its note. It looks like an unfinished camera move.  
+   **Fix:** pull the camera back roughly 20%, centre Harbour in the available area left of the panel, and keep the building silhouette at least 24px inside the viewport. Harbour and its note should read as a pair.
+
+2. **The room-memory payoff is visually weaker than an ordinary pin.**  
+   The green floor line is difficult to see, and the tiny label icon cannot carry the significance of “we learned something.”  
+   **Fix:** preserve the thin line, but frame Harbour closer during approval. Fade the line in over 360ms and ring a 16px label icon once. Hold that composition for 1.5 seconds before moving on. Let the camera supply emphasis instead of making the green treatment heavier.
+
+3. **The x-ray’s number is strong; its explanation is scattered.**  
+   “8,” “plumbing requests,” “one spot, two floors,” and “last 90 days” form a loose cluster. The upper-left paragraph competes with the visual that already explains the relationship.  
+   **Fix:** make one compact, left-aligned block: a 72px teal **8**, a 22px “plumbing requests,” then 14px “Two floors · Last 90 days.” Shorten the supporting panel to the counts and “Worth checking the shared drain stack.” Keep that phrased as an investigation.
+
+4. **Too many white pills make the model feel annotated rather than inhabited.**  
+   Room names, floor labels, controls and floating actions all share a similar rounded treatment. At demo scale, they become white visual noise.  
+   **Fix:** retain every room label in the live overview, but during focused demo beats show only the selected room and relevant neighbours. Use 4px corners and less vertical padding for room labels; reserve the fuller pill shape for controls.
+
+5. **The repeat-problems list undersells the discovery.**  
+   “6 requests,” “4 requests,” and “3 requests” look like ordinary list metadata. The crucial “2 more directly below” is small.  
+   **Fix:** use 28px counts and make the first item’s spatial connection a separate 14px teal line: **“+2 directly below on Level 1.”** Give that row another 12px of vertical space. It should visibly invite the x-ray.
+
+6. **The note is consistent, but too dense for a two-second read.**  
+   Its lead sentence wraps across multiple lines, followed by detail, evidence and provenance. In Confluence, the card looks like documentation before it looks like a useful finding.  
+   **Fix:** shorten the lead to **“Ask building management to check the shared air zone.”** Keep it at 15px/650, with 16px padding. During the demo, reveal the detail after the lead has landed; show the full static card on the live link.
+
+7. **Sample and status metadata compete with the actual requests.**  
+   Frame 1 repeats purple SAMPLE labels and “Waiting for support” on almost every row. That makes the queue look administratively busy.  
+   **Fix:** keep the sample labels, but reduce them to a muted 10px treatment. Give request titles the strongest contrast and 15px type. Keep statuses at 11px with a lighter background.
+
+**4. One idea that would add wow**
+
+**Make the approved note visibly travel with the room.**
+
+After approval, the green line appears and the label icon rings once. Match-cut to the same Harbour camera angle inside Confluence, with the identical note in the same relative position; then match-cut to the help centre with Harbour selected and that note already present.
+
+The setting changes while the room and knowledge remain recognisable. That would make the integration story understandable without narration. Spend the second cinematic beat here; the x-ray already owns the first.
+
+**5. Camera-readiness: 7/10**
+
+The model is ready to be remembered. The x-ray is close to a hero shot. Fix frame 4’s camera and give room memory an equally legible payoff before recording. Motion quality remains unverified from these stills.

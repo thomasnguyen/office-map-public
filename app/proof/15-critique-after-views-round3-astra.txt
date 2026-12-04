@@ -1,0 +1,46 @@
+**1. First read**
+
+A credible miniature office inside Jira. The white model and blue drafting mat feel appropriate; this avoids the usual AI dashboard look. But in the first three frames, Jira navigation and the request list compete heavily with the scene. The model reads as “office floor plan” before it reads as “where problems are happening.”
+
+The selected-room frame is strongest: the blue perimeter gives the eye an immediate destination. Both floors is the most memorable silhouette, but the upper slab hides much of the lower floor’s useful information.
+
+**2. What works**
+
+- **Wall-top outlines establish precision.** The blue-grey edges make the building readable without resorting to black cartoon outlines.
+- **The material palette belongs in Jira.** White walls, birch furniture and restrained blue-grey chairs feel like an architectural model embedded in enterprise software.
+- **Furniture explains rooms quickly.** Boardroom, open office and lounge are recognisable before reading their labels.
+- **Pins have a clear silhouette.** Teal plumbing pins remain identifiable against the warm floors.
+- **Selection uses the right treatment.** The blue wall-top line is much cleaner than flooding the kitchen with selection colour.
+
+**3. Faults, ranked by visibility**
+
+1. **The selected camera gets too close.** In image 4, the building runs off the right and bottom edges, while the panel conceals a large section of the office. It feels like the camera zoomed without accounting for the panel.  
+   **Fix:** reserve the panel’s roughly 360px width before calculating the camera target. Pull back approximately 15–20%, place the kitchen in the centre of the remaining space, and keep its perimeter at least 24px from overlays.
+
+2. **Both floors hides the relationship it should reveal.** The upper floor’s opaque front wall forms a broad white barrier across the lower floor. You see stacked architecture, but cannot quickly compare requests between levels.  
+   **Fix:** increase vertical separation by roughly 25%. For the repeat-problem beat, turn unrelated walls and slabs to glass while preserving wall-top outlines. Keep both relevant rooms fully visible.
+
+3. **Lighting softens away too much precision.** Desk legs, chairs and pale floors merge into a milky haze, particularly in the open office. Some shadows look more like blur than contact with a surface.  
+   **Fix:** reduce shadow softness about 25%, strengthen short contact shadows beneath furniture, and slightly reduce the brightest floor values. Keep white walls; recover separation through light and contact, not darker materials everywhere.
+
+4. **Heat barely reads as data.** The peach kitchen and open-office floors can be mistaken for material choices. The legend promises three distinct levels of urgency, but the model’s washes are too similar at this scale.  
+   **Fix:** neutralise the base floor tints further, then increase the heat-wash opacity by about 8 percentage points. Preserve lighter treatment in large rooms. A viewer should distinguish one open request from two without consulting the legend twice.
+
+5. **Pins feel more toy-like than the building.** Their glossy highlights and bulbous heads stand out against otherwise matte card-model materials. Perspective also makes foreground pins disproportionately prominent.  
+   **Fix:** remove the sharp specular sheen, reduce head diameter around 10%, and constrain apparent size to roughly 24–30px in overview views. Keep the white centre and pointed silhouette.
+
+6. **Labels obscure the things they identify.** Kitchen labels crowd pins; the Level 2 bathroom label sits across the pin’s lower body. White pills also disappear into white furniture.  
+   **Fix:** give pins and labels a minimum 10px screen-space gap. Offset labels toward unoccupied floor space, with a faint 1px blue-grey border. In the selected view, retain the selected room and nearby orientation labels; fade distant labels.
+
+7. **The model sits slightly low in the visual hierarchy.** In images 1 and 3, generous empty mat above and below the building makes the useful scene feel smaller than its available canvas.  
+   **Fix:** enlarge the overview model approximately 8%, retaining 24–32px clearance from controls. Keep the current restrained lens rather than widening it.
+
+**4. One idea that adds wow**
+
+Make the **stacked bathroom x-ray** the signature shot. Over 900ms, lift Level 2 and turn unrelated geometry to glass; retain the blue-grey building outlines. Frame both bathrooms in teal, draw the connecting pipe between them, then land their pins at 120ms intervals with the count advancing on each landing. Hold the finished frame for two seconds.
+
+That makes the memorable image a relationship between requests, rather than simply a nice miniature building. No idle animation is needed.
+
+**5. Camera-readiness: 7/10**
+
+Professional and at home in Jira. The palette and architectural idea are convincing. Panel-aware framing, clearer contact shadows and a legible stacked-floor reveal would make it feel deliberately directed for a demo. Motion quality cannot be judged from these stills.
