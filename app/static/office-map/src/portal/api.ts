@@ -1,10 +1,11 @@
 // The help center panel's edge: hand the spot to the raise-request form (view.submit), and ask the
-// app's portal resolver (src/portal.js, run as the app) about open requests in the room.
+// app's portal resolver (src/portal.js) about open requests in the room and whether this help center gets the map.
 // Outside Forge (`?portal` in vite dev or the self-test) a local preview answers instead, and says so.
 import { PANEL_FIELD, panelValue } from '../../../../shared/portal.js'
 import type { Category } from '../data/tickets'
 import { inForge } from '../forge'
 
+/** Shown only when the customer can already open that request in the help center (src/portal.js). */
 export interface Duplicate {
   key: string
   summary: string
@@ -38,12 +39,33 @@ export async function submitSpot(spot: Spot | null, category: Category | null): 
 }
 
 // The local preview's one open request: a made-up kitchen leak, so the duplicate box can be seen without a site.
+// In the Bathrooms the preview acts like a request the customer can't see: only the hedged line.
 const PREVIEW_DUP: Duplicate = { key: 'FAC-142', summary: 'Sample: Kitchen tap drips all night', status: 'Waiting for support', roomId: 'l1-kitchen', you: null, canJoin: true }
 
-export async function checkRoom(roomId: string, category: Category): Promise<Duplicate | null> {
-  if (LOCAL_PREVIEW) return roomId === PREVIEW_DUP.roomId && category === 'plumbing' ? PREVIEW_DUP : null
-  const r = (await (await bridge()).invoke('portalCheck', { roomId, category })) as { duplicate: Duplicate | null }
-  return r.duplicate
+/**
+ * `duplicate`: an open request of this kind in the room that the customer can already see.
+ * `nearby`: there is an open one of this kind in the room, whether or not they may see which.
+ */
+export interface RoomCheck {
+  duplicate: Duplicate | null
+  nearby: boolean
+}
+
+export async function checkRoom(roomId: string, category: Category): Promise<RoomCheck> {
+  if (LOCAL_PREVIEW) {
+    if (category !== 'plumbing') return { duplicate: null, nearby: false }
+    if (roomId === PREVIEW_DUP.roomId) return { duplicate: PREVIEW_DUP, nearby: true }
+    return { duplicate: null, nearby: roomId === 'l1-bath' }
+  }
+  const r = (await (await bridge()).invoke('portalCheck', { roomId, category })) as Partial<RoomCheck>
+  return { duplicate: r.duplicate ?? null, nearby: !!r.nearby }
+}
+
+/** Whether this help center gets the map: a Facilities project, or one that already has requests on the map. */
+export async function shouldShow(): Promise<boolean> {
+  if (LOCAL_PREVIEW) return true
+  const r = (await (await bridge()).invoke('portalSetup', {})) as { show?: boolean }
+  return !!r.show
 }
 
 export async function joinRequest(roomId: string, category: Category, key: string): Promise<JoinResult> {

@@ -9,9 +9,9 @@ import { roomLabel } from '../insights'
 import { Scene } from '../scene/Scene'
 import { useStore } from '../store'
 import { CategoryIcon } from '../ui/Queue'
-import { LOCAL_PREVIEW, checkRoom, joinRequest, openRequest, submitSpot, type Duplicate } from './api'
+import { LOCAL_PREVIEW, checkRoom, joinRequest, openRequest, shouldShow, submitSpot, type RoomCheck } from './api'
 
-type Check = { state: 'idle' } | { state: 'checking' } | { state: 'done'; dup: Duplicate | null } | { state: 'error'; why: string }
+type Check = { state: 'idle' } | { state: 'checking' } | ({ state: 'done' } & RoomCheck) | { state: 'error'; why: string }
 type Join = { state: 'idle' } | { state: 'joining' } | { state: 'joined'; key: string; already?: 'reporter' | 'participant' } | { state: 'error'; why: string }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -30,7 +30,22 @@ function Floors() {
   )
 }
 
+/** The map only goes on a Facilities help center (see portalSetup in src/portal.js); elsewhere the panel stays empty. */
 export function PortalPanel() {
+  const [show, setShow] = useState<boolean | null>(null)
+  useEffect(() => {
+    shouldShow()
+      .then(setShow)
+      .catch((e) => {
+        console.error('[office-map] could not tell whether this help center gets the map:', e)
+        setShow(false)
+      })
+  }, [])
+  if (!show) return <div className="portal-hidden" data-testid="portal-panel" data-show={show === null ? 'loading' : 'no'} />
+  return <MapPanel />
+}
+
+function MapPanel() {
   const draft = useStore((s) => s.draft)
   const [category, setCategory] = useState<Category | null>(null)
   const [check, setCheck] = useState<Check>({ state: 'idle' })
@@ -60,21 +75,24 @@ export function PortalPanel() {
     const n = ++asked.current
     setCheck({ state: 'checking' })
     checkRoom(room, category)
-      .then((dup) => n === asked.current && setCheck({ state: 'done', dup }))
+      .then((r) => n === asked.current && setCheck({ state: 'done', ...r }))
       .catch((e) => {
         console.error('[office-map] the open-request check failed:', e)
         if (n === asked.current) setCheck({ state: 'error', why: message(e) })
       })
   }, [room, category])
 
-  const dup = check.state === 'done' ? check.dup : null
+  const dup = check.state === 'done' ? check.duplicate : null
+  const nearbyOnly = check.state === 'done' && !check.duplicate && check.nearby
 
   const addMe = async () => {
     if (!dup || !room || !category) return
     setJoin({ state: 'joining' })
     try {
       const r = await joinRequest(room, category, dup.key)
-      setJoin(r.ok ? { state: 'joined', key: r.key, already: r.already } : { state: 'error', why: r.why })
+      // success only when Jira lists them now, or they were already on it
+      if (r.ok && (r.added || r.already)) setJoin({ state: 'joined', key: r.key, already: r.already })
+      else setJoin({ state: 'error', why: r.ok ? `Jira didn't confirm you were added to ${dup.key}.` : r.why })
     } catch (e) {
       console.error('[office-map] Add me failed:', e)
       setJoin({ state: 'error', why: `You weren't added to ${dup.key}. ${message(e)}` })
@@ -82,7 +100,7 @@ export function PortalPanel() {
   }
 
   return (
-    <div className="portal" data-testid="portal-panel" data-check={check.state} data-dup={dup?.key ?? ''} data-join={join.state}>
+    <div className="portal" data-testid="portal-panel" data-show="yes" data-check={check.state} data-dup={dup?.key ?? ''} data-nearby={nearbyOnly ? 'yes' : 'no'} data-join={join.state}>
       <div className="portal-head">
         <h3>Where is it?</h3>
         <p>Click the spot on the map. It's saved with your request, so facilities know exactly where to go.</p>
@@ -127,6 +145,12 @@ export function PortalPanel() {
       {check.state === 'checking' && <p className="portal-quiet">Checking for open requests in this room…</p>}
       {check.state === 'error' && <p className="portal-quiet">Couldn't check for open requests here. You can still send yours.</p>}
 
+      {nearbyOnly && (
+        <p className="portal-nearby" data-testid="portal-nearby">
+          An open request about this in this room may already cover it. If it's something new, send yours anyway.
+        </p>
+      )}
+
       {dup && !different && join.state !== 'joined' && (
         <div className="dup" data-testid="portal-dup">
           <div className="dup-h">An open request here may be the same problem</div>
@@ -162,9 +186,9 @@ export function PortalPanel() {
       {join.state === 'joined' && (
         <div className="dup joined" data-testid="portal-joined">
           <div className="dup-h">
-            {join.already === 'reporter' ? `You raised ${join.key}` : `You're a request participant on ${join.key}`}
+            {join.already === 'reporter' ? `You raised ${join.key}` : join.already === 'participant' ? `You were already a request participant on ${join.key}` : `You're now a request participant on ${join.key}`}
           </div>
-          <div className="dup-why">You'll get its updates. You don't need to send this form unless it's a different problem.</div>
+          <div className="dup-why">You get its updates. You don't need to send this form unless it's a different problem.</div>
           <div className="actions">
             <button type="button" className="secondary" onClick={() => void openRequest(join.key)}>
               Open {join.key}

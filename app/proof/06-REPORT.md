@@ -1,75 +1,94 @@
-# Brief 06 proof: report from the help center by clicking the map
+# Brief 06 proof: report from the help center by clicking the map (review round 2)
 
-Site: the **demo site** (one-atlas-mxlo.atlassian.net), project FAC, help center portal 5 ("Facilities Services"), request type "Report a maintenance issue". Not the dev site: its service desk API still answers 403 (JSM not active there yet), so nothing was run there.
+Site: the **demo site** (one-atlas-mxlo.atlassian.net), project FAC, help center portal 5 ("Facilities Services"), request type "Report a maintenance issue". Not the dev site: its service desk API still answers 403 (JSM not active there yet). Round 1's proof and report are kept in `06-round1/`.
 
-## What's built
-- **The panel on the raise-request form** (`jiraServiceManagement:portalRequestCreatePropertyPanel`, key `office-map-portal-panel`). It's the same bundle as the queue page. `main.tsx` asks `view.getContext()` for the module key and renders `portal/PortalPanel.tsx` there. The panel has:
-  - "Where is it?" and the 3D office (Level 1 / Level 2). The employee clicks the spot, and the hollow draft pin from the queue page marks it.
-  - "What kind of problem?": the prototype's seven kinds.
-  - On every change it calls `view.submit({ fields: [{ key: 'officeMap', value: { v: 1, roomId, x, z, category } }], isValid: true })`. The spot is optional, so the form can always be sent.
-  - Ported from the prototype's ReportFlow: the duplicate box, "Add me to FAC-n" and "It's a different problem". Room notes aren't in it, because the app has no room notes yet.
-- **How the spot reaches `officeMap.location`.** JSM saves `view.submit` under a property named after the app id (`06b9f6b6-…`), not under a key the app picks. Measured on FAC-314, it stores the **whole payload**: `{"fields":[{"key":"officeMap","value":{…}}],"isValid":true}`. So the spot gets copied:
-  - A **trigger** on `avi:jira:created:issue` (`copySpot` in `src/portal.js`, run as the app) reads that property, retrying up to 5 times 2 s apart. It then writes `officeMap.location = { roomId, x, z }`: the same shape the queue page writes, and indexed for `officeMapRoom`. It never overwrites a spot that's already there, and it skips projects that aren't service projects without a single call.
-  - The queue page also reads the app-id property as a fallback (`data/jira.ts`), so the pin shows even before the trigger has run. A kind picked in the panel wins over the word guess for the pin's colour.
-- **The "already reported?" check and "Add me" run as the app** (`src/portal.js`, its own function `portal-resolver`). Portal customers can't search issues. Because it's a separate function, the help center can't reach the sample-office storage calls.
-  - **Check:** the portal id comes from the module context (set by Forge, not by the page), which gives the project key. Then it runs JQL `project = "FAC" AND officeMapRoom = "<room>" AND statusCategory != Done ORDER BY created DESC`. The room id has to match `^l[12]-[a-z]{2,20}$` and the kind has to be one of the seven, both checked before any Jira call. It returns the newest match of the same kind: the sample mark first, then the panel's kind, then the word guess.
-  - **Add me:** it runs the check again and refuses any key the check wouldn't return for that room and kind. Then it calls `POST /rest/servicedeskapi/request/{key}/participant` with `accountIds: [context.accountId]`, the caller and nobody else (an `accountIds` field in the payload is ignored). A logged-out visitor is refused. If you already reported it or are already a participant, nothing is sent.
-- **Manifest:**
-  - the panel module (`unlicensedAccess: customer, unlicensed`; **not** anonymous);
-  - the trigger;
-  - two functions;
-  - two new scopes: `read:servicedesk-request` (portal → project, read participants) and `write:servicedesk-request` (add a participant).
-  - New dependency: `@forge/api`. Shared plain-JS helpers live in `shared/portal.js` (+ `.d.ts`); `guessCategory` moved there from `jira.ts` and is re-exported.
+## What the review asked for, and what changed
+1. **Privacy: a customer only sees a request they can already open.**
+   - The lookup still runs as the app (`src/portal.js`), because customers can't search issues. It finds the newest open request in the same project, room and kind. The project, the open status, the room and the kind are each checked again on what the search returns, so a stale index can't slip another project or a closed request through.
+   - **Then the caller's own view decides** what they're shown: `asUser()` `GET /rest/servicedeskapi/request/{key}`. Forge documents `asUser()` as allowed for JSM `customer` users, from the backend too ("Access to Forge apps for unlicensed users": "Only JSM customer users can make asUser() API calls"). The answer counts as a yes only if it's a 200 for the same key, in the same service desk, and not `DONE`. In JSM that means the caller reported it, is a request participant, or it's shared with an organization they belong to.
+     - **Yes:** key, summary, status name, room, whether they're already on it, and "Add me".
+     - **Anything else** (404/403, another service desk, closed, an error, bad JSON, logged out, a user type that can't make asUser calls): only `{ duplicate: null, nearby: true }`. The panel says: "An open request about this in this room may already cover it. If it's something new, send yours anyway." No key, no summary, no join.
+     - **Refused by default.** The one exception is Forge's own "allow access" error (`NEEDS_AUTHENTICATION_ERR`), which is passed on so Forge can ask the user. It's never read as a no.
+   - **`portalJoin` applies the same rule again.** It also requires the key to be the one the check returns for that room and kind, and it adds only `context.accountId`.
+2. **Honest success.**
+   - The resolver now returns `ok: true` only after Jira **lists** the caller as a participant, or when they already were reporter or participant. A POST that Jira accepts but doesn't reflect is `ok: false`: "Jira answered, but doesn't list you as a request participant on FAC-n."
+   - The panel (`PortalPanel.tsx`) shows success only for `added` or `already`. The copy says which: "You're now a request participant on …", "You were already a request participant on …", "You raised …".
+3. **Labels.** Phone booths / Bathrooms on Level 1, and Print & storage / Bathrooms on Level 2, are staggered front to back (`LABEL_DEPTH` in `scene/FloorModel.tsx`). Labels are a little smaller in the portal. The real-site shots (`06-judge-path-portal/02…04`) and `06-local-preview-level-2-labels.png` show them apart.
+4. **Same pass:**
+   - **Screen probe.** `window.__officeMapScreenPoint` exists only when `window.__officeMapE2E` was set before load. `judge-path.mjs --portal` sets it with Playwright's `addInitScript`. Checked: without the flag it's `undefined`.
+   - **Startup error.** `main.tsx` catches a rejected `view.getContext()` and shows "Office Map couldn't start here. Reload the page; if it keeps happening, tell your Jira admin." instead of a blank frame.
+   - **Only on the Facilities help center, done in the app, not with a display condition.** The documented conditions for portal modules are `hasServiceDeskAccess`, `canUseServiceManagementAgentFeatures` and `jiraExpression`; the docs don't list which context variables `jiraExpression` gets in a portal module. `projectKey` would mean a fixed key in the manifest, which breaks on a judge's site where the Facilities project has another key. So the panel asks `portalSetup`, which shows the map when the project's key or name says Facilities (or the key is FAC), or when the project already has requests on the map. Everywhere else the panel stays empty (height 0). Proven: IT Operations' form has no map (`07-other-help-center-no-map.png`). Cost: Jira still loads the frame there, empty.
 
-## What a customer can see through the check
-For **one** request (the newest open one of the same kind in the room, same project): its **key, summary, status name and room**, plus whether **they themselves** are its reporter or a request participant, and whether they're logged in. Nothing else leaves the resolver: no reporter name, other participants, participant count, description, comments or dates. `test/portal.test.mjs` asserts the response has no reporter name, account id or email. On the real site, the text the panel showed was: "An open request here may be the same problem · FAC-313 Sample: Kitchen tap drips under the sink (judge path kl8qzk) · To Do · Level 1 · Kitchen · If it's the same, add yourself as a request participant instead: you'll get its updates, and facilities see one request with more people on it."
+## What a customer can see, exactly
+- **A request they can already open in the help center:** its key, summary, status name and room, plus their own relation to it (reporter / participant / neither).
+- **Any other open request of that kind in that room:** only that one exists, worded "may already cover it". No key, summary, status or join.
+- **Never:** the reporter, other participants, counts, descriptions, comments, attachments or dates.
 
-## Proven on the demo site
-`node app/e2e/judge-path.mjs --site demo --portal --out app/proof/06-judge-path-portal`: **PASS, 6 shots, 0 failed steps, 0 app console errors** (`06-judge-path-portal.log`, `06-judge-path-portal/summary.json`). Run again straight after: **PASS** again (`06-judge-path-portal-repeat/`).
-1. **Head count:** 266 FAC requests, 0 labelled `office-map-sample`.
-2. **Duplicate made for the test: FAC-313.** It was raised through the JSM API on behalf of another FAC customer, so it isn't the owner's own request. It has the summary "Sample: Kitchen tap drips under the sink (judge path kl8qzk)", the label `office-map-sample`, the `officeMap.sample` mark (plumbing) and a spot in the Kitchen. The script waited until `officeMapRoom = "l1-kitchen"` found it. No real FAC request was used or touched. I didn't load the sample office, because its requests are reported by the owner, so "Add me" would have had nothing to add.
-3. **The help center** (`01-help-center.png`) → "Report a maintenance issue" → summary "Sample: Water pooling under the kitchen sink (judge path kl8qzk)". The form's two required selects got their first option ("Minor repair", "AMER"). The panel shows under the form (`02-portal-form-map.png`).
-4. **Clicked the Kitchen on the map, picked Plumbing.** The panel found FAC-313 and offered "Add me to FAC-313" (`03-portal-duplicate.png`). The script clicks the canvas. The point comes from a small probe (`window.__officeMapScreenPoint`) that projects the room into screen pixels, but the pick itself still goes through the 3D raycast.
-5. **"Add me".** The panel said "You're a request participant on FAC-313" (`04-portal-added.png`). `GET /rest/servicedeskapi/request/FAC-313/participant` listed the owner (1 participant).
-6. **Send** created **FAC-314** (`05-portal-sent.png`), which the script then labelled `office-map-sample`.
-   - Its property `06b9f6b6-329e-4c9a-8dc7-a6d22117d0df` = `{"fields":[{"key":"officeMap","value":{"v":1,"roomId":"l1-kitchen","x":2.11,"z":3.03,"category":"plumbing"}}],"isValid":true}`.
-   - `officeMap.location` = `{"roomId":"l1-kitchen","x":2.11,"z":3.03}`, written by the trigger. Forge's log: "copied the help center spot of FAC-314 to officeMap.location: l1-kitchen" (`06-forge-logs-trigger.log`).
-   - JQL `officeMapRoom = "l1-kitchen"` finds it.
-7. **Queue page:** FAC-314 has its pin, at "Level 1 · Kitchen" (`06-queue-page-new-pin.png`).
-8. **Clean-up:** the owner came off FAC-313's participants (checked: gone), then FAC-313 and FAC-314 were deleted. A request is deleted only if its key is from this run and its summary still starts "Sample:" with the run's token. `census.mjs` before and after: **266 → 266, 0 missing, 0 extra, 0 labelled `office-map-sample`, "SAME"** (`06-census-before.json`, `06-census-after.json`). The repeat run (FAC-315, FAC-316) also ended SAME.
+## Unit tests and mutation check
+`npm test`: **67 of 67** (`06-npm-test.log`). `test/portal.test.mjs` has 25. The new refused cases are:
+- not visible to the caller → hedged line only, and the response contains no key, summary, reporter or email;
+- visible but in another service desk;
+- a request of another project handed back by the search;
+- closed (search says done, or the caller's own view says DONE);
+- the permission lookup throws, returns 500, or returns bad JSON;
+- logged out (and no asUser call is made);
+- `NEEDS_AUTHENTICATION_ERR` passed on;
+- Add me refused in each of those cases, with no POST;
+- Add me where Jira accepts but doesn't list the caller → not a success;
+- the map gate (Facilities yes, IT no, IT with requests on the map yes).
 
-Every test request this brief raised on the demo site, FAC-302 to FAC-316 (trial runs included), was deleted.
+I broke each rule in `src/portal.js` in turn, and a test caught each one:
 
-**Failed runs, kept as evidence.** Five attempts failed on the JSM form, not on Office Map. Each cleaned up after itself, and each census came out SAME:
-- `run1`: a select race;
-- `run2`: picked the "Loading..." option;
-- `run3`: a click intercepted;
-- `run4`: "No options";
-- `run5`: an option click missed when "Suggested articles" moved the page.
+| Broken rule | Failing tests |
+|---|---|
+| Caller can always see it | 7 |
+| No service-desk check | 2 |
+| No DONE check on the caller's view | 2 |
+| Lookup error read as yes | 2 |
+| Join skips the visibility check | 1 |
+| Join trusts the POST without the listing | 1 |
+| Consent error swallowed | 1 |
+| Search result's project not re-checked | 1 |
 
-The fix: open each select from the keyboard, wait for real options, take one with Enter, and check it took. If JSM still refuses, the run quotes JSM's own words, for example: "the form wasn't sent: Where is the maintenance issue located? is required."
+Typecheck, build, `forge lint` "No issues found" (`06-checks.log`). The existing judge-path self-test still passes: SELFTEST PASS (`06-judge-path-selftest.log`).
 
-## Checks
-- `npm test`: **58 of 58** (`06-npm-test.log`). 16 of them are new in `test/portal.test.mjs`:
-  - property shapes, including the exact one measured on FAC-314;
-  - JQL injection refused;
-  - what the check reveals;
-  - reporter / participant / logged-out;
-  - Add me adds only the caller and only to the request the check returns;
-  - a Jira refusal reported;
-  - the trigger waits, never overwrites and skips other project types;
-  - the panel property key equals the manifest's app id;
-  - manifest wiring.
-- Typecheck, build, `forge lint` "No issues found" (`06-checks.log`). The existing judge-path self-test still passes: SELFTEST PASS (`06-judge-path-selftest.log`).
-- **Deploy:** `forge deploy -e development` 5.0.0. The scope change made it a major version, acknowledged with `--approve MAJOR_VERSION_RULE`. Then 5.1.0 (same code plus comments). **Install upgrade on both sites:** both are at version 5, Up-to-date. **No consent click was needed** (`06-deploy.log`).
+## Proven on the demo site (admin login)
+`node app/e2e/judge-path.mjs --site demo --portal --out app/proof/06-judge-path-portal`: **PASS, 7 shots, 0 failed steps, 0 app console errors** (`06-judge-path-portal.log`, `06-judge-path-portal/summary.json`). Deployed as development **5.3.0**; 5.2.0 wasn't mine. No scope change since 5.0.0, so no install upgrade: both sites are at version 5, Up-to-date (`06-deploy.log`).
+1. **Census before:** 266 FAC requests, 0 labelled `office-map-sample`.
+2. **Duplicate made for the test: FAC-323**, raised on behalf of another FAC customer. It has the summary "Sample: … (judge path ycgcne)", the label, the `officeMap.sample` mark and a Kitchen spot.
+3. **The help center form with the panel.** Clicked the Kitchen, picked Plumbing. The as-user check said the owner (an agent) can open FAC-323, so the panel showed it with "Add me" (`03-portal-duplicate.png`). No consent prompt appeared, and no errors are in Forge's log.
+4. **"Add me":** "You're now a request participant on FAC-323" (`04-portal-added.png`). The REST API lists the owner as a participant.
+5. **Sent as FAC-324**, then labelled `office-map-sample`.
+   - The app-id property is `{"fields":[{"key":"officeMap","value":{"v":1,"roomId":"l1-kitchen","x":2.11,"z":3.03,"category":"plumbing"}}],"isValid":true}`.
+   - The trigger copied `officeMap.location` = `{"roomId":"l1-kitchen","x":2.11,"z":3.03}` (`06-forge-logs.log`), and `officeMapRoom` JQL finds it.
+   - The queue page shows its pin in Level 1 · Kitchen (`06-queue-page-new-pin.png`).
+6. **IT Operations' raise-request form:** the panel stays empty (`07-other-help-center-no-map.png`).
+7. **Clean-up:** the owner came off FAC-323's participants (checked), then FAC-323 and FAC-324 were deleted. **Census after: 266, 0 missing, 0 extra, 0 labelled, "SAME"** (`06-census-before.json`, `06-census-after.json`).
+
+**Other runs:**
+- **Repeat:** PASS on FAC-319/320 (`06-judge-path-portal-repeat/`). That run used the script from before the last two script-only changes: the shot-07 scroll and the queue reload.
+- **One failed run, kept:** `06-judge-path-portal-run1-search-lag/`. FAC-322 wasn't listed on the queue page yet: Jira's search hadn't caught up seconds after the send, and the page showed 22 open, the duplicate included. The script now reloads the queue page up to 4 times and records how many reloads it took (0 in the final run). It cleaned up, and the census stayed SAME.
+
+Every test request this round raised (FAC-317 to FAC-324) was deleted.
+
+**The refused path is not shown on the real site.** The admin can open every request, so the real site can only show the allowed path. The refused path is proven by the unit tests above and by a labelled local preview: `06-local-preview-refused-hedged-line.png` (Bathrooms + Plumbing → the hedged line, no key).
+
+## What a human must set up to prove both paths as a real customer
+I didn't create accounts, invitations or emails. To run it:
+1. On the demo site, two **portal-only customers** of the FAC help center, A and B, each able to log in (that needs an invite email to an inbox someone controls).
+2. A JSM **organization** on the FAC service desk with A in it, and B not in it.
+3. As A, raise a Kitchen plumbing request with the map, and share it with the organization.
+4. Log in as B and save the session: `node app/e2e/save-session.mjs --site demo --auth <file>`, then `judge-path.mjs --portal --auth <file>`. Expected: the hedged line only.
+5. Add B to the organization and run again. Expected: the key and "Add me".
+
+`--portal` today makes its duplicate on behalf of another customer, with the admin's REST session. A customer-only run would need the duplicate made beforehand.
 
 ## Unknowns and honest gaps
-- **Not tested with a real customer account.** The saved login is the site admin, who is also an agent. The resolver runs as the app, so a customer's own permissions don't matter for the check or the add. The module allows `customer` and `unlicensed`, but nobody has clicked through as one.
-- **Joining shows the joiner the whole request.** A request participant can read its comments and updates, so "Add me" lets a logged-in customer join another customer's open request in the same room and kind. The app adds only the caller, but it doesn't look at the project's customer-sharing setting. A human should decide whether that's acceptable, or whether the check should stay quiet when sharing is restricted.
-- **The panel shows on every request type of every portal on the site** (no display condition). An IT portal would get the office map too.
-- **The trigger's cost:** every new issue in a service project costs up to 5 reads over about 8 s when it has no panel property.
-- **Raised "on behalf of" another customer:** JSM may have emailed that demo customer about FAC-313 / FAC-315 and the trial ones.
-- **The status shown is the site's own name** ("To Do" on the demo FAC workflow), not a mapped JSM default.
-- **Test data looks slightly different on the queue page.** The request raised through the form (FAC-314) has no "Sample" tag there, because only "Load sample office" sets the mark. Its summary says "Sample:" and it's labelled.
-- **The prototype shows how many people are on a duplicate.** The panel doesn't: the count isn't shown to customers.
-- **Process slip:** at the end I ran one read-only `git status` to list my changed files. It changed nothing, and it was my only git command.
+- **Not run as a real customer** (see above). In particular, whether a first-time customer sees a Forge "allow access" prompt for the asUser check is unknown. The admin didn't.
+- **"Add me" itself still runs as the app**, after the as-user check. It doesn't consult the project's customer-sharing setting beyond "can the caller already open it".
+- **An open request of that kind exists in that room:** a customer learns this even when they can't see which. That's the hedged line the review suggested.
+- **The trigger's cost:** up to 5 property reads over about 8 s for every new service-project issue without a panel property.
+- **Raised on behalf of another customer:** JSM may have emailed that demo customer about the test duplicates.
+- **The status shown is the site's own name** ("To Do" on the demo FAC workflow).
+- **The request raised through the form has no "Sample" tag on the queue page.** Only "Load sample office" sets the mark. Its summary says "Sample:" and it's labelled.
+- **Process slip (round 1):** one read-only `git status`. No git this round.

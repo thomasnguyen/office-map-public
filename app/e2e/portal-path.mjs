@@ -172,7 +172,7 @@ export async function runPortal({ page, context, step, shot, timeout, origin, au
       await shot('help-center', `the ${projectKey} help center on ${new URL(origin).hostname}`)
       await tile.click()
       await page.waitForURL(/\/create\/\d+/, { timeout })
-      portalFrame = await findFrame('[data-testid="portal-panel"]')
+      portalFrame = await findFrame('[data-testid="portal-panel"][data-show="yes"]')
       const summary = `Sample: Water pooling under the kitchen sink (judge path ${run})`
       result.request = { summary }
       await page.getByLabel(/^Summar/).first().fill(summary)
@@ -219,6 +219,8 @@ export async function runPortal({ page, context, step, shot, timeout, origin, au
       const parts = await call('GET', `/rest/servicedeskapi/request/${dup}/participant`)
       result.participantsAfterAddMe = parts.values.length
       if (!parts.values.some((u) => u.accountId === me)) throw new Error(`the owner isn't a request participant on ${dup} after "Add me"`)
+      result.joinedText = (await portalFrame.locator('[data-testid="portal-joined"] .dup-h').textContent()).trim()
+      if (result.joinedText !== `You're now a request participant on ${dup}`) throw new Error(`the panel says "${result.joinedText}"`)
       log(`  Add me: the owner is a request participant on ${dup} (Jira lists ${parts.values.length})`)
       await page.waitForTimeout(800)
       await shot('portal-added', `"Add me": a request participant on ${dup}, checked with the REST API`)
@@ -261,10 +263,19 @@ export async function runPortal({ page, context, step, shot, timeout, origin, au
     }) &&
     await step('portal-queue-pin', async () => {
       const key = result.request.key
-      await page.goto(queueUrl, { waitUntil: 'domcontentloaded', timeout })
-      const app = await findFrame('[data-source="jira"]')
-      const row = app.locator(`.queue li[data-key="${key}"]`)
-      await row.waitFor({ timeout })
+      // Jira's search is eventually consistent: a request sent seconds ago can be missing from the first
+      // read, so reload the queue page until it's listed (the number of reloads goes in the summary)
+      let app = null
+      let row = null
+      result.request.queueReloads = 0
+      for (let n = 0; n < 5; n++) {
+        if (n) result.request.queueReloads = n
+        await page.goto(queueUrl, { waitUntil: 'domcontentloaded', timeout })
+        app = await findFrame('[data-source="jira"]')
+        row = app.locator(`.queue li[data-key="${key}"]`)
+        if (await row.waitFor({ timeout: 20_000 }).then(() => true, () => false)) break
+      }
+      await row.waitFor({ timeout: 5_000 })
       const pin = await row.getAttribute('data-pin')
       const where = (await row.locator('.where').textContent()).trim()
       result.request.queue = { pin, where }
@@ -272,6 +283,25 @@ export async function runPortal({ page, context, step, shot, timeout, origin, au
       await row.click()
       await page.waitForTimeout(2500)
       await shot('queue-page-new-pin', `the queue page: ${key} has its pin in ${where}`)
+    }) &&
+    await step('portal-not-on-other-help-centers', async () => {
+      // another help center on the site (not Facilities, no requests on the map) must not get the map
+      const sds = await call('GET', '/rest/servicedeskapi/servicedesk?limit=100')
+      const other = sds.values.find((v) => v.projectKey !== projectKey && !/facilit/i.test(`${v.projectKey} ${v.projectName}`) && /^IT/i.test(v.projectName)) ??
+        sds.values.find((v) => v.projectKey !== projectKey && !/facilit/i.test(`${v.projectKey} ${v.projectName}`))
+      if (!other) throw new Error('no other help center on the site to compare with')
+      const types = await call('GET', `/rest/servicedeskapi/servicedesk/${other.id}/requesttype?limit=1`)
+      const url = `${origin}/servicedesk/customer/portal/${other.id}/create/${types.values[0].id}`
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout })
+      const panel = await findFrame('[data-testid="portal-panel"]:not([data-show="loading"])')
+      const show = await panel.locator('[data-testid="portal-panel"]').getAttribute('data-show')
+      result.otherHelpCenter = { project: other.projectKey, name: other.projectName, requestType: types.values[0].name, panelShows: show }
+      log(`  ${other.projectName} (${other.projectKey}) "${types.values[0].name}": the panel ${show === 'no' ? 'stays empty, no map' : 'SHOWS THE MAP'}`)
+      if (show !== 'no') throw new Error(`the map shows on ${other.projectName}'s help center`)
+      // the bottom of the form, where the map would be
+      await page.getByRole('button', { name: /^(Send|Create)$/ }).first().scrollIntoViewIfNeeded().catch(() => {})
+      await page.waitForTimeout(1500)
+      await shot('other-help-center-no-map', `${other.projectName}'s raise-request form: no office map`)
     })
   } finally {
     // clean up whatever happened above

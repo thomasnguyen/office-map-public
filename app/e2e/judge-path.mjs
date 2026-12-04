@@ -126,6 +126,8 @@ async function findFrameWith(selector) {
 
 if (args.portal) {
   console.log(`Judge path, help center: ${new URL(target).origin}`)
+  // turns on the map's screen probe (window.__officeMapScreenPoint) in every frame, for this run only
+  await context.addInitScript(() => { window.__officeMapE2E = true })
   portal = await runPortal({
     page, context, step, shot, timeout, authFile, appId: appId(), queueUrl: target, findFrame: findFrameWith, log: (m) => console.log(m),
     origin: new URL(target).origin, projectKey: args.project ?? 'FAC',

@@ -1,6 +1,6 @@
 {
   "target": "https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449",
-  "finishedAt": "2026-12-04T05:38:55.601Z",
+  "finishedAt": "2026-12-04T05:57:56.918Z",
   "appFrame": null,
   "fps": null,
   "source": null,
@@ -8,16 +8,16 @@
   "placed": null,
   "sampleOffice": null,
   "portal": {
-    "run": "kl8qzk",
+    "run": "ycgcne",
     "site": "https://one-atlas-mxlo.atlassian.net",
     "room": "l1-kitchen",
     "created": [
-      "FAC-313",
-      "FAC-314"
+      "FAC-323",
+      "FAC-324"
     ],
     "deleted": [
-      "FAC-313",
-      "FAC-314"
+      "FAC-323",
+      "FAC-324"
     ],
     "notDeleted": [],
     "before": {
@@ -299,20 +299,19 @@
     "requiredFields": [],
     "duplicateReporter": "another customer of the project (not the owner)",
     "duplicate": {
-      "key": "FAC-313",
-      "summary": "Sample: Kitchen tap drips under the sink (judge path kl8qzk)"
+      "key": "FAC-323",
+      "summary": "Sample: Kitchen tap drips under the sink (judge path ycgcne)"
     },
     "request": {
-      "summary": "Sample: Water pooling under the kitchen sink (judge path kl8qzk)",
+      "summary": "Sample: Water pooling under the kitchen sink (judge path ycgcne)",
       "selects": [
         "What type of issue is it?: Minor repair",
         "Where is the maintenance issue located?: AMER"
       ],
       "where": "Level 1 · Kitchen",
-      "key": "FAC-314",
+      "key": "FAC-324",
       "propertyKeys": [
         "06b9f6b6-329e-4c9a-8dc7-a6d22117d0df",
-        "officeMap.location",
         "request.channel.type",
         "request.public-activity.lastupdated",
         "sd.sentiment"
@@ -338,14 +337,22 @@
         "z": 3.03
       },
       "inJqlIndex": true,
+      "queueReloads": 0,
       "queue": {
         "pin": "placed",
         "where": "Level 1 · Kitchen"
       }
     },
-    "duplicateShown": "An open request here may be the same problem FAC-313 Sample: Kitchen tap drips under the sink (judge path kl8qzk) To Do · Level 1 · Kitchen If it's the same, add yourself as a request participant instead: you'll get its updates, and facilities see one request with more people on it. Add me to FAC-313 It's a different problem",
+    "duplicateShown": "An open request here may be the same problem FAC-323 Sample: Kitchen tap drips under the sink (judge path ycgcne) To Do · Level 1 · Kitchen If it's the same, add yourself as a request participant instead: you'll get its updates, and facilities see one request with more people on it. Add me to FAC-323 It's a different problem",
     "duplicateShownNamesNobody": true,
     "participantsAfterAddMe": 1,
+    "joinedText": "You're now a request participant on FAC-323",
+    "otherHelpCenter": {
+      "project": "ITO",
+      "name": "IT Operations",
+      "requestType": "Create Change Freeze Period (Change Moratorium)",
+      "panelShows": "no"
+    },
     "participantReverted": true,
     "after": {
       "keys": [
@@ -632,22 +639,26 @@
     },
     {
       "file": "03-portal-duplicate.png",
-      "note": "Kitchen + Plumbing: the panel shows FAC-313 and offers \"Add me\""
+      "note": "Kitchen + Plumbing: the panel shows FAC-323 and offers \"Add me\""
     },
     {
       "file": "04-portal-added.png",
-      "note": "\"Add me\": a request participant on FAC-313, checked with the REST API"
+      "note": "\"Add me\": a request participant on FAC-323, checked with the REST API"
     },
     {
       "file": "05-portal-sent.png",
-      "note": "sent: FAC-314, labelled office-map-sample as test data"
+      "note": "sent: FAC-324, labelled office-map-sample as test data"
     },
     {
       "file": "06-queue-page-new-pin.png",
-      "note": "the queue page: FAC-314 has its pin in Level 1 · Kitchen"
+      "note": "the queue page: FAC-324 has its pin in Level 1 · Kitchen"
+    },
+    {
+      "file": "07-other-help-center-no-map.png",
+      "note": "IT Operations's raise-request form: no office map"
     }
   ],
   "failures": [],
   "appConsoleErrors": [],
-  "hostPageConsoleErrors": 10
+  "hostPageConsoleErrors": 7
 }

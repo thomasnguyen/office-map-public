@@ -2115,3 +2115,13 @@ button {
     width: auto;
   }
 }
+
+/* main.tsx: Forge didn't say where the app is running */
+.boot-error {
+  margin: 16px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #ffeceb;
+  color: var(--alarm);
+  font-size: 13px;
+}

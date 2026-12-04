@@ -104,14 +104,16 @@ function CameraDirector() {
 }
 
 /**
- * For the judge-path script: where a point of a room is on the canvas right now, in CSS pixels from
- * the canvas's top-left, so the script can click the map the way a person does (the click still goes
- * through the 3D picking). `fx`/`fz` are 0..1 across the room.
+ * For the judge-path script only: where a point of a room is on the canvas right now, in CSS pixels
+ * from the canvas's top-left, so the script can click the map the way a person does (the click still
+ * goes through the 3D picking). `fx`/`fz` are 0..1 across the room. Only there when the script set
+ * `window.__officeMapE2E` before the page loaded (Playwright's addInitScript); never in normal use.
  */
 function ScreenProbe() {
   const camera = useThree((s) => s.camera)
   const size = useThree((s) => s.size)
   useEffect(() => {
+    if (!(window as unknown as { __officeMapE2E?: boolean }).__officeMapE2E) return
     const w = window as unknown as { __officeMapScreenPoint?: (roomId: string, fx?: number, fz?: number) => { x: number; y: number } | null }
     w.__officeMapScreenPoint = (roomId, fx = 0.5, fz = 0.5) => {
       const room = ROOMS.find((r) => r.id === roomId)

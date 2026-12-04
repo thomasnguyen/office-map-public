@@ -1,0 +1,23 @@
+https://one-atlas-mxlo.atlassian.net: 266 FAC requests, 0 labelled office-map-sample
+Judge path, help center: https://one-atlas-mxlo.atlassian.net
+  before: 266 FAC requests, 0 labelled office-map-sample
+  help center: portal 5, request type "Report a maintenance issue" (44), required: summary only
+  duplicate: FAC-313 "Sample: Kitchen tap drips under the sink (judge path kl8qzk)", open, in the Kitchen, raised for another customer
+  01-help-center.png  the FAC help center on one-atlas-mxlo.atlassian.net
+  02-portal-form-map.png  "Report a maintenance issue" with Office Map's panel: "Where is it?"
+  03-portal-duplicate.png  Kitchen + Plumbing: the panel shows FAC-313 and offers "Add me"
+  Add me: the owner is a request participant on FAC-313 (Jira lists 1)
+  04-portal-added.png  "Add me": a request participant on FAC-313, checked with the REST API
+  05-portal-sent.png  sent: FAC-314, labelled office-map-sample as test data
+  FAC-314 property 06b9f6b6-329e-4c9a-8dc7-a6d22117d0df: {"fields":[{"key":"officeMap","value":{"v":1,"roomId":"l1-kitchen","x":2.11,"z":3.03,"category":"plumbing"}}],"isValid":true}
+  FAC-314 officeMap.location: {"roomId":"l1-kitchen","x":2.11,"z":3.03}; JQL officeMapRoom finds it: true
+  06-queue-page-new-pin.png  the queue page: FAC-314 has its pin in Level 1 · Kitchen
+  clean-up: deleted FAC-313, FAC-314; participant reverted: true
+  after: 266 FAC requests; 0 missing, 0 extra, 0 labelled office-map-sample
+(10 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+PASS: 6 screenshots in factory/state/lanes/06-help-center-report/app/proof/06-judge-path-portal, 0 failed steps, 0 failing console errors
+judge-path exit 0
+https://one-atlas-mxlo.atlassian.net: 266 FAC requests, 0 labelled office-map-sample
+compared with app/proof/06-census-before.json: 0 missing, 0 extra, 0 labelled left
+SAME: exactly the earlier requests, none labelled office-map-sample
+census exit 0

@@ -1,6 +1,6 @@
 {
   "target": "https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449",
-  "finishedAt": "2026-12-04T05:40:09.029Z",
+  "finishedAt": "2026-12-04T05:53:31.677Z",
   "appFrame": null,
   "fps": null,
   "source": null,
@@ -8,16 +8,16 @@
   "placed": null,
   "sampleOffice": null,
   "portal": {
-    "run": "48yww7",
+    "run": "y0sw30",
     "site": "https://one-atlas-mxlo.atlassian.net",
     "room": "l1-kitchen",
     "created": [
-      "FAC-315",
-      "FAC-316"
+      "FAC-319",
+      "FAC-320"
     ],
     "deleted": [
-      "FAC-315",
-      "FAC-316"
+      "FAC-319",
+      "FAC-320"
     ],
     "notDeleted": [],
     "before": {
@@ -299,17 +299,17 @@
     "requiredFields": [],
     "duplicateReporter": "another customer of the project (not the owner)",
     "duplicate": {
-      "key": "FAC-315",
-      "summary": "Sample: Kitchen tap drips under the sink (judge path 48yww7)"
+      "key": "FAC-319",
+      "summary": "Sample: Kitchen tap drips under the sink (judge path y0sw30)"
     },
     "request": {
-      "summary": "Sample: Water pooling under the kitchen sink (judge path 48yww7)",
+      "summary": "Sample: Water pooling under the kitchen sink (judge path y0sw30)",
       "selects": [
         "What type of issue is it?: Minor repair",
         "Where is the maintenance issue located?: AMER"
       ],
       "where": "Level 1 · Kitchen",
-      "key": "FAC-316",
+      "key": "FAC-320",
       "propertyKeys": [
         "06b9f6b6-329e-4c9a-8dc7-a6d22117d0df",
         "officeMap.location",
@@ -343,9 +343,16 @@
         "where": "Level 1 · Kitchen"
       }
     },
-    "duplicateShown": "An open request here may be the same problem FAC-315 Sample: Kitchen tap drips under the sink (judge path 48yww7) To Do · Level 1 · Kitchen If it's the same, add yourself as a request participant instead: you'll get its updates, and facilities see one request with more people on it. Add me to FAC-315 It's a different problem",
+    "duplicateShown": "An open request here may be the same problem FAC-319 Sample: Kitchen tap drips under the sink (judge path y0sw30) To Do · Level 1 · Kitchen If it's the same, add yourself as a request participant instead: you'll get its updates, and facilities see one request with more people on it. Add me to FAC-319 It's a different problem",
     "duplicateShownNamesNobody": true,
     "participantsAfterAddMe": 1,
+    "joinedText": "You're now a request participant on FAC-319",
+    "otherHelpCenter": {
+      "project": "ITO",
+      "name": "IT Operations",
+      "requestType": "Create Change Freeze Period (Change Moratorium)",
+      "panelShows": "no"
+    },
     "participantReverted": true,
     "after": {
       "keys": [
@@ -632,22 +639,26 @@
     },
     {
       "file": "03-portal-duplicate.png",
-      "note": "Kitchen + Plumbing: the panel shows FAC-315 and offers \"Add me\""
+      "note": "Kitchen + Plumbing: the panel shows FAC-319 and offers \"Add me\""
     },
     {
       "file": "04-portal-added.png",
-      "note": "\"Add me\": a request participant on FAC-315, checked with the REST API"
+      "note": "\"Add me\": a request participant on FAC-319, checked with the REST API"
     },
     {
       "file": "05-portal-sent.png",
-      "note": "sent: FAC-316, labelled office-map-sample as test data"
+      "note": "sent: FAC-320, labelled office-map-sample as test data"
     },
     {
       "file": "06-queue-page-new-pin.png",
-      "note": "the queue page: FAC-316 has its pin in Level 1 · Kitchen"
+      "note": "the queue page: FAC-320 has its pin in Level 1 · Kitchen"
+    },
+    {
+      "file": "07-other-help-center-no-map.png",
+      "note": "IT Operations's raise-request form: no office map"
     }
   ],
   "failures": [],
   "appConsoleErrors": [],
-  "hostPageConsoleErrors": 4
+  "hostPageConsoleErrors": 7
 }

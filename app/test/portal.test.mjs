@@ -1,6 +1,7 @@
 // The help center panel's backend (src/portal.js) and the shared helpers (shared/portal.js), on a fake
-// Jira: the "already reported?" check reveals only what a customer may see, "Add me" adds only the
-// caller and only to the request the check found, and the trigger copies the spot to officeMap.location.
+// Jira: the "already reported?" check reveals a request only to a caller who can already open it in the
+// help center (asked as the caller), refuses by default otherwise, "Add me" adds only the caller, and the
+// trigger copies the spot to officeMap.location.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -67,105 +68,206 @@ test('the queue page shows a help center request at its panel spot before the tr
   assert.deepEqual([t.roomId, t.x, t.z, t.category], ['l2-board', 16.2, 3.1, 'av'])
 })
 
-/** A fake Jira for the resolver: one portal (id 5, FAC), open issues with spots, participants. */
-function fakeJira({ issues, participants = {}, participantStatus = 200 }) {
+/**
+ * A fake Jira for the resolver: portal 5 is FAC ("Facilities"), portal 1 is ITS ("IT Support").
+ * `issues` are what the app's search sees. `sees` is what the caller can open in the help center
+ * (asUser GET /request/{key}): a map key -> { serviceDeskId, statusCategory }, or a function that throws.
+ */
+function fakeJira({ issues, participants = {}, participantStatus = 200, sees = {}, listAfterAdd = true, mapped = {} }) {
   const calls = []
+  const userCalls = []
   const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, text: async () => JSON.stringify(body) })
+  const DESKS = { 5: { id: '5', projectKey: 'FAC', projectName: 'Facilities' }, 1: { id: '1', projectKey: 'ITS', projectName: 'IT Support' } }
   const jira = async (path, init = {}) => {
     calls.push({ path, method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : undefined })
-    if (path === '/rest/servicedeskapi/servicedesk/5') return res(200, { id: '5', projectKey: 'FAC' })
+    const sd = path.match(/^\/rest\/servicedeskapi\/servicedesk\/(\d+)$/)
+    if (sd) return DESKS[sd[1]] ? res(200, DESKS[sd[1]]) : res(404, {})
     if (path === '/rest/api/3/search/jql') {
       const { jql } = JSON.parse(init.body)
-      const room = jql.match(/officeMapRoom = "([^"]+)"/)[1]
       const project = jql.match(/project = "([^"]+)"/)[1]
-      const hits = issues.filter((i) => i.project === project && i.open && i.properties[LOCATION_PROPERTY]?.roomId === room)
+      if (/IS NOT EMPTY/.test(jql)) return res(200, { issues: (mapped[project] ?? []).map((key) => ({ key })), isLast: true })
+      const room = jql.match(/officeMapRoom = "([^"]+)"/)[1]
+      // like the real index: the search can hand back more than it should (a stale index); the resolver re-checks
+      const hits = issues.filter((i) => i.properties[LOCATION_PROPERTY]?.roomId === room)
       return res(200, { issues: hits.map(({ key, fields, properties }) => ({ key, fields, properties })), isLast: true })
     }
-    const p = path.match(/^\/rest\/servicedeskapi\/request\/([^/]+)\/participant/)
+    const p = path.match(/^\/rest\/servicedeskapi\/request\/([^/?]+)\/participant/)
     if (p) {
       const key = decodeURIComponent(p[1])
       participants[key] ??= []
       if (init.method === 'POST') {
         if (participantStatus !== 200) return res(participantStatus, { errorMessage: 'nope' })
-        participants[key].push(...JSON.parse(init.body).accountIds)
+        if (listAfterAdd) participants[key].push(...JSON.parse(init.body).accountIds)
+        return res(200, {})
       }
       return res(200, { values: participants[key].map((accountId) => ({ accountId, displayName: `name of ${accountId}`, emailAddress: 'x@example.com' })), isLastPage: true })
     }
     return res(404, {})
   }
-  return { jira, calls, participants }
+  const asUser = async (path, init = {}) => {
+    userCalls.push({ path, method: init.method ?? 'GET' })
+    const m = path.match(/^\/rest\/servicedeskapi\/request\/([^/?]+)$/)
+    const key = m && decodeURIComponent(m[1])
+    const seen = key && sees[key]
+    if (typeof seen === 'function') return seen()
+    if (!seen) return res(404, { errorMessage: 'The request does not exist or you do not have permission to see it.' })
+    return res(200, { issueKey: key, serviceDeskId: seen.serviceDeskId ?? '5', currentStatus: { status: 'Waiting for support', statusCategory: seen.statusCategory ?? 'NEW' } })
+  }
+  return { jira, asUser, calls, userCalls, participants }
 }
 
 const open = (key, summary, roomId, extra = {}) => ({
   key,
-  project: 'FAC',
-  open: true,
-  fields: { summary, status: { name: 'Waiting for support' }, issuetype: { name: 'Report a maintenance issue' }, reporter: { accountId: CASSI, displayName: 'Cassi Owens', emailAddress: 'cassi@example.com' } },
+  fields: {
+    summary,
+    project: { key: 'FAC' },
+    status: { name: 'Waiting for support', statusCategory: { key: 'new' } },
+    issuetype: { name: 'Report a maintenance issue' },
+    reporter: { accountId: CASSI, displayName: 'Cassi Owens', emailAddress: 'cassi@example.com' },
+  },
   properties: { [LOCATION_PROPERTY]: { roomId, x: 2, z: 2 } },
   ...extra,
 })
+const SEEN = { serviceDeskId: '5', statusCategory: 'NEW' }
 
-const ctx = (accountId = ME) => ({ accountId, extension: { type: 'jiraServiceManagement:portalRequestCreatePropertyPanel', portal: { id: 5 }, request: { typeId: 44 } } })
+const ctx = (accountId = ME, portal = 5) => ({ accountId, extension: { type: 'jiraServiceManagement:portalRequestCreatePropertyPanel', portal: { id: portal }, request: { typeId: 44 } } })
+const ask = (roomId, category, extra = {}) => ({ roomId, category, ...extra })
+const KITCHEN_TAP = [open('FAC-7', 'Kitchen tap drips', 'l1-kitchen'), open('FAC-8', 'Kitchen light flickers', 'l1-kitchen'), open('FAC-9', 'Bathroom tap drips', 'l1-bath')]
+const leaks = (r) => ['FAC-7', 'Kitchen tap', 'Cassi', CASSI, '@'].filter((s) => JSON.stringify(r).includes(s))
 
-test('the check finds the open request of the same kind in the room, and reveals only key, summary, status and room', async () => {
-  const { jira } = fakeJira({ issues: [open('FAC-7', 'Kitchen tap drips', 'l1-kitchen'), open('FAC-8', 'Kitchen light flickers', 'l1-kitchen'), open('FAC-9', 'Bathroom tap drips', 'l1-bath')] })
-  const { portalCheck } = portalResolvers(jira)
-  const r = await portalCheck({ payload: { roomId: 'l1-kitchen', category: 'plumbing' }, context: ctx() })
-  assert.deepEqual(r, { duplicate: { key: 'FAC-7', summary: 'Kitchen tap drips', status: 'Waiting for support', roomId: 'l1-kitchen', you: null, canJoin: true } })
+test('a request the caller can already open: key, summary, status, room and "Add me"; nothing about anyone else', async () => {
+  const { jira, asUser, userCalls } = fakeJira({ issues: KITCHEN_TAP, sees: { 'FAC-7': SEEN, 'FAC-8': SEEN } })
+  const { portalCheck } = portalResolvers(jira, asUser)
+  const r = await portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: ctx() })
+  assert.deepEqual(r, { duplicate: { key: 'FAC-7', summary: 'Kitchen tap drips', status: 'Waiting for support', roomId: 'l1-kitchen', you: null, canJoin: true }, nearby: true })
   assert.ok(!JSON.stringify(r).includes('Cassi') && !JSON.stringify(r).includes(CASSI) && !JSON.stringify(r).includes('@'), 'nothing about the reporter')
-  assert.deepEqual(await portalCheck({ payload: { roomId: 'l1-kitchen', category: 'cleaning' }, context: ctx() }), { duplicate: null })
-  assert.equal((await portalCheck({ payload: { roomId: 'l1-kitchen', category: 'electrical' }, context: ctx() })).duplicate.key, 'FAC-8')
+  assert.deepEqual(userCalls.map((c) => c.path), ['/rest/servicedeskapi/request/FAC-7'], 'visibility asked as the caller')
+  assert.deepEqual(await portalCheck({ payload: ask('l1-kitchen', 'cleaning'), context: ctx() }), { duplicate: null, nearby: false })
+  assert.equal((await portalCheck({ payload: ask('l1-kitchen', 'electrical'), context: ctx() })).duplicate.key, 'FAC-8')
 })
 
-test('the check tells the caller about themselves only: reporter, participant, or logged out', async () => {
-  const { jira } = fakeJira({ issues: [open('FAC-7', 'Kitchen tap drips', 'l1-kitchen')], participants: { 'FAC-7': [ME] } })
-  const { portalCheck } = portalResolvers(jira)
-  assert.equal((await portalCheck({ payload: { roomId: 'l1-kitchen', category: 'plumbing' }, context: ctx() })).duplicate.you, 'participant')
-  assert.equal((await portalCheck({ payload: { roomId: 'l1-kitchen', category: 'plumbing' }, context: ctx(CASSI) })).duplicate.you, 'reporter')
-  const anon = await portalCheck({ payload: { roomId: 'l1-kitchen', category: 'plumbing' }, context: { extension: { portal: { id: 5 } } } })
-  assert.deepEqual([anon.duplicate.you, anon.duplicate.canJoin], [null, false])
+test('refused: a request the caller cannot open gets only the hedged line, no key, no summary, no join', async () => {
+  const { jira, asUser } = fakeJira({ issues: KITCHEN_TAP })
+  const r = await portalResolvers(jira, asUser).portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: ctx() })
+  assert.deepEqual(r, { duplicate: null, nearby: true })
+  assert.deepEqual(leaks(r), [])
+})
+
+test('refused: the caller can open it, but in another service desk', async () => {
+  const { jira, asUser } = fakeJira({ issues: KITCHEN_TAP, sees: { 'FAC-7': { serviceDeskId: '1', statusCategory: 'NEW' } } })
+  assert.deepEqual(await portalResolvers(jira, asUser).portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: ctx() }), { duplicate: null, nearby: true })
+})
+
+test('refused: a request from another project that the search handed back is never used', async () => {
+  const other = open('ITS-4', 'Kitchen tap drips', 'l1-kitchen')
+  other.fields.project = { key: 'ITS' }
+  const { jira, asUser } = fakeJira({ issues: [other], sees: { 'ITS-4': SEEN } })
+  const r = await portalResolvers(jira, asUser).portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: ctx() })
+  assert.deepEqual(r, { duplicate: null, nearby: false })
+})
+
+test('refused: closed requests, whether the search or the caller\'s own view says Done', async () => {
+  const done = open('FAC-7', 'Kitchen tap drips', 'l1-kitchen')
+  done.fields.status = { name: 'Resolved', statusCategory: { key: 'done' } }
+  const a = fakeJira({ issues: [done], sees: { 'FAC-7': SEEN } })
+  assert.deepEqual(await portalResolvers(a.jira, a.asUser).portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: ctx() }), { duplicate: null, nearby: false })
+  const b = fakeJira({ issues: KITCHEN_TAP, sees: { 'FAC-7': { serviceDeskId: '5', statusCategory: 'DONE' } } })
+  assert.deepEqual(await portalResolvers(b.jira, b.asUser).portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: ctx() }), { duplicate: null, nearby: true })
+})
+
+test('refused by default: the permission lookup fails, errors, or the caller is logged out', async () => {
+  for (const seen of [() => { throw new Error('socket hang up') }, async () => ({ ok: false, status: 500, json: async () => ({}), text: async () => '' }), async () => ({ ok: true, status: 200, json: async () => { throw new Error('not json') }, text: async () => '' })]) {
+    const { jira, asUser } = fakeJira({ issues: KITCHEN_TAP, sees: { 'FAC-7': seen } })
+    const r = await portalResolvers(jira, asUser).portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: ctx() })
+    assert.deepEqual(r, { duplicate: null, nearby: true })
+  }
+  const { jira, asUser, userCalls } = fakeJira({ issues: KITCHEN_TAP, sees: { 'FAC-7': SEEN } })
+  const anon = await portalResolvers(jira, asUser).portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: { extension: { portal: { id: 5 } } } })
+  assert.deepEqual(anon, { duplicate: null, nearby: true })
+  assert.equal(userCalls.length, 0, 'no asUser call without a caller')
+})
+
+test('Forge asking the user for consent is passed on, not read as "no"', async () => {
+  const consent = Object.assign(new Error('Authentication required'), { name: 'NEEDS_AUTHENTICATION_ERR' })
+  const { jira, asUser } = fakeJira({ issues: KITCHEN_TAP, sees: { 'FAC-7': () => { throw consent } } })
+  await assert.rejects(portalResolvers(jira, asUser).portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: ctx() }), (e) => e.name === 'NEEDS_AUTHENTICATION_ERR')
+})
+
+test('the check tells the caller about themselves only: reporter or participant', async () => {
+  const { jira, asUser } = fakeJira({ issues: KITCHEN_TAP, participants: { 'FAC-7': [ME] }, sees: { 'FAC-7': SEEN } })
+  const { portalCheck } = portalResolvers(jira, asUser)
+  assert.equal((await portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: ctx() })).duplicate.you, 'participant')
+  assert.equal((await portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: ctx(CASSI) })).duplicate.you, 'reporter')
 })
 
 test('the check refuses a room or kind that is not on the plan, and needs the portal from the context', async () => {
-  const { jira, calls } = fakeJira({ issues: [] })
-  const { portalCheck } = portalResolvers(jira)
-  await assert.rejects(portalCheck({ payload: { roomId: 'l1-kitchen" OR project = HR', category: 'plumbing' }, context: ctx() }))
-  await assert.rejects(portalCheck({ payload: { roomId: 'l1-kitchen', category: 'votes' }, context: ctx() }))
-  await assert.rejects(portalCheck({ payload: { roomId: 'l1-kitchen', category: 'plumbing' }, context: { accountId: ME, extension: {} } }))
+  const { jira, asUser, calls } = fakeJira({ issues: [] })
+  const { portalCheck } = portalResolvers(jira, asUser)
+  await assert.rejects(portalCheck({ payload: ask('l1-kitchen" OR project = HR', 'plumbing'), context: ctx() }))
+  await assert.rejects(portalCheck({ payload: ask('l1-kitchen', 'votes'), context: ctx() }))
+  await assert.rejects(portalCheck({ payload: ask('l1-kitchen', 'plumbing'), context: { accountId: ME, extension: {} } }))
   assert.equal(calls.length, 0, 'no Jira call for a refused ask')
 })
 
-test('Add me adds the caller, and only the caller, as a request participant', async () => {
-  const fake = fakeJira({ issues: [open('FAC-7', 'Kitchen tap drips', 'l1-kitchen')] })
-  const { portalJoin } = portalResolvers(fake.jira)
-  const r = await portalJoin({ payload: { roomId: 'l1-kitchen', category: 'plumbing', key: 'FAC-7', accountIds: ['someone-else'] }, context: ctx() })
+const participantPosts = (calls) => calls.filter((c) => c.method === 'POST' && c.path.endsWith('/participant'))
+
+test('Add me adds the caller, and only the caller, when they can already open the request; Jira must list them after', async () => {
+  const fake = fakeJira({ issues: KITCHEN_TAP, sees: { 'FAC-7': SEEN } })
+  const r = await portalResolvers(fake.jira, fake.asUser).portalJoin({ payload: ask('l1-kitchen', 'plumbing', { key: 'FAC-7', accountIds: ['someone-else'] }), context: ctx() })
   assert.deepEqual(r, { ok: true, key: 'FAC-7', added: true })
-  const posts = fake.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/participant'))
-  assert.deepEqual(posts.map((c) => [c.path, c.body]), [['/rest/servicedeskapi/request/FAC-7/participant', { accountIds: [ME] }]])
+  assert.deepEqual(participantPosts(fake.calls).map((c) => [c.path, c.body]), [['/rest/servicedeskapi/request/FAC-7/participant', { accountIds: [ME] }]])
 })
 
-test('Add me refuses a request the check would not return for that room and kind', async () => {
-  const fake = fakeJira({ issues: [open('FAC-7', 'Kitchen tap drips', 'l1-kitchen'), open('FAC-9', 'Bathroom tap drips', 'l1-bath')] })
-  const { portalJoin } = portalResolvers(fake.jira)
-  const other = await portalJoin({ payload: { roomId: 'l1-kitchen', category: 'plumbing', key: 'FAC-9' }, context: ctx() })
-  assert.equal(other.ok, false)
-  const done = await portalJoin({ payload: { roomId: 'l1-kitchen', category: 'plumbing', key: 'FAC-1' }, context: ctx() })
-  assert.equal(done.ok, false)
-  assert.equal(fake.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/participant')).length, 0)
+test('Add me: Jira answers but does not list the caller -> not a success', async () => {
+  const fake = fakeJira({ issues: KITCHEN_TAP, sees: { 'FAC-7': SEEN }, listAfterAdd: false })
+  const r = await portalResolvers(fake.jira, fake.asUser).portalJoin({ payload: ask('l1-kitchen', 'plumbing', { key: 'FAC-7' }), context: ctx() })
+  assert.equal(r.ok, false)
+  assert.match(r.why, /doesn't list you/)
+})
+
+test('Add me refused: not visible to the caller, another service desk, closed, lookup failing; no POST in any case', async () => {
+  const cases = [
+    {},
+    { 'FAC-7': { serviceDeskId: '1', statusCategory: 'NEW' } },
+    { 'FAC-7': { serviceDeskId: '5', statusCategory: 'DONE' } },
+    { 'FAC-7': () => { throw new Error('timeout') } },
+  ]
+  for (const sees of cases) {
+    const fake = fakeJira({ issues: KITCHEN_TAP, sees })
+    const r = await portalResolvers(fake.jira, fake.asUser).portalJoin({ payload: ask('l1-kitchen', 'plumbing', { key: 'FAC-7' }), context: ctx() })
+    assert.equal(r.ok, false, JSON.stringify(sees))
+    assert.equal(participantPosts(fake.calls).length, 0)
+  }
+})
+
+test('Add me refused: a request the check would not return for that room and kind, even one the caller can see', async () => {
+  const fake = fakeJira({ issues: KITCHEN_TAP, sees: { 'FAC-7': SEEN, 'FAC-9': SEEN } })
+  const { portalJoin } = portalResolvers(fake.jira, fake.asUser)
+  assert.equal((await portalJoin({ payload: ask('l1-kitchen', 'plumbing', { key: 'FAC-9' }), context: ctx() })).ok, false)
+  assert.equal((await portalJoin({ payload: ask('l1-kitchen', 'plumbing', { key: 'FAC-1' }), context: ctx() })).ok, false)
+  assert.equal(participantPosts(fake.calls).length, 0)
 })
 
 test('Add me: logged out is refused, already on it sends nothing, a Jira refusal is reported', async () => {
-  const fake = fakeJira({ issues: [open('FAC-7', 'Kitchen tap drips', 'l1-kitchen')], participants: { 'FAC-7': [ME] } })
-  const { portalJoin } = portalResolvers(fake.jira)
-  const anon = await portalJoin({ payload: { roomId: 'l1-kitchen', category: 'plumbing', key: 'FAC-7' }, context: { extension: { portal: { id: 5 } } } })
-  assert.equal(anon.ok, false)
-  assert.deepEqual(await portalJoin({ payload: { roomId: 'l1-kitchen', category: 'plumbing', key: 'FAC-7' }, context: ctx() }), { ok: true, key: 'FAC-7', already: 'participant' })
-  assert.deepEqual(await portalJoin({ payload: { roomId: 'l1-kitchen', category: 'plumbing', key: 'FAC-7' }, context: ctx(CASSI) }), { ok: true, key: 'FAC-7', already: 'reporter' })
-  assert.equal(fake.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/participant')).length, 0)
+  const fake = fakeJira({ issues: KITCHEN_TAP, participants: { 'FAC-7': [ME] }, sees: { 'FAC-7': SEEN } })
+  const { portalJoin } = portalResolvers(fake.jira, fake.asUser)
+  assert.equal((await portalJoin({ payload: ask('l1-kitchen', 'plumbing', { key: 'FAC-7' }), context: { extension: { portal: { id: 5 } } } })).ok, false)
+  assert.deepEqual(await portalJoin({ payload: ask('l1-kitchen', 'plumbing', { key: 'FAC-7' }), context: ctx() }), { ok: true, key: 'FAC-7', already: 'participant' })
+  assert.deepEqual(await portalJoin({ payload: ask('l1-kitchen', 'plumbing', { key: 'FAC-7' }), context: ctx(CASSI) }), { ok: true, key: 'FAC-7', already: 'reporter' })
+  assert.equal(participantPosts(fake.calls).length, 0)
 
-  const refused = fakeJira({ issues: [open('FAC-7', 'Kitchen tap drips', 'l1-kitchen')], participantStatus: 403 })
-  const r = await portalResolvers(refused.jira).portalJoin({ payload: { roomId: 'l1-kitchen', category: 'plumbing', key: 'FAC-7' }, context: ctx() })
+  const refused = fakeJira({ issues: KITCHEN_TAP, participantStatus: 403, sees: { 'FAC-7': SEEN } })
+  const r = await portalResolvers(refused.jira, refused.asUser).portalJoin({ payload: ask('l1-kitchen', 'plumbing', { key: 'FAC-7' }), context: ctx() })
   assert.deepEqual(r, { ok: false, why: "Jira didn't add you to FAC-7 (HTTP 403)." })
+})
+
+test('the map shows on a Facilities help center, or one with requests on the map; not on others', async () => {
+  const fake = fakeJira({ issues: [] })
+  const { portalSetup } = portalResolvers(fake.jira, fake.asUser)
+  assert.deepEqual(await portalSetup({ context: ctx(ME, 5) }), { show: true })
+  assert.deepEqual(await portalSetup({ context: ctx(ME, 1) }), { show: false })
+  const mapped = fakeJira({ issues: [], mapped: { ITS: ['ITS-3'] } })
+  assert.deepEqual(await portalResolvers(mapped.jira, mapped.asUser).portalSetup({ context: ctx(ME, 1) }), { show: true })
 })
 
 /** Properties of one issue, for the trigger. `appearsAfter` 404s the panel property for that many reads. */

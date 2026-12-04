@@ -1,17 +1,19 @@
 Judge path, help center: https://one-atlas-mxlo.atlassian.net
   before: 266 FAC requests, 0 labelled office-map-sample
   help center: portal 5, request type "Report a maintenance issue" (44), required: summary only
-  duplicate: FAC-315 "Sample: Kitchen tap drips under the sink (judge path 48yww7)", open, in the Kitchen, raised for another customer
+  duplicate: FAC-319 "Sample: Kitchen tap drips under the sink (judge path y0sw30)", open, in the Kitchen, raised for another customer
   01-help-center.png  the FAC help center on one-atlas-mxlo.atlassian.net
   02-portal-form-map.png  "Report a maintenance issue" with Office Map's panel: "Where is it?"
-  03-portal-duplicate.png  Kitchen + Plumbing: the panel shows FAC-315 and offers "Add me"
-  Add me: the owner is a request participant on FAC-315 (Jira lists 1)
-  04-portal-added.png  "Add me": a request participant on FAC-315, checked with the REST API
-  05-portal-sent.png  sent: FAC-316, labelled office-map-sample as test data
-  FAC-316 property 06b9f6b6-329e-4c9a-8dc7-a6d22117d0df: {"fields":[{"key":"officeMap","value":{"v":1,"roomId":"l1-kitchen","x":2.11,"z":3.03,"category":"plumbing"}}],"isValid":true}
-  FAC-316 officeMap.location: {"roomId":"l1-kitchen","x":2.11,"z":3.03}; JQL officeMapRoom finds it: true
-  06-queue-page-new-pin.png  the queue page: FAC-316 has its pin in Level 1 · Kitchen
-  clean-up: deleted FAC-315, FAC-316; participant reverted: true
+  03-portal-duplicate.png  Kitchen + Plumbing: the panel shows FAC-319 and offers "Add me"
+  Add me: the owner is a request participant on FAC-319 (Jira lists 1)
+  04-portal-added.png  "Add me": a request participant on FAC-319, checked with the REST API
+  05-portal-sent.png  sent: FAC-320, labelled office-map-sample as test data
+  FAC-320 property 06b9f6b6-329e-4c9a-8dc7-a6d22117d0df: {"fields":[{"key":"officeMap","value":{"v":1,"roomId":"l1-kitchen","x":2.11,"z":3.03,"category":"plumbing"}}],"isValid":true}
+  FAC-320 officeMap.location: {"roomId":"l1-kitchen","x":2.11,"z":3.03}; JQL officeMapRoom finds it: true
+  06-queue-page-new-pin.png  the queue page: FAC-320 has its pin in Level 1 · Kitchen
+  IT Operations (ITO) "Create Change Freeze Period (Change Moratorium)": the panel stays empty, no map
+  07-other-help-center-no-map.png  IT Operations's raise-request form: no office map
+  clean-up: deleted FAC-319, FAC-320; participant reverted: true
   after: 266 FAC requests; 0 missing, 0 extra, 0 labelled office-map-sample
-(4 console errors from the host page outside Office Map, not counted. --strict fails on them.)
-PASS: 6 screenshots in factory/state/lanes/06-help-center-report/app/proof/06-judge-path-portal-repeat, 0 failed steps, 0 failing console errors
+(7 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+PASS: 7 screenshots in factory/state/lanes/06-help-center-report/app/proof/06-judge-path-portal-repeat, 0 failed steps, 0 failing console errors

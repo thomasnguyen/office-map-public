@@ -1,13 +1,20 @@
-// The help center side of Office Map, run as the app (asApp): portal customers can't search issues
-// themselves, so the "already reported?" check and "Add me" go through here.
+// The help center side of Office Map. Portal customers can't search issues, so the "already reported?"
+// lookup runs as the app (asApp). What the caller is then shown is decided as the caller (asUser):
 //
-// What a customer gets back, and nothing more: the open request's key, summary, status name and room,
-// plus whether *they* are already its reporter or a request participant. Never the reporter's name,
-// other participants, comments, descriptions or dates. Only one request comes back: the newest open
-// one in the same project, the same room and the same kind of problem.
+// - The lookup finds the newest open request in the same project, room and kind of problem.
+// - If the caller can already open that request in the help center themselves (asUser
+//   GET /rest/servicedeskapi/request/{key} answers 200 for the same request, in the same service desk,
+//   not Done), they see its key, summary, status and room, whether they're already on it, and
+//   "Add me". In JSM that means they reported it, are a request participant, or it's shared with an
+//   organization they belong to.
+// - Otherwise (not theirs, logged out, a user type that can't make asUser calls, any error) they get
+//   only `nearby: true`: the panel says an open request about this in this room may already cover it,
+//   with no key, no summary and no join. Refused by default.
+// - "Add me" checks the same rule again and adds only the caller.
+// Never returned: the reporter, other participants, counts, descriptions, comments, dates.
 //
-// Written against a `jira(path, init)` that the entry point wires to api.asApp().requestJira, so the
-// unit tests run it on a fake Jira (app/test/portal.test.mjs).
+// Written against `jira(path, init)` (asApp) and `asUser(path, init)`, which the entry point wires to
+// @forge/api, so the unit tests run it on a fake Jira (app/test/portal.test.mjs).
 import {
   APP_PROPERTY_KEY, LOCATION_PROPERTY, ROOM_ID, SAMPLE_PROPERTY, categoryOfIssue, isCategory, locationFromPanel, openInRoomJql,
 } from '../shared/portal.js'
@@ -44,27 +51,65 @@ function askOf(req) {
   return { roomId, category }
 }
 
-export function portalResolvers(jira) {
-  async function projectOf(portalId) {
+/** Forge's "the user hasn't allowed access yet": passed on so Forge can ask them, never read as "no". */
+const needsConsent = (e) => e?.name === 'NEEDS_AUTHENTICATION_ERR'
+
+/** A project the help center map belongs on: its name or key says Facilities, or it already has requests on the map. */
+const FACILITIES = /facilit/i
+
+export function portalResolvers(jira, asUser) {
+  async function serviceDesk(portalId) {
     const sd = await body(await jira(`/rest/servicedeskapi/servicedesk/${encodeURIComponent(portalId)}`, { headers: { Accept: 'application/json' } }), 'Reading the help center')
-    if (typeof sd.projectKey !== 'string') throw new Error('the help center has no project')
-    return sd.projectKey
+    if (typeof sd.projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,49}$/.test(sd.projectKey)) throw new Error('the help center has no project')
+    return { projectKey: sd.projectKey, projectName: String(sd.projectName ?? '') }
   }
 
-  /** The newest open request in the room with the same kind of problem, as Jira returned it. */
+  /** The newest open request in the room with the same kind of problem, as the app sees it. */
   async function findOpen(projectKey, roomId, category) {
     const res = await jira('/rest/api/3/search/jql', {
       method: 'POST',
       headers: JSON_HEADERS,
       body: JSON.stringify({
         jql: openInRoomJql(projectKey, roomId),
-        fields: ['summary', 'status', 'issuetype', 'reporter'],
+        fields: ['summary', 'status', 'issuetype', 'reporter', 'project'],
         properties: [LOCATION_PROPERTY, SAMPLE_PROPERTY, APP_PROPERTY_KEY],
         maxResults: 50,
       }),
     })
     const page = await body(res, 'Searching open requests')
-    return (page.issues ?? []).find((i) => i.properties?.[LOCATION_PROPERTY]?.roomId === roomId && categoryOfIssue(i) === category) ?? null
+    return (
+      (page.issues ?? []).find(
+        (i) =>
+          i.fields?.project?.key === projectKey &&
+          i.fields?.status?.statusCategory?.key !== 'done' &&
+          i.properties?.[LOCATION_PROPERTY]?.roomId === roomId &&
+          categoryOfIssue(i) === category,
+      ) ?? null
+    )
+  }
+
+  /**
+   * Can the caller open this request in this help center themselves? Asked as the caller. Anything but
+   * a clear yes (same key, same service desk, not Done) is a no, including errors, except Forge's
+   * consent prompt, which is passed on.
+   */
+  async function visibleToCaller(key, portalId, accountId) {
+    if (!accountId) return false
+    let res
+    try {
+      res = await asUser(`/rest/servicedeskapi/request/${encodeURIComponent(key)}`, { headers: { Accept: 'application/json' } })
+    } catch (e) {
+      if (needsConsent(e)) throw e
+      console.error(`[office-map] couldn't check whether the caller can see ${key}: ${e?.message ?? e}`)
+      return false
+    }
+    if (!res.ok) return false
+    try {
+      const r = await res.json()
+      return r?.issueKey === key && String(r?.serviceDeskId) === portalId && r?.currentStatus?.statusCategory !== 'DONE'
+    } catch {
+      return false
+    }
   }
 
   async function isParticipant(key, accountId) {
@@ -80,42 +125,67 @@ export function portalResolvers(jira) {
 
   /** The caller's own relation to the request. Only ever about the caller. */
   async function you(issue, accountId) {
-    if (!accountId) return null
     if (issue.fields?.reporter?.accountId === accountId) return 'reporter'
     return (await isParticipant(issue.key, accountId)) ? 'participant' : null
   }
 
-  /** Exactly what the customer sees. Keep this list short; the report says what it exposes. */
-  const reveal = (issue, roomId) => ({
-    key: issue.key,
-    summary: String(issue.fields?.summary ?? ''),
-    status: String(issue.fields?.status?.name ?? ''),
-    roomId,
-  })
+  const callerOf = (req) => {
+    const id = req.context?.accountId
+    return typeof id === 'string' && ACCOUNT_ID.test(id) ? id : null
+  }
 
   return {
+    /** Whether this help center gets the map at all. */
+    portalSetup: async (req) => {
+      const { projectKey, projectName } = await serviceDesk(portalIdOf(req))
+      if (projectKey === 'FAC' || FACILITIES.test(projectKey) || FACILITIES.test(projectName)) return { show: true }
+      const res = await jira('/rest/api/3/search/jql', {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ jql: `project = "${projectKey}" AND officeMapRoom IS NOT EMPTY`, fields: ['summary'], maxResults: 1 }),
+      })
+      if (!res.ok) return { show: false }
+      const page = await res.json()
+      return { show: (page.issues ?? []).length > 0 }
+    },
+
     portalCheck: async (req) => {
       const { roomId, category } = askOf(req)
-      const projectKey = await projectOf(portalIdOf(req))
+      const portalId = portalIdOf(req)
+      const { projectKey } = await serviceDesk(portalId)
       const issue = await findOpen(projectKey, roomId, category)
-      if (!issue) return { duplicate: null }
-      const accountId = ACCOUNT_ID.test(String(req.context?.accountId ?? '')) ? req.context.accountId : null
-      return { duplicate: { ...reveal(issue, roomId), you: await you(issue, accountId), canJoin: !!accountId } }
+      if (!issue) return { duplicate: null, nearby: false }
+      const accountId = callerOf(req)
+      if (!(await visibleToCaller(issue.key, portalId, accountId))) return { duplicate: null, nearby: true }
+      return {
+        duplicate: {
+          key: issue.key,
+          summary: String(issue.fields?.summary ?? ''),
+          status: String(issue.fields?.status?.name ?? ''),
+          roomId,
+          you: await you(issue, accountId),
+          canJoin: true,
+        },
+        nearby: true,
+      }
     },
 
     /**
-     * Adds the caller, and only the caller, as a request participant on the request the check found.
-     * The check runs again here: a key the check wouldn't return for this room and kind is refused.
+     * Adds the caller, and only the caller, as a request participant. Only on the request the check
+     * returns for this room and kind, and only if the caller can already see it. Success means Jira
+     * lists them afterwards.
      */
     portalJoin: async (req) => {
       const { roomId, category } = askOf(req)
       const key = req.payload?.key
       if (typeof key !== 'string' || !ISSUE_KEY.test(key)) throw new Error('not a request key')
-      const accountId = req.context?.accountId
-      if (typeof accountId !== 'string' || !ACCOUNT_ID.test(accountId)) return { ok: false, why: 'Log in to the help center to be added to a request.' }
-      const projectKey = await projectOf(portalIdOf(req))
+      const accountId = callerOf(req)
+      if (!accountId) return { ok: false, why: 'Log in to the help center to be added to a request.' }
+      const portalId = portalIdOf(req)
+      const { projectKey } = await serviceDesk(portalId)
       const issue = await findOpen(projectKey, roomId, category)
       if (!issue || issue.key !== key) return { ok: false, why: `${key} isn't an open request of this kind in that room any more.` }
+      if (!(await visibleToCaller(key, portalId, accountId))) return { ok: false, why: `You can only join a request you can already see in the help center.` }
       const already = await you(issue, accountId)
       if (already) return { ok: true, key, already }
       const res = await jira(`/rest/servicedeskapi/request/${encodeURIComponent(key)}/participant`, {
@@ -128,7 +198,8 @@ export function portalResolvers(jira) {
         console.error(`[office-map] adding a participant to ${key} failed: HTTP ${res.status} ${text.slice(0, 300)}`)
         return { ok: false, why: `Jira didn't add you to ${key} (HTTP ${res.status}).` }
       }
-      return { ok: true, key, added: (await isParticipant(key, accountId)) }
+      if (!(await isParticipant(key, accountId))) return { ok: false, why: `Jira answered, but doesn't list you as a request participant on ${key}.` }
+      return { ok: true, key, added: true }
     },
   }
 }

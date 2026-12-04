@@ -93,3 +93,24 @@ html.in-portal #root {
 .portal .dup.joined {
   background: #dcfff1;
 }
+
+/* the map is small here: smaller room labels */
+html.in-portal .room-label {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+.portal-hidden {
+  height: 0;
+  overflow: hidden;
+}
+
+.portal-nearby {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--blue-soft);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
