@@ -8,6 +8,7 @@ import { useStore, type View } from '../store'
 import { BUILDING, FLOOR_NAMES, ROOMS, roomById } from '../data/office'
 import { STATUS_LABEL, type Ticket } from '../data/tickets'
 import { inForge } from '../forge'
+import { AppIcon } from './AppIcon'
 import { CategoryIcon } from './Queue'
 import { RoomNote } from './Note'
 
@@ -75,9 +76,11 @@ function OpenByRoom({ open }: { open: Ticket[] }) {
     <ul className="plain guide-groups">
       {groups.map(([roomId, ts]) => (
         <li key={roomId}>
-          <b>{place(roomId)}</b>: {ts.length === 1 ? '1 open request' : `${ts.length} open requests`}
-          {ts.length > 1 && <span className="muted">. May be one problem, worth checking.</span>}
-          <div className="muted small-text">{ts.slice(0, 3).map((t) => `${t.key} ${t.summary}`).join(' · ')}</div>
+          <b>{place(roomId)}</b> <span className="guide-count">{ts.length === 1 ? '1 open request' : `${ts.length} open requests`}</span>
+          <div className="muted small-text">
+            {ts.slice(0, 2).map((t) => t.summary).join(' · ')}
+            {ts.length > 2 && ` · and ${ts.length - 2} more`}
+          </div>
         </li>
       ))}
     </ul>
@@ -108,7 +111,9 @@ export function Guide() {
       <div className="guide-top">
         <div className="macro">
           <div className="macro-bar">
-            <span>Office Map</span>
+            <span className="macro-brand">
+              <AppIcon size={18} /> Office Map
+            </span>
             <span className="muted" data-testid="data-source" data-source={source}>
               {where} · click a room
             </span>
@@ -147,7 +152,7 @@ export function Guide() {
             </>
           ) : (
             <>
-              <p className="muted small-text">No room notes yet. Open requests by room:</p>
+              <p className="muted small-text">No room notes yet. Open requests by room; several in one room may be one problem, worth checking.</p>
               <OpenByRoom open={shownOpen} />
             </>
           )}
@@ -162,15 +167,24 @@ export function Guide() {
         <section>
           <h3>Not working right now</h3>
           <ul className="plain">
-            {open.slice(0, 7).map((t) => (
-              <li key={t.key}>
-                <CategoryIcon category={t.category} /> <b>{roomById(t.roomId!).name}</b> ({FLOOR_NAMES[roomById(t.roomId!).floor]}): {t.summary}{' '}
-                <span className="muted">· {(t.statusName ?? STATUS_LABEL[t.status]).toLowerCase()}</span>
+            {open.slice(0, 4).map((t) => (
+              <li key={t.key} className="guide-row">
+                <CategoryIcon category={t.category} />
+                <span className="guide-row-text">
+                  <b>{roomById(t.roomId!).name}</b> <span className="muted">{FLOOR_NAMES[roomById(t.roomId!).floor]}</span>
+                  <span className="guide-row-sum">
+                    {t.sample && <span className="sample-tag">Sample</span>}
+                    {t.sample && t.summary.startsWith('Sample: ') ? t.summary.slice(8) : t.summary}
+                  </span>
+                </span>
+                <span className="muted guide-row-status">{t.statusName ?? STATUS_LABEL[t.status]}</span>
               </li>
             ))}
             {source !== 'loading' && open.length === 0 && <li className="muted">Nothing open on the map.</li>}
           </ul>
-          <p className="muted small-text">Pulled from the {key ?? 'FAC'} service project when the page loads.</p>
+          <p className="muted small-text">
+            {open.length > 4 ? `And ${open.length - 4} more in the ${key ?? 'FAC'} queue. ` : ''}Pulled from the {key ?? 'FAC'} service project when the page loads.
+          </p>
         </section>
         <section>
           <h3>Where things are</h3>

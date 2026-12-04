@@ -8,6 +8,7 @@ import { CATEGORIES, type Category } from '../data/tickets'
 import { roomLabel } from '../insights'
 import { Scene } from '../scene/Scene'
 import { useStore } from '../store'
+import { PinIcon } from '../ui/icons'
 import { CategoryIcon } from '../ui/Queue'
 import { PortalRoomNote } from './PortalRoomNote'
 import { LOCAL_PREVIEW, checkRoom, joinRequest, openRequest, shouldShow, submitSpot, type RoomCheck } from './api'
@@ -108,17 +109,22 @@ function MapPanel() {
         {LOCAL_PREVIEW && <span className="portal-tag">Local preview, not a help center</span>}
       </div>
 
-      <div className="portal-map stage">
-        <Scene />
-        <div className="portal-map-foot">
-          <Floors />
+      <div className="portal-row">
+        <div className="portal-map stage">
+          <Scene />
+          <div className="portal-map-foot">
+            <Floors />
+          </div>
         </div>
+        <PortalRoomNote roomId={room} category={category} />
       </div>
 
       <div className="portal-where" data-testid="portal-where" data-room={room ?? ''}>
         {draft ? (
           <>
-            <b>{roomLabel(draft.roomId)}</b>
+            <b>
+              <PinIcon size={16} /> {roomLabel(draft.roomId)}
+            </b>
             <span>Click somewhere else to move the pin.</span>
             <button className="link" onClick={() => useStore.setState({ draft: null })}>
               Clear
@@ -142,8 +148,6 @@ function MapPanel() {
           ))}
         </div>
       </div>
-
-      <PortalRoomNote roomId={room} category={category} />
 
       {check.state === 'checking' && <p className="portal-quiet">Checking for open requests in this room…</p>}
       {check.state === 'error' && <p className="portal-quiet">Couldn't check for open requests here. You can still send yours.</p>}

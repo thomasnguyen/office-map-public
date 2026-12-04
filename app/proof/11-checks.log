@@ -1,0 +1,46 @@
+
+> office-map@0.1.0 typecheck
+> tsc -p static/office-map/tsconfig.json
+
+
+> office-map@0.1.0 build
+> vite build --config static/office-map/vite.config.ts
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 742 modules transformed.
+rendering chunks...
+computing gzip size...
+static/office-map/build/index.html                                                0.39 kB │ gzip:   0.26 kB
+static/office-map/build/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2       10.25 kB
+static/office-map/build/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2        11.23 kB
+static/office-map/build/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2         18.74 kB
+static/office-map/build/assets/inter-greek-wght-normal-CkhJZR-_.woff2            18.99 kB
+static/office-map/build/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2     25.96 kB
+static/office-map/build/assets/inter-latin-wght-normal-Dx4kXJAl.woff2            48.25 kB
+static/office-map/build/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2        85.06 kB
+static/office-map/build/assets/index-Cx5yUpyz.css                                43.22 kB │ gzip:   9.61 kB
+static/office-map/build/assets/iframe-resizer-CZbIkIBD.js                        29.17 kB │ gzip:  10.26 kB
+static/office-map/build/assets/out-BbD8kvXf.js                                   61.06 kB │ gzip:  17.93 kB
+static/office-map/build/assets/index-BKrDsbYo.js                              1,327.66 kB │ gzip: 367.93 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 242ms
+✔ refuses bad input: another project than the page, malformed batches, no labelled flag kept (2.044167ms)
+ℹ tests 83
+ℹ suites 0
+ℹ pass 83
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 686.350417
+The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
+Press Ctrl+C to cancel.
+
+No issues found.
+

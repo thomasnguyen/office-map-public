@@ -2,13 +2,13 @@
 // and in Confluence, what facilities learned about a room is always this card: the fix first, the evidence in small print,
 // then where it came from.
 import type { ReactNode } from 'react'
+import { RoomNoteIcon, type IconProps } from './icons'
 
-export function NoteIcon({ size = 16 }: { size?: number }) {
+export function NoteIcon({ size = 16, title }: IconProps) {
   return (
-    <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden className="note-icon">
-      <rect x="1" y="1" width="14" height="14" rx="3.5" fill="#1f845a" />
-      <path d="M4.6 5.6h6.8M4.6 8h6.8M4.6 10.4h3.8" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
+    <span className="note-icon" style={{ color: '#1f845a', display: 'inline-flex', flexShrink: 0 }}>
+      <RoomNoteIcon size={size} title={title} />
+    </span>
   )
 }
 
@@ -40,12 +40,19 @@ export function RoomNote({
   small?: boolean
   children?: ReactNode
 }) {
-  const parts = text ? splitNote(text) : null
+  // a note saved from a sample request starts "Sample:": the label moves to the header, so the fix can lead
+  const sample = !!text?.startsWith('Sample: ')
+  const parts = text ? splitNote(sample ? text.slice(8).replace(/^./, (c) => c.toUpperCase()) : text) : null
   return (
     <div className={`rnote ${small ? 'small' : ''}`}>
       <div className="rnote-h">
         <NoteIcon size={small ? 14 : 16} />
         <span>{title}</span>
+        {sample && (
+          <span className="sample-tag rnote-sample" title="From a made-up sample request">
+            Sample
+          </span>
+        )}
       </div>
       <div className="rnote-b">
         {parts && <p className="rnote-lead">{parts.lead}</p>}

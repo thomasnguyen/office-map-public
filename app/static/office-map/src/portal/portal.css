@@ -64,8 +64,14 @@ html.in-portal #root {
   color: var(--ink-2);
 }
 .portal-where b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--ink);
   font-weight: 600;
+}
+.portal-where b svg {
+  color: var(--blue);
 }
 
 .portal-label {
@@ -115,6 +121,27 @@ html.in-portal .room-label {
   color: var(--ink-2);
 }
 
+/* the map, and beside it what facilities already know about the room that was clicked */
+.portal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.portal-row .portal-map {
+  min-width: 0;
+}
+@media (min-width: 820px) {
+  .portal-row:has(.portal-room-note) {
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+}
+.portal-room-note h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+}
 .portal-room-note {
-  margin-top: 14px;
+  animation: arrive var(--dur-arrive) var(--ease-glide) both;
 }

@@ -1,6 +1,7 @@
 // Walks the path a Codegeist judge takes after installing Office Map, with the owner's saved login:
 // open the JSM queue page, wait for the 3D office inside the Forge iframe, switch floors, place an
-// unplaced request on the map, then reload and check the pin is still there.
+// unplaced request on the map, then reload and check the pin is still there. Afterwards, pass or fail,
+// it puts every listed request's officeMap.location back as it found it (old value, or no property).
 // On Jira the pin is written to the request's officeMap.location issue property; outside Jira (the
 // self-test) the app runs on sample data and keeps the spot in the browser.
 // With --sample-office it then clicks "Load sample office", checks the sample requests arrive labelled
@@ -24,10 +25,10 @@
 //                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo]
 //
 // --strict also fails on console errors from Jira's own page, not only from the Office Map frame.
-import { chromium } from 'playwright'
+import { chromium, request } from 'playwright'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { parseArgs, queuePageUrl, appId, DEFAULT_AUTH } from './lib.mjs'
+import { parseArgs, queuePageUrl, appId, DEFAULT_AUTH, readLocation, restoreLocation, LOCATION_PROP } from './lib.mjs'
 import { runPortal } from './portal-path.mjs'
 import { runNotes } from './notes-path.mjs'
 import { runAgent } from './agent-path.mjs'
@@ -192,7 +193,7 @@ await (async () => {
   }
   return true
 })() &&
-await placeAndReload() &&
+await placeAndRestore() &&
 (!args['sample-office'] || await loadAndUndoSample())
 }
 
@@ -272,6 +273,59 @@ async function loadAndUndoSample() {
   })
 }
 
+/**
+ * placeAndReload, leaving the site as it found it: read every listed request's officeMap.location first
+ * (any element with data-key, so it doesn't depend on the queue's markup), and afterwards, pass or fail,
+ * put back any that changed: the old value, or no property if there wasn't one. Jira only.
+ */
+async function placeAndRestore() {
+  const onJira = (await app.locator('[data-source]').first().getAttribute('data-source')) === 'jira'
+  if (!onJira) return placeAndReload()
+  const api = await request.newContext({ baseURL: new URL(target).origin, storageState: authFile, extraHTTPHeaders: { Accept: 'application/json' } })
+  const saved = new Map()
+  try {
+    const keys = [...new Set(await app.locator('[data-key]').evaluateAll((els) => els.map((e) => e.getAttribute('data-key'))))]
+    for (const k of keys) saved.set(k, await readLocation(api, k))
+  } catch (e) {
+    failures.push({ step: 'read-locations', error: e.message })
+    console.error(`FAIL read-locations: ${e.message}; not placing, since it couldn't be put back`)
+    await api.dispose()
+    return false
+  }
+  console.log(`  read ${LOCATION_PROP} on ${saved.size} listed requests, to put back after`)
+  try {
+    return await placeAndReload()
+  } finally {
+    const restored = []
+    for (const [k, was] of saved) {
+      try {
+        const now = await readLocation(api, k)
+        if (now.present === was.present && JSON.stringify(now.value) === JSON.stringify(was.value)) continue
+        const msg = await restoreLocation(api, k, was)
+        restored.push({ key: k, before: was.present ? was.value : null, after: now.present ? now.value : null })
+        console.log(`  ${msg}`)
+      } catch (e) {
+        failures.push({ step: 'restore-location', error: `${k}: ${e.message}` })
+        console.error(`FAIL restore-location ${k}: ${e.message}`)
+      }
+    }
+    if (placed && typeof placed === 'object') placed.restored = restored
+    else placed = { restored }
+    await api.dispose()
+  }
+}
+
+/**
+ * Inside Jira's narrow frame the request list steps aside while a room panel is open, and placing a pin
+ * opens its room. The list's own button brings it back, so the row can be read again.
+ */
+async function showList() {
+  const back = app.getByRole('button', { name: 'Show open requests', exact: true })
+  if (!(await back.count())) return
+  await back.click()
+  await app.locator('.queue li').first().waitFor({ timeout: 10_000 })
+}
+
 /** "Place on map" on the first request without a spot, click the floor, wait for the save, reload, check. */
 async function placeAndReload() {
   const row = app.locator('.queue li[data-pin="none"]').filter({ has: app.getByRole('button', { name: 'Place on map' }) }).first()
@@ -293,6 +347,8 @@ async function placeAndReload() {
     const box = await canvas.boundingBox()
     for (const [dx, dy] of [[0, 0], [-50, 40], [60, -30], [-90, -50], [40, 70]]) {
       await canvas.click({ position: { x: box.width / 2 + dx, y: box.height / 2 + dy } })
+      await page.waitForTimeout(500) // the room panel opens and the list steps aside
+      await showList()
       if (await placedRow.getAttribute('data-pin') !== 'none') break
     }
     // "saving" while the issue property is written; "placed" once Jira said yes

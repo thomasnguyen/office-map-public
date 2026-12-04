@@ -56,3 +56,32 @@ export function queuePageUrl({ site = 'dev', project = 'FAC', url } = {}) {
   if (!host) throw new Error(`config.local.json has no ${site}Site`)
   return `https://${host}/jira/servicedesk/projects/${project}/queues/apps/${appId()}/${DEV_ENV_ID}`
 }
+
+export const LOCATION_PROP = 'officeMap.location'
+
+/**
+ * Read, put back or remove a request's officeMap.location issue property over the REST API, with the
+ * saved login. `api` is a playwright APIRequestContext on the site's origin.
+ * readLocation gives { present: false } when the request has no spot, or { present: true, value }.
+ */
+export async function readLocation(api, key) {
+  const res = await api.get(`/rest/api/3/issue/${key}/properties/${LOCATION_PROP}`)
+  if (res.status() === 404) return { present: false }
+  if (!res.ok()) throw new Error(`GET ${key} ${LOCATION_PROP} -> HTTP ${res.status()}`)
+  return { present: true, value: (await res.json()).value }
+}
+
+/** Put `saved` (from readLocation) back exactly: the old value, or no property at all. */
+export async function restoreLocation(api, key, saved) {
+  const path = `/rest/api/3/issue/${key}/properties/${LOCATION_PROP}`
+  const headers = { 'Content-Type': 'application/json', 'X-Atlassian-Token': 'no-check' }
+  const res = saved.present
+    ? await api.put(path, { headers, data: saved.value })
+    : await api.delete(path, { headers })
+  if (!res.ok() && !(res.status() === 404 && !saved.present)) throw new Error(`restore ${key} ${LOCATION_PROP} -> HTTP ${res.status()}`)
+  const now = await readLocation(api, key)
+  if (now.present !== saved.present || JSON.stringify(now.value) !== JSON.stringify(saved.value)) {
+    throw new Error(`restore ${key}: property reads ${JSON.stringify(now)} after restoring ${JSON.stringify(saved)}`)
+  }
+  return saved.present ? `restored ${key} ${LOCATION_PROP} to ${JSON.stringify(saved.value)}` : `removed ${key} ${LOCATION_PROP} (it had none)`
+}

@@ -1,0 +1,49 @@
+**1. First read**
+
+“A Jira queue beside a miniature office.” The model catches the eye, but the reason to use it arrives only in frame 3: **eight requests in the same location across two floors.** That is the memorable product frame.
+
+The second story—resolved work becoming useful room knowledge—is present, but reads as the same dense green card appearing three times. Its significance takes reading.
+
+**2. What works**
+
+- The white architectural model on the blue drafting mat has character. It feels specific to this product, not like a generated dashboard template.
+- The x-ray has a clear hierarchy: teal rooms, connecting column, enormous **8**. Keep that restraint.
+- Room names make the model understandable immediately. Furniture gives each space enough identity without becoming whimsical.
+- The identical Room note treatment across Jira, Confluence and the help center makes the integration credible.
+- The app chrome belongs in Jira. The calm Rovo launcher is appropriate; it needs no extra emphasis.
+
+**3. Faults, ranked by viewer impact**
+
+1. **Frame 4 loses the office to the camera crop.**  
+   The queue and room panel leave a narrow strip of diagonal furniture and cut-off rooms. It looks like the camera failed to accommodate the panel. Reserve the panel’s **322px width plus a 24px gutter** before framing. Pull back until Harbour and Summit are fully visible together, with **24px clearance** from overlays. The shared-zone note then has a visible spatial reference.
+
+2. **The Room note’s main sentence is too long to become a visual takeaway.**  
+   “Sample: Ask building management to rebalance the air zone Harbour shares with Summit” consumes three or four bold lines. It looks like a paragraph promoted to a headline. Keep the sample label in the header and shorten the lead to **“Ask building management to check the shared air zone.”** Put **“Harbour and Summit”** into the detail. Keep the lead at **15px / 650**, targeting two or three lines. “Check” also fits the evidence better than presenting rebalancing as the established fix.
+
+3. **Frame 2 makes the model retreat when the story should intensify.**  
+   The repeat panel sits at the upper left while a comparatively small office sits far to the right, separated by empty mat. Increase the model’s projected size by roughly **15%** and bring it left, leaving **24px** beside the panel. Give the stacked-pair row a second line reading **“2 more directly below on Level 1.”** “6 requests · 2 directly below” requires interpretation.
+
+4. **The x-ray’s ghost building competes with its focal rooms.**  
+   Frame 3 has large grey floor surfaces and overlapping outlines behind the teal pair. It reads partly as translucent wreckage rather than a precise architectural cutaway. Reduce nonfocused floor and furniture opacity to approximately **8–12%**, while retaining wall-top outlines around **25–30%**. Keep both featured rooms opaque. Leave **24px of clear space** between the count card and the room geometry so the card does not hide the reveal.
+
+5. **The queue spends too much visual weight repeating status.**  
+   The blue “WAITING FOR SUPPORT” strips form a competing column of emphasis. Keep the exact JSM status names, but use **sentence case and a neutral lozenge treatment** for waiting requests. Preserve the small Sample tags. The request title and location should win each row. In frame 4, the first item is also visibly sliced beneath the queue header; reset the queue to a clean row boundary for the demo shot.
+
+6. **The two colour systems are explained unevenly.**  
+   Pins communicate category, floor washes communicate volume, but the heat legend is tiny and compressed into “1 · 2 · 3+ open in a room.” Replace that with three directly paired labels: **“1 open,” “2 open,” “3+ open”**, each beside its swatch. Use **12px text and 12px swatches**. In the x-ray, remove this legend while historical repeat counts are the subject; it adds an unrelated counting system.
+
+7. **The green room-memory mark is nearly invisible at demo scale.**  
+   In frame 4, the blue selection outline dominates while the green interior line and label icon barely register. Keep the green line thin, but ensure it renders at **2 screen pixels**, and give the label icon a **16px footprint**. This is one of the two signature ideas; its saved state must survive video compression.
+
+8. **The help-center composition buries the useful moment.**  
+   Frame 6 spends its upper half on the description editor and attachment area. Those are host-owned, so solve this with the recording position: scroll until **“Where is it?” sits about 80px below the frame top**, keeping the map, selected-room text, category controls and Room note together. That is the frame that proves the knowledge reaches the next reporter.
+
+**4. One idea that would add wow**
+
+Make the saved-room identity carry the transition between products. End the Jira beat with Harbour framed clearly and its green mark visible; cut to Confluence and then the help center with **Harbour and the same note occupying approximately the same screen positions**. Hold each for a readable beat.
+
+That visual continuity would make “the office remembers” apparent without adding a slogan, decoration or another UI component.
+
+**5. Camera-readiness: 7/10**
+
+The model and x-ray are distinctive enough to remember. The biggest remaining problems are camera framing and text hierarchy: the room-note payoff currently demands more reading than a two-second frame permits.
