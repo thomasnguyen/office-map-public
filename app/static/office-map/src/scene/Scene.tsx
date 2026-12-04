@@ -141,7 +141,7 @@ function CameraDirector() {
     const room = focus && !focus.side ? roomAt(floor, focus.x + PLAN_W / 2, focus.z + PLAN_D / 2) : undefined
     if (focus && room && aspect >= 1) {
       // one request comes a little closer than its whole room
-      const around = roomView ? 2.2 : 1.6
+      const around = roomView ? 2.9 : 1.8
       const box = new THREE.Box3(
         new THREE.Vector3(toWorldX(room.x0) - around, focus.y - 0.2, toWorldZ(room.z0) - around),
         new THREE.Vector3(toWorldX(room.x1) + around, focus.y + WALL_H + 0.9, toWorldZ(room.z1) + around),

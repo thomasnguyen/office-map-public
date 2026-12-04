@@ -1,18 +1,1 @@
 ok   queue page: FAC requests from Jira
-ok   WROTE sample:load: Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow. (FAC requests from Jira · 25 sample)
-ok   nav: pressed [ (Jira sidebar toggled)
-ok   waited 2500 ms
-ok   shot: factory/state/lanes/15-scene-polish/app/proof/15-shots/1-queue-level-1.png
-ok   repeat: 3 listed: L2 Bathrooms; L1 Harbour; L1 Kitchen
-ok   waited 1200 ms
-ok   shot: factory/state/lanes/15-scene-polish/app/proof/15-shots/2-repeat-problems.png
-ok   repeat:1: L2 Bathrooms (both floors, the stacked pair)
-ok   waited 2600 ms
-ok   shot: factory/state/lanes/15-scene-polish/app/proof/15-shots/3-both-floors-stacked-pair.png
-ok   floor: Level 1
-ok   WROTE note:make: resolved FAC-872 and approved room note note-mx8owu3s-3jr911 on l1-harbour
-ok   waited 1200 ms
-ok   shot: factory/state/lanes/15-scene-polish/app/proof/15-shots/4-room-panel-with-note.png
-ok   nav: pressed [ (Jira sidebar toggled)
-ok   guide: FAC requests from Jira · 25 sample · click a room; known issues: 1 room notes
-ok   shot: factory/state/lanes/15-scene-polish/app/proof/15-shots/5-confluence-guide.png

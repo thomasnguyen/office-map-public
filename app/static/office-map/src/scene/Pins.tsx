@@ -183,18 +183,26 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
     const out: Record<string, { x: number; z: number }> = {}
     if (!column || !counted) return out
     /** metres between two pins' centres: a head and a clear gap */
-    const D = 1.0
+    const D = 0.82
     // the pipe stands where the two rooms overlap: pins keep clear of it
     const rooms = [...column].map(roomById)
     const px = (Math.max(...rooms.map((r) => r.x0)) + Math.min(...rooms.map((r) => r.x1))) / 2
     const pz = (Math.max(...rooms.map((r) => r.z0)) + Math.min(...rooms.map((r) => r.z1))) / 2
-    const CLEAR = 1.0
+    const CLEAR = 0.62
+    // the two-floor view looks in over the west and south walls, which would hide a pin standing right behind them
+    const NEAR = 1.25
+    const FAR = 0.4
     for (const id of column) {
       const room = roomById(id)
       const ps = tickets
         .filter((t) => t.roomId === id && t.category === counted && t.daysAgo <= 90)
         .map((t) => ({ key: t.key, from: pinSpot(t)!, x: pinSpot(t)!.x, z: pinSpot(t)!.z }))
-      for (let it = 0; it < 160; it++) {
+      // start every pin inside the part of the room the camera can see
+      for (const p of ps) {
+        p.x = Math.min(room.x1 - FAR, Math.max(room.x0 + NEAR, p.x))
+        p.z = Math.min(room.z1 - NEAR, Math.max(room.z0 + FAR, p.z))
+      }
+      for (let it = 0; it < 240; it++) {
         for (const [i, p] of ps.entries()) {
           let dx = p.x - px
           let dz = p.z - pz
@@ -205,8 +213,8 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
             dz = Math.sin(i * 2.4)
             d = 1
           }
-          p.x = px + (dx / d) * CLEAR
-          p.z = pz + (dz / d) * CLEAR
+          p.x = Math.min(room.x1 - FAR, Math.max(room.x0 + NEAR, px + (dx / d) * CLEAR))
+          p.z = Math.min(room.z1 - NEAR, Math.max(room.z0 + FAR, pz + (dz / d) * CLEAR))
         }
         for (let i = 0; i < ps.length; i++)
           for (let j = i + 1; j < ps.length; j++) {
@@ -226,8 +234,8 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
             ps[j].x += (dx / d) * push
             ps[j].z += (dz / d) * push
             for (const p of [ps[i], ps[j]]) {
-              p.x = Math.min(room.x1 - 0.42, Math.max(room.x0 + 0.42, p.x))
-              p.z = Math.min(room.z1 - 0.42, Math.max(room.z0 + 0.42, p.z))
+              p.x = Math.min(room.x1 - FAR, Math.max(room.x0 + NEAR, p.x))
+              p.z = Math.min(room.z1 - NEAR, Math.max(room.z0 + FAR, p.z))
             }
           }
       }
