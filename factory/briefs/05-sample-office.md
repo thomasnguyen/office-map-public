@@ -12,3 +12,7 @@ Real-site evidence without the owner's login: 05-demo-site-load-button.png (Pase
 
 ### Coordinator note (2026-12-04T04:30)
 Review round 1: opus FAIL, astra FAIL (double). Undo safety: label check bypassed when record.labelled=false (client-set); concurrent loads orphan a batch (50 created, 25 recorded); rollback ignores DELETE failures and claims success; operation errors cleared on refresh; the confirm copy overstates the checks; FAC-137 lost its Kitchen room (breaks the 3-ticket plumbing cluster). Worker sent back once with all six fixes. A second double FAIL blocks the brief.
+
+
+### Coordinator note (2026-12-04T05:01)
+Review round 2: opus PASS; astra FAIL (rollback deletes skip the read-back; a label-refused rollback forgets labelled leftovers); fable tie-break PASS: finding 1 can't touch a real request; finding 3 is real but rare, with a one-line fix verified on a copy. Majority PASS. The worker applies fable's one-line follow-up (sample.ts:289 keep = left), a test, the report sentence and the 'one click' copy before merge.
