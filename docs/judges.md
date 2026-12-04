@@ -61,7 +61,7 @@ the prompt.
 
 ## 4. Load the sample office
 
-A new site has no requests on a map, so the office looks empty and the list says "<KEY> has no requests yet". Click
+A new site has no requests on a map, so the office looks empty and the list says "<your space> has no requests yet" (on our run: "Workplace has no requests yet"). Click
 **Load sample office** (in the request list; once loaded, **Remove sample requests** sits at the bottom of the list).
 It takes up to a minute.
 
@@ -116,7 +116,9 @@ Jira's search can take a minute or two to list new requests. If the list looks s
 On the queue page, click **Ask Office Map** (top right of the map). A chat panel opens with the same actions the Rovo
 agent has. It offers starters, including "What keeps breaking in the office?" and "The aircon in Harbour is freezing".
 Reads run straight away. Anything that changes something (raise a request, add you, save a note or a Confluence page)
-waits for you to confirm it. The panel's subtitle says "The same actions as the Rovo agent". Where Rovo is on the site
+waits for you to confirm it. If your request form has required fields (the Facilities template's asks the type of
+issue, the location and the priority), the **Raise request** card says what Office Map fills in, under "Also sets". The
+panel's subtitle says "The same actions as the Rovo agent". Where Rovo is on the site
 it says "Also in Rovo chat" and shows **Open in Rovo**.
 
 ![The chat panel on a site without Rovo](img/judges-chat-panel.png)

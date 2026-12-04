@@ -283,7 +283,10 @@ export function transitionFields(t: Transition): Record<string, unknown> | null 
   const out: Record<string, unknown> = {}
   for (const [id, f] of Object.entries(t.fields ?? {})) {
     if (!f.required || f.hasDefaultValue) continue
-    if (id !== 'resolution' || !f.allowedValues?.length) return null
+    if (id !== 'resolution') return null
+    // a site with no resolutions at all (thomasnguyen.atlassian.net, a fresh JSM site, brief 34): the screen marks
+    // Resolution required but lists nothing, and Jira accepts the transition without one (checked: 204, Done)
+    if (!f.allowedValues?.length) continue
     const pick = f.allowedValues.find((v) => /^done$/i.test(v.name ?? '')) ?? f.allowedValues.find((v) => /fixed|resolved|done/i.test(v.name ?? '')) ?? f.allowedValues[0]
     out.resolution = { id: pick.id }
   }

@@ -8,7 +8,7 @@
 import { APP_PROPERTY_KEY, LOCATION_PROPERTY, SAMPLE_PROPERTY, categoryOfIssue, parsePanelProperty } from '../shared/portal.js'
 import { CATEGORY_LABEL, CATEGORY_NOUN, FLOOR_NAMES, ROOMS, categoryOf, floorOf, roomById, roomCentre, roomName, roomsIn, stackedRooms } from '../shared/office.js'
 import { WINDOW_DAYS, computeInsights } from '../shared/insights.js'
-import { extraFields, extraValues } from '../shared/requestForm.js'
+import { extraFields, extraSummary, extraValues } from '../shared/requestForm.js'
 
 /** only when no service space is chosen (src/space.js), so the demo site keeps working */
 export const DEFAULT_PROJECT = 'FAC'
@@ -74,7 +74,8 @@ async function readRequestForm(jira, requestType) {
   const res = await jira(`/rest/servicedeskapi/servicedesk/${encodeURIComponent(requestType.serviceDeskId)}/requesttype/${encodeURIComponent(requestType.requestTypeId)}/field`, { headers: { Accept: 'application/json' } }).catch(() => null)
   if (!res?.ok) return null
   const fields = (await res.json().catch(() => ({}))).requestTypeFields ?? []
-  const extra = extraFields(fields)
+  // for a person: a text field only if it asks where (the room is all the agent knows), else a plain issue (brief 34)
+  const extra = extraFields(fields, { placeOnly: true })
   if (!extra) return false
   return { extra, description: fields.some((f) => f.fieldId === 'description') }
 }
@@ -86,6 +87,9 @@ async function readRequestForm(jira, requestType) {
 export function officeAgent({ jira, confluence, notes, accountId, projectKey = DEFAULT_PROJECT, requestType = null, now = Date.now() }) {
   if (!PROJECT_KEY.test(projectKey)) throw new Error('not a Jira project key')
   let cache = null
+  // the chosen request type's form, read once per agent: the confirm card and create-request fill it the same way
+  let formRead = null
+  const requestForm = () => (formRead ??= requestType ? readRequestForm(jira, requestType) : Promise.resolve(null))
 
   /** The project's requests with their room and kind, newest first. */
   async function requests() {
@@ -258,7 +262,7 @@ export function officeAgent({ jira, confluence, notes, accountId, projectKey = D
       const sample = /^sample:/i.test(text)
       // the chosen request type's form: its other required fields filled like the sample office's (a select, the
       // priority, the room as text: Jira's Facilities template, brief 33). A field it can't fill, or a 400: a plain issue
-      const form = requestType ? await readRequestForm(jira, requestType) : null
+      const form = await requestForm()
       const viaDesk = requestType && form !== false
         ? await jira('/rest/servicedeskapi/request', {
             method: 'POST',
@@ -350,7 +354,13 @@ export function officeAgent({ jira, confluence, notes, accountId, projectKey = D
     },
   }
 
-  return { actions, requests }
+  /** what raising a request in `roomId` fills in for the person, for the confirm card ('' when nothing) */
+  const raisePreview = async (roomId) => {
+    const form = await requestForm().catch(() => null)
+    const room = roomById(roomId)
+    return form && room ? extraSummary(form.extra, roomName(room)) : ''
+  }
+  return { actions, requests, raisePreview }
 }
 
 // ---------- the in-app chat: picks actions from a sentence, the way Rovo's model would ----------
@@ -392,7 +402,8 @@ export async function ask(agent, raw) {
       cards.push({ type: 'confirm', verb: 'UPDATE', action: 'add-participant', inputs: { issueKey: r.match.key }, title: `Add you as a request participant on ${r.match.key}`, confirmLabel: 'Add me' })
     } else if (r.offer) {
       const summary = text.charAt(0).toUpperCase() + text.slice(1)
-      cards.push({ type: 'confirm', verb: 'CREATE', action: 'create-request', inputs: { room: room.id, summary, category: r.offer.category }, title: `Raise "${summary}" in ${roomName(room)}`, confirmLabel: 'Raise request' })
+      const sets = agent.raisePreview ? await agent.raisePreview(room.id) : ''
+      cards.push({ type: 'confirm', verb: 'CREATE', action: 'create-request', inputs: { room: room.id, summary, category: r.offer.category }, title: `Raise "${summary}" in ${roomName(room)}`, confirmLabel: 'Raise request', ...(sets ? { detail: `Also sets: ${sets}` } : {}) })
     }
     return { text: r.answer.replace(/ Facilities left a note.*$/, r.roomNote ? ' Facilities left a note on this room.' : ''), actions: act('find-matching-request', ...(r.roomNote ? ['get-room-notes'] : [])), cards }
   }

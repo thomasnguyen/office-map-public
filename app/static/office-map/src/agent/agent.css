@@ -75,6 +75,7 @@
 .ag-brief pre { white-space: pre-wrap; font: 12px/1.45 inherit; margin: 6px 0 8px; color: #44546f; }
 .ag-confirm { border: 1px solid #d6cdfb; background: #faf8ff; border-radius: 8px; padding: 8px 10px; }
 .ag-confirm-h { font-weight: 600; }
+.ag-confirm-d { margin-top: 4px; color: #626f86; font-size: 12px; line-height: 1.4; }
 .ag-verb { font: 600 10px/1 ui-monospace, Menlo, monospace; background: #fff7d6; color: #7f5f01; padding: 3px 5px; border-radius: 3px; margin-right: 4px; }
 .ag-confirm-b { display: flex; gap: 6px; margin-top: 8px; }
 .ag-state { margin-top: 6px; color: #626f86; font-size: 12px; }

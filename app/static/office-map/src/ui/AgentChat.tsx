@@ -179,6 +179,11 @@ export function AgentChat() {
                         <div className="ag-confirm-h">
                           <span className="ag-verb">{c.verb}</span> {c.title}
                         </div>
+                        {c.detail ? (
+                          <div className="ag-confirm-d" data-testid="agent-confirm-detail">
+                            {c.detail}
+                          </div>
+                        ) : null}
                         {m.done?.[i] ? (
                           <div className="ag-state">{m.done[i]}</div>
                         ) : (

@@ -1,0 +1,31 @@
+ok   queue page: Workplace requests from Jira · 25 sample
+ok   WROTE sample:remove: Deleted 25 sample requests. Other WOR requests weren't touched. (Workplace has no requests yet)
+ok   shot: factory/state/lanes/34-fresh-rerun/app/proof/34-shots/01-removed.png
+ok   queue page: Workplace has no requests yet
+ok   WROTE sample:load: Added 25 sample requests to WOR. 11 requests stayed in WOR's first status: the workflow has no transition to a Done status from here. (Workplace requests from Jira · 25 sample)
+ok   list: 25 rows
+WOR-52	none	No location yet	sample	Place on map
+WOR-51	placed	Level 2 · Bathrooms	sample	
+WOR-50	placed	Level 1 · Kitchen	sample	
+WOR-49	placed	Level 1 · Reception	sample	
+WOR-48	placed	Level 1 · Kitchen	sample	
+WOR-47	placed	Level 1 · Harbour	sample	
+WOR-46	placed	Level 1 · Bathrooms	sample	
+WOR-45	placed	Level 1 · Summit	sample	
+WOR-44	placed	Level 1 · Open office	sample	
+WOR-43	placed	Level 2 · Breakout lounge	sample	
+WOR-42	placed	Level 2 · Open office	sample	
+WOR-41	placed	Level 2 · Bathrooms	sample	
+WOR-40	placed	Level 1 · Bathrooms	sample	
+WOR-39	placed	Level 2 · Boardroom	sample	
+WOR-38	placed	Level 1 · Harbour	sample	
+WOR-37	placed	Level 2 · Open office	sample	
+WOR-35	placed	Level 1 · Kitchen	sample	
+WOR-36	placed	Level 2 · Bathrooms	sample	
+WOR-34	placed	Level 2 · Breakout lounge	sample	
+WOR-33	placed	Level 1 · Harbour	sample	
+WOR-32	placed	Level 2 · Bathrooms	sample	
+WOR-31	placed	Level 1 · Reception	sample	
+WOR-30	placed	Level 2 · Bathrooms	sample	
+WOR-29	placed	Level 1 · Harbour	sample	
+WOR-28	placed	Level 2 · Bathrooms	sample	
