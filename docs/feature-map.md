@@ -1,0 +1,142 @@
+# Office Map feature map
+
+How to reach each shipped feature on the real site quickly, and how to check it worked. Agents read this before they reproduce or fix anything. Every command here was run on the demo site on Dec 3, 2026 (proof: `app/proof/14-REPORT.md`).
+
+`drive.mjs` runs named actions left to right in one browser session, with the owner's saved login:
+
+```
+node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout ms] <action> ...
+```
+
+| Action | Writes? | What it does |
+|---|---|---|
+| `queue` | no | Opens the JSM queue page, waits for the 3D office and the fps counter |
+| `list` | no | Prints each queue row: key, pin state, where, sample or real, place button |
+| `floor:<1\|2\|both>` | no | Clicks a floor tab (on the queue page, or on the portal panel, which has no `both`) |
+| `place:<KEY>@<roomId>` | **yes** | "Place on map" on KEY, clicks the middle of the room, waits for the save |
+| `sample:load` | **yes** | "Load sample office": 25 requests, "Sample:" summaries, label `office-map-sample` |
+| `sample:remove` | **yes** | "Remove sample requests", confirms; deletes only the app's sample requests |
+| `portal` | no | Opens the FAC help center's "Report a maintenance issue" form and waits for the map panel |
+| `room:<roomId>` | no | Clicks a room on the portal panel's map |
+| `kind:<category>` | no | Picks a category chip and waits for the duplicate check |
+| `shot:<file.png>` | no | 1440x900 screenshot |
+| `wait:<ms>` | no | Waits |
+
+The write actions print `WROTE ...` with what changed. The portal form is never sent. On a failure, it prints `FAIL` and saves a screenshot of the page to `$TMPDIR/drive-fail-<action>.png`.
+
+Room ids (`app/static/office-map/src/data/office.ts`): Level 1 `l1-kitchen`, `l1-hall` (Stairs), `l1-reception`, `l1-open`, `l1-harbour`, `l1-summit`, `l1-booths`, `l1-bath`, `l1-it`. Level 2 `l2-lounge`, `l2-hall`, `l2-library`, `l2-open`, `l2-board`, `l2-print`, `l2-bath`, `l2-wellness`.
+Categories: `hvac` (Heating & cooling), `plumbing`, `electrical`, `cleaning`, `av` (AV & screens), `furniture`, `other`.
+
+## Gotchas that apply everywhere
+
+- **Cross-origin Forge iframes.** The app runs in a Forge Custom UI iframe on another origin. Never select through Jira's DOM into it. Find the frame by what's in it: loop over `page.frames()` and take the first one with `[data-source="jira"], [data-source="sample"]` (queue page) or `[data-testid="portal-panel"][data-show="yes"]` (portal). The iframes load late; poll every 500 ms.
+- **Map clicks.** The map is WebGL, so there's nothing to click by selector. Set `window.__officeMapE2E = true` with `context.addInitScript` before the page loads. The frame then has `window.__officeMapScreenPoint(roomId, fx, fz)`, which returns the CSS pixel of a point in a room. Click the canvas there. A pin or label can sit on the first point, so `drive.mjs` tries four points per room.
+- **Headless WebGL.** Launch Chromium with `--enable-unsafe-swiftshader --use-angle=swiftshader`. Expect 14 to 20 fps headless. That's the software renderer, not the app.
+- **Demo versus dev site.** Use `--site demo` (`demoSite` in `factory/config.local.json`, Facilities project FAC). The dev site's JSM isn't usable yet. Both point at the development environment's app id. `drive.mjs` defaults to demo.
+- **Other lanes deploy to the same development environment.** What you see is whatever the last lane deployed. If a selector here stops matching, check `forge deploy` history before blaming your change.
+- **Login.** `factory/state/auth.json` holds the owner's session. Never print or copy it. If a run lands on `id.atlassian.com`, the session expired. A human runs `node app/e2e/save-session.mjs --site demo` again.
+- **Real data is sacred.** Only write to requests you created and labelled. Check with `node app/e2e/census.mjs --site demo --out <after.json> --compare <before.json>` (read-only), which should print `SAME`.
+- **Selectors.** Use roles and accessible names, our `data-testid` / `data-*` attributes, and `.queue li[data-key]`. Never hashed classes or DOM position. Jira's own classes change without notice.
+
+## Queue page and floor switcher
+
+**Purpose:** the facilities team's queue as a 3D office, with a pin per open request and a list of requests beside it.
+
+**How a user gets there:** Jira, the Facilities space, Queues, **Office Map** (the queue's app page). URL: `https://<demoSite>/jira/servicedesk/projects/FAC/queues/apps/<appId>/<envId>`. `queuePageUrl()` in `app/e2e/lib.mjs` builds it.
+
+**Drive:**
+```
+node app/e2e/drive.mjs --site demo queue floor:both shot:/tmp/both.png floor:2 shot:/tmp/l2.png
+```
+You should see `ok queue page: FAC requests from Jira`. In the shot: "Open requests" with a count, rows with WAITING FOR SUPPORT / IN PROGRESS pills, and the office with "Level 1", "Level 2", "Both floors" tabs at the bottom left of the map.
+
+**Selectors (inside the app frame):**
+- Data tag: `[data-testid="data-source"]`, with `data-source="jira|sample|loading"`, `data-count`, `data-sample`.
+- Floor tabs: `getByRole('tab', { name: 'Level 1' | 'Level 2' | 'Both floors', exact: true })`. The selected one has `aria-selected="true"`.
+- Rows: `.queue li[data-key="FAC-123"]`, with `data-pin="none|saving|placed"`. Where: `.where`. Summary: `.summary`. Sample tag: `.sample-tag`.
+- Render loop is running: `window.__officeMapFps` is a number (it fills in after 2 s).
+
+**Preconditions:** saved login; the app installed on the site. Open FAC requests to show (the demo has about 21).
+
+**Evidence:** `app/proof/14-drive/queue-both.png`, `app/proof/14-drive/queue-level-2.png`.
+
+**Gotchas:** wait about 1.5 s after a tab click for the floor animation. The list is open requests only.
+
+## Place on map
+
+**Purpose:** give a request without a location a spot on the map. It saves to the issue property `officeMap.location` (`{ roomId, x, z }`), which also feeds the JQL field `officeMapRoom`.
+
+**How a user gets there:** queue page, a row reading "No location yet", **Place on map**. A banner says "Click where FAC-123 is". Click the floor. Rows with a room but no exact spot say **Pin the exact spot** instead.
+
+**Drive (writes):**
+```
+node app/e2e/drive.mjs --site demo list                      # find a key with "Place on map"
+node app/e2e/drive.mjs --site demo place:FAC-399@l1-kitchen wait:1200 shot:/tmp/placed.png
+```
+Prints `WROTE FAC-399 officeMap.location: "No location yet" -> "Level 1 · Kitchen"` and the REST call that undoes it. It switches to the room's floor first.
+
+**Selectors:** the row's `button.place` (accessible name "Place on map" or "Pin the exact spot"), the banner `getByRole('status').filter({ hasText: 'Click where FAC-123 is' })`, then `data-pin` goes `saving`, then `placed`.
+
+**Preconditions:** the request is open and has no spot (or only a room). **Only place requests you created**: load the sample office first and use a sample key (the sample has one without a spot), then `sample:remove`.
+
+**Evidence:** `app/proof/14-drive/placed-FAC-399.png` (a sample request, since deleted). The judge path's reload check: `node app/e2e/judge-path.mjs --site demo --out <dir>`.
+
+**Gotchas:** placing on a real request changes real data. Don't, unless a human asks. The click goes through 3D picking, so a label in the way can eat it; `drive.mjs` retries nearby points.
+
+## Load and remove the sample office
+
+**Purpose:** a fresh site has an empty map. "Load sample office" adds 25 made-up FAC requests with spots, so a judge sees it working. "Remove sample requests" deletes them again, after asking.
+
+**How a user gets there:** queue page, bottom of the list: **Load sample office**. Once loaded: **Remove sample requests**, then a confirm dialog, **Delete 25 sample requests**.
+
+**Drive (writes):**
+```
+node app/e2e/drive.mjs --site demo sample:load list shot:/tmp/loaded.png
+node app/e2e/drive.mjs --site demo sample:remove shot:/tmp/removed.png
+```
+Load prints `WROTE sample:load: Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow.` Remove prints `Deleted 25 sample requests. Other FAC requests weren't touched.`
+
+**Selectors:** panel `[data-testid="sample-office"]` with `data-sample-count` and `data-busy` (`idle` when done). Buttons by role and name: "Load sample office", "Remove sample requests". Confirm: `getByRole('alertdialog')`, button `/^Delete \d+ sample requests?$/`. Messages: `.sample-msg span`, errors `.sample-msg.is-error`.
+
+**Preconditions:** saved login with permission to create and delete FAC issues. `sample:load` refuses if a sample is already loaded.
+
+**Evidence:** `app/proof/14-drive/sample-loaded.png`, `app/proof/14-drive/sample-removed.png`, `app/proof/14-census.log` (back to 266 FAC requests, 0 labelled).
+
+**Gotchas:** loading takes up to a minute (25 creates plus workflow transitions). Always run `sample:remove` in the same session of work, and run the census after. The full load-and-check: `judge-path.mjs --site demo --sample-office`.
+
+## Help-center report panel and "Add me"
+
+**Purpose:** on the FAC help center's raise-request form, the person reporting clicks where the problem is and picks what kind it is. If an open request for the same room and kind exists, the panel shows it and offers "Add me", which makes them a request participant instead of filing a duplicate.
+
+**How a user gets there:** `https://<demoSite>/servicedesk/customer/portal/5`, the **Report a maintenance issue** tile (request type 44 on the demo), scroll down to "Where is it?".
+
+**Drive:**
+```
+node app/e2e/drive.mjs --site demo portal shot:/tmp/p.png room:l1-kitchen kind:plumbing shot:/tmp/p2.png
+```
+You should see `ok portal: "Report a maintenance issue" form on help center 5, map panel showing`, `ok room: Level 1 · Kitchen`, `ok kind: Plumbing; duplicate check: <KEY or none shown>`. The shot shows the map with the Kitchen outlined, a pin, "Level 1 · Kitchen" under it, and the Plumbing chip selected.
+
+**Selectors (inside the panel frame):** `[data-testid="portal-panel"]` with `data-show="yes|no|loading"`, `data-check="done"`, `data-dup="<KEY>"`, `data-join="joined"`. Spot: `[data-testid="portal-where"]` with `data-room`. Kind: `getByRole('radio', { name: 'Plumbing' })`. Duplicate: `[data-testid="portal-dup"]`. Add me: `getByRole('button', { name: 'Add me to FAC-123' })`, then `[data-testid="portal-joined"]`. Floor tabs: Level 1 and Level 2 only.
+
+**Preconditions:** the duplicate box only shows if there's an open request in that room and kind. The demo usually has none, so `drive.mjs` shows "none shown". `drive.mjs` deliberately has no "Add me" or send action: both write to real requests. To prove them, run `node app/e2e/judge-path.mjs --site demo --portal --out <dir>`. It creates a labelled duplicate, clicks Add me, sends, checks, and deletes everything it made.
+
+**Evidence:** `app/proof/14-drive/portal.png`, `app/proof/14-drive/portal-kitchen-plumbing.png`. Add me: `app/proof/06-judge-path-portal/`.
+
+**Gotchas:**
+- The cookie banner: click "Only necessary" (`drive.mjs` does, if it's there).
+- Go through the help center tile, not straight to `/create/<id>`, and scroll down. The panel's iframe didn't appear in 90 s when the script went straight to the form and didn't scroll.
+- The JSM form's own dropdowns ("What type of issue is it?", "Where is the maintenance issue located?") are react-select comboboxes. Their placeholder sits over the input, so focus and press ArrowDown, wait for an option that isn't "Loading..." or "No options", then press Enter. See `fillRequiredSelects` in `app/e2e/portal-path.mjs`. `drive.mjs` doesn't fill them, because it never sends.
+- Typing a summary brings up "Suggested articles", which moves everything below it. Wait about 3 s before clicking further down.
+- The map doesn't show on other help centers (IT Operations shows an empty panel, `data-show="no"`).
+
+## Room notes (brief 07)
+
+_Stub, for brief 07 to fill in once it lands on main._ Notes live in Forge KVS under `notes:<roomId>` as `{ id, roomId, text, author, fromKey, createdAt, approved }`. Only `approved: true` notes show. Resolvers `getRoomNotes` and `listNotes` in `app/src/notes.js` (not on main as of Dec 3).
+
+## Confluence macro (brief 10)
+
+_Stub, for brief 10 to fill in._
+
+## Rovo agent (brief 08)
+
+_Stub, for brief 08 to fill in._
