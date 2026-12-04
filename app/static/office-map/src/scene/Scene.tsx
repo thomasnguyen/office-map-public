@@ -9,8 +9,8 @@ import { computeInsights, type Insight } from '../insights'
 import { noteFor, useStore } from '../store'
 import { RoomNote } from '../ui/Note'
 import { FloorModel } from './FloorModel'
-import { BOARD, Ground } from './Ground'
-import { CAM_K, DROP_MS, FOV, cast, clamp01, easeGlide, lift, lively, pace, perf, presence, reducedMotion, roomsMoving, setLiftTarget, setPresence, shellMoving, stepLift, stepPresence, stepRooms, stepXray, stir, touched, wake, xray } from './motion'
+import { BOARD, Ground, RULER_FRONT } from './Ground'
+import { CAM_K, CAM_MS, DROP_MS, FOV, cast, clamp01, easeGlide, easeOut, lift, lively, pace, perf, presence, reducedMotion, roomsMoving, ruler, setLiftTarget, setPresence, shellMoving, stepLift, stepPresence, stepRooms, stepXray, stir, touched, wake, xray } from './motion'
 import { NoteMarks } from './Notes'
 import { DraftPin, Pins } from './Pins'
 import { LabelLayer, useLabelLayer } from './labels'
@@ -71,6 +71,12 @@ function fitBox(box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, w: n
 /** room between the model and whatever it sits next to: a panel, a control, the map's edge */
 const INSET = 26
 
+/** where the camera is, what it looks at, and how far the picture is slid sideways to clear a panel */
+type Shot = { p: THREE.Vector3; t: THREE.Vector3; o: THREE.Vector3 }
+const TAU = Math.PI * 2
+const sph = new THREE.Spherical()
+const mid: Shot = { p: new THREE.Vector3(), t: new THREE.Vector3(), o: new THREE.Vector3() }
+
 function CameraDirector() {
   const ref = useRef<CameraControls>(null)
   const focusN = useStore((s) => s.focusN)
@@ -81,6 +87,65 @@ function CameraDirector() {
   const dom = useThree((s) => s.gl.domElement)
   const aspect = size.width / size.height
   const dist = useRef(30)
+
+  // The app's own camera moves (a floor tab, a room, a panel opening) are timed here, not left to the controls'
+  // spring: that spring is still creeping a second after the click, which is what read as lag on a floor switch.
+  // A move takes CAM_MS, eases out from the first frame, and lands exactly. Dragging and the wheel stay the controls'.
+  const move = useRef<{ t0: number; from: Shot; to: Shot; a: THREE.Spherical; b: THREE.Spherical } | null>(null)
+  const here = (): Shot => {
+    const c = ref.current!
+    return { p: c.getPosition(new THREE.Vector3(), false), t: c.getTarget(new THREE.Vector3(), false), o: c.getFocalOffset(new THREE.Vector3(), false) }
+  }
+  const put = (s: Shot) => {
+    const c = ref.current!
+    void c.setLookAt(s.p.x, s.p.y, s.p.z, s.t.x, s.t.y, s.t.z, false)
+    void c.setFocalOffset(s.o.x, s.o.y, s.o.z, false)
+  }
+  const go = (to: Shot, anim: boolean) => {
+    if (!ref.current) return
+    if (!anim) {
+      move.current = null
+      put(to)
+    } else {
+      const from = here()
+      const a = new THREE.Spherical().setFromVector3(from.p.clone().sub(from.t))
+      const b = new THREE.Spherical().setFromVector3(to.p.clone().sub(to.t))
+      // turn the short way round
+      b.theta = a.theta + ((((b.theta - a.theta + Math.PI) % TAU) + TAU) % TAU) - Math.PI
+      move.current = { t0: performance.now(), from, to, a, b }
+    }
+    wake()
+  }
+  // before the controls' own update (drei runs it at -1), so the frame that is drawn is the frame that was set
+  useFrame(() => {
+    const m = move.current
+    if (!m || !ref.current) return
+    const t = (performance.now() - m.t0) / CAM_MS
+    if (t >= 1) {
+      move.current = null
+      put(m.to)
+    } else {
+      const e = easeOut(t)
+      sph.set(m.a.radius + (m.b.radius - m.a.radius) * e, m.a.phi + (m.b.phi - m.a.phi) * e, m.a.theta + (m.b.theta - m.a.theta) * e)
+      mid.t.lerpVectors(m.from.t, m.to.t, e)
+      mid.p.setFromSpherical(sph).add(mid.t)
+      mid.o.lerpVectors(m.from.o, m.to.o, e)
+      put(mid)
+    }
+    stir()
+  }, -2)
+  // a hand on the map takes over from a move that is still running
+  useEffect(() => {
+    const c = ref.current
+    if (!c) return
+    const stop = () => void (move.current = null)
+    c.addEventListener('controlstart', stop)
+    c.addEventListener('control', stop)
+    return () => {
+      c.removeEventListener('controlstart', stop)
+      c.removeEventListener('control', stop)
+    }
+  }, [])
 
   /** panels and controls float over the map: what they leave free is where the model goes */
   const inset = () => {
@@ -119,13 +184,13 @@ function CameraDirector() {
     // pair left so the count stays in the picture
     const free = size.width - left - right
     const extra = focus?.side ? Math.min(150, Math.max(0, (980 - free) * 0.4)) : 0
-    void c.setFocalOffset((-(left - right) / 2 + extra) * perPx, 0, 0, anim)
-    wake()
+    // (a view turned by hand keeps its angle; a move still running keeps its destination)
+    const base = move.current?.to ?? here()
+    go({ p: base.p, t: base.t, o: new THREE.Vector3((-(left - right) / 2 + extra) * perPx, 0, 0) }, anim)
   }
 
   /** an overview: the whole of `box`, seen from `dir`, fitted to the free rectangle with the inset all round */
   const overview = (box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, anim: boolean, up = 0) => {
-    const c = ref.current!
     const { left, right, top, bottom } = inset()
     const pad = Math.min(INSET, size.width * 0.04)
     const w = Math.max(120, size.width - left - right - pad * 2)
@@ -133,14 +198,26 @@ function CameraDirector() {
     const fit = fitBox(box, target, dir, w, h, size.height)
     dist.current = fit.D
     const p = dir.clone().normalize().multiplyScalar(fit.D).add(target)
-    void c.setLookAt(p.x, p.y, p.z, target.x, target.y, target.z, anim)
     // slide the picture so the model's middle lands on the free rectangle's middle
     // (a touch left of centre: the model's shadow falls to the right and weighs that side down)
     const sx = (left - right) / 2 - fit.cx - Math.min(10, size.width * 0.012)
     // beside a panel, which hangs from the top, the model sits a little above the middle of what is free
     // (`up`: a floor on its own sits a little above the middle, leaving the mat below it for the ruler)
     const sy = (top - bottom) / 2 - fit.cy - (left || right ? h * 0.06 : 0) - up
-    void c.setFocalOffset(-sx * fit.perPx, -sy * fit.perPx, 0, anim)
+    go({ p, t: target.clone(), o: new THREE.Vector3(-sx * fit.perPx, -sy * fit.perPx, 0) }, anim)
+    // the ruler lies on the mat in front of the model. On a wide map (a big desktop window) the model fills the
+    // height, and the ruler ran under the floor tabs with its "20 m" cut by the bottom edge: it shows only where
+    // the whole of it is clear, and the model keeps its size
+    const f = dir.clone().normalize().negate()
+    const r = new THREE.Vector3().crossVectors(f, UP).normalize()
+    const u = new THREE.Vector3().crossVectors(r, f)
+    const v = new THREE.Vector3(0, 0, PLAN_D / 2 + RULER_FRONT).sub(target)
+    const y = (-v.dot(u) * size.height) / 2 / (Math.max(0.5, fit.D + v.dot(f)) * Math.tan((FOV * Math.PI) / 360)) + sy
+    const fits = y < size.height / 2 - bottom - 8
+    if (fits !== ruler.fits) {
+      ruler.fits = fits
+      wake()
+    }
   }
 
   const frame = (anim: boolean) => {
@@ -164,7 +241,7 @@ function CameraDirector() {
     } else if (focus) {
       const set = (px: number, py: number, pz: number, tx: number, ty: number, tz: number) => {
         dist.current = Math.hypot(px - tx, py - ty, pz - tz)
-        void c.setLookAt(px, py, pz, tx, ty, tz, anim)
+        go({ p: new THREE.Vector3(px, py, pz), t: new THREE.Vector3(tx, ty, tz), o: (move.current?.to ?? here()).o.clone() }, anim)
       }
       const m = aspect < 1 ? Math.min(2.1, 1.25 / aspect) : 1
       // a close-up beside a panel on a narrow map: back off a little so the whole room stays clear of the panel
@@ -217,7 +294,7 @@ function CameraDirector() {
     return () => clearInterval(id)
   }, [])
 
-  // moves ease out and are all but there in 400 ms
+  // (smoothTime is the wheel and the keys; the app's own moves are timed above)
   return <CameraControls ref={ref} makeDefault minDistance={4} maxDistance={120} maxPolarAngle={Math.PI * 0.47} smoothTime={0.13} draggingSmoothTime={0.09} />
 }
 
@@ -685,9 +762,12 @@ function useLabelTidy(layer: RefObject<HTMLDivElement | null>) {
       const stage = el?.closest('.stage')
       if (!el || !stage) return
       const panels = [...stage.querySelectorAll(':scope > .insights, :scope > .room-panel, :scope > .dialog, :scope > .ag-panel')].map((p) => p.getBoundingClientRect()).filter((r) => r.width > 0)
+      const map = el.getBoundingClientRect()
       for (const l of el.querySelectorAll<HTMLElement>('.room-label, .floor-tag')) {
         const r = l.getBoundingClientRect()
-        const under = r.width > 0 && panels.some((p) => r.right > p.left - 6 && r.left < p.right + 6 && r.bottom > p.top - 6 && r.top < p.bottom + 6)
+        // cut by the map's own edge (the model slid over to clear a panel): a half label reads as a mistake
+        const cut = r.width > 0 && map.width > 0 && (r.left < map.left + 2 || r.right > map.right - 2) && r.right > map.left && r.left < map.right
+        const under = cut || (r.width > 0 && panels.some((p) => r.right > p.left - 6 && r.left < p.right + 6 && r.bottom > p.top - 6 && r.top < p.bottom + 6))
         if ((l.dataset.under === '1') !== under) l.dataset.under = under ? '1' : '0'
       }
     }

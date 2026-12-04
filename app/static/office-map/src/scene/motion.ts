@@ -34,8 +34,11 @@ export function setLiftTarget(to: number) {
   lift.t0 = performance.now()
 }
 
+/** Level 2 going up for Both floors, or coming back down */
+export const LIFT_MS = 340
+
 export function stepLift(now: number) {
-  const t = reducedMotion ? 1 : clamp01((now - lift.t0) / 400)
+  const t = reducedMotion ? 1 : clamp01((now - lift.t0) / LIFT_MS)
   lift.y = lift.from + (lift.to - lift.from) * (lift.to > lift.from ? easeSnap(t) : easeGlide(t))
 }
 
@@ -64,6 +67,23 @@ export const damp = (v: number, to: number, rate: number, dt: number) => v + (to
 /** a pin's fall, and the little squash after it lands, in ms */
 export const DROP_MS = 320
 export const SETTLE_MS = 130
+/**
+ * The same fall when a floor comes into view with its pins: shorter and from lower, because it happens on every
+ * floor switch and the whole switch has to be over in about 400 ms. Each pin starts PIN_STEP_MS after the one before.
+ */
+export const SWITCH_DROP_MS = 170
+export const SWITCH_SETTLE_MS = 60
+export const PIN_WAIT_MS = 40
+export const PIN_STEP_MS = 10
+export const PIN_STEPS = 10
+
+/** set by the camera: the ruler in front of the model is clear of the floor tabs and the map's bottom edge */
+export const ruler = { fits: true }
+
+/** a camera move the app makes (a floor tab, a room, a panel opening): this long, easing out, and then it is there */
+export const CAM_MS = 380
+/** ease-out, moving from the first frame: a quarter of the way after 26 ms, nine tenths after 166 ms */
+export const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 4)
 
 // ---------- room hover: the room under the pointer rises a few centimetres ----------
 
@@ -84,14 +104,16 @@ export function stepRooms(dt: number) {
 
 // ---------- floor switch: the old floor's walls sink into the plan, the new floor's rise out of it ----------
 
-const SINK_MS = 130
-/** how long the next floor waits for the old one: by then the old walls are under a tenth of their height */
-const WAIT_MS = 80
-const RISE_MS = 300
+// A floor switch is a UI transition, not a show: click to still in about 400 ms (wait 40 + wave 100 + rise 230).
+// Before brief 27 it was 80 + 190 + 300, and the pins and the camera ran on for up to 1.1 s.
+const SINK_MS = 110
+/** how long the next floor waits for the old one: by then the old walls are under a third of their height */
+const WAIT_MS = 40
+const RISE_MS = 230
 /** the rooms of a floor rise one after another, left to right, over this long */
-const WAVE_MS = 190
-/** the first time the model stands up it takes its time: once per page */
-const HERO = 2.3
+const WAVE_MS = 100
+/** the first time the model stands up it takes its time (about 1.1 s): once per page */
+const HERO = 3.4
 let risen = false
 type Presence = { v: number; from: number; to: number; t0: number }
 export const presence: Record<number, Presence> = { 1: { v: 0, from: 0, to: 0, t0: 0 }, 2: { v: 0, from: 0, to: 0, t0: 0 } }
@@ -234,7 +256,7 @@ export function touched() {
 /** true while a floor is sinking or rising (the wave included), Level 2 is lifting, or the x-ray is fading */
 export function shellMoving(now: number): boolean {
   if (reducedMotion) return false
-  if (now - lift.t0 < 400 + 34) return true
+  if (now - lift.t0 < LIFT_MS + 34) return true
   if (xray.v !== xray.target) return true
   for (const f of [1, 2]) {
     const p = presence[f]

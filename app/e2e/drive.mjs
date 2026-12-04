@@ -657,7 +657,8 @@ async function main() {
         // idle frames, floor-switch stalls, orbit fps, click to settled: see e2e/perf.mjs. Reads only.
         await needQueue()
         const lines = []
-        const out = await measure(page, app, { browser, log: (l) => { lines.push(l); console.log(l) } })
+        // PERF_ONLY=rested,settle: just those parts (a short hold of the environment lock)
+        const out = await measure(page, app, { browser, only: process.env.PERF_ONLY ?? '', log: (l) => { lines.push(l); console.log(l) } })
         out.at = new Date().toISOString()
         out.page = page.url().replace(/\/\/[^/]+/, '//<site>')
         out.chrome = browser.version()

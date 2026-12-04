@@ -75,9 +75,10 @@ function Piece({ geo, finish, ghost, kept, fine, facing, inColumn, paired }: Pie
       const over = Math.min(1, Math.max(0, (toCamera.x * facing.nx + toCamera.z * facing.nz - 0.16) / 0.2))
       // outside walls always; in the two-floor x-ray, the pair's own inside walls too
       const want = over * (facing.outside ? 1 : paired ? xray.v : 0)
-      if (reducedMotion || Math.abs(open.current - want) < 0.003) open.current = want
+      // (quick enough to be done when a camera move is: a wall still fading after the picture has stopped reads as lag)
+      if (reducedMotion || Math.abs(open.current - want) < 0.01) open.current = want
       else {
-        open.current = damp(open.current, want, 7, dt)
+        open.current = damp(open.current, want, 20, dt)
         stir()
       }
       o *= 1 - OPEN * open.current
@@ -429,6 +430,7 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
   const tickets = useStore((s) => s.tickets)
   const selectedRoom = useStore((s) => s.selectedRoom)
   const draftRoom = useStore((s) => s.draft?.roomId)
+  const draft = useStore((s) => s.draft)
   const notes = useStore((s) => s.notes)
   // a close-up can push the floor tag off the map's edge, where it would show clipped
   const focus = useStore((s) => s.focus)
@@ -439,6 +441,8 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
     const out: Record<string, { x: number; z: number }> = {}
     for (const room of rooms) {
       const pins = tickets.filter((t) => t.roomId === room.id && (history || t.status !== 'done')).map((t) => pinSpot(t)!)
+      // the pin being placed counts too: on the help center form the room's name sat right on top of it
+      if (draft && draft.roomId === room.id && draft.floor === floor) pins.push({ x: draft.x, z: draft.z })
       const open = tickets.filter((t) => t.roomId === room.id && t.status !== 'done').length
       // what stands on the floor here, as footprints (anything knee-high or more)
       const blocks = furnish(room)
@@ -450,7 +454,7 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
       out[room.id] = labelSpot(room, rooms, room.name.length + (open ? 2 : 0) + (noted.has(room.id) ? 2 : 0), pins, blocks)
     }
     return out
-  }, [rooms, tickets, history, noted])
+  }, [rooms, tickets, history, noted, draft])
 
   // rooms with a repeat problem (3+ of one kind in 90 days) are the ones that breathe
   const repeats = useMemo(() => new Set(computeInsights(tickets).flatMap((i) => (i.stacked ? [i.room.id, i.stacked.room.id] : [i.room.id]))), [tickets])

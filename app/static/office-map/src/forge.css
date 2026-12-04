@@ -374,10 +374,10 @@
 
 /* "Sample" on a request "Load sample office" made up; real requests never carry it */
 .sample-tag {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  /* one shape with the queue page's tag (ui/queue-page.css): sentence case, never capitals */
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
   color: #5e4db2;
   background: #f3f0ff;
   border-radius: 3px;

@@ -282,7 +282,7 @@ export function PlaceBanner() {
     <div className="banner" role="status">
       <span className="pulse" />
       <span className="banner-text">
-        Click where <b>{placingKey}</b> is{tk ? `: "${tk.summary}"` : ''}
+        Click where <b>{placingKey}</b> is{tk ? `: "${tk.sample && tk.summary.startsWith('Sample: ') ? tk.summary.slice(8) : tk.summary}"` : ''}
       </span>
       <button className="ghost small" onClick={cancel}>
         Cancel

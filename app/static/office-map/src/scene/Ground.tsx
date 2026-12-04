@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { PLAN_D, PLAN_W, WALL_H } from '../data/office'
 import { useStore } from '../store'
-import { damp, lift, setTransparent, stir, xray } from './motion'
+import { damp, lift, ruler, setTransparent, stir, xray } from './motion'
 
 /** how thick a floor plate is */
 export const SLAB = 0.2
@@ -97,6 +97,8 @@ function Sheet() {
 
 /** how far the base board stands out past the building on every side, metres */
 export const BOARD = 0.55
+/** how far in front of the plan the ruler's "20 m" ends (the ruler sits BOARD + 0.9 out, its label 0.56 beyond) */
+export const RULER_FRONT = BOARD + 0.9 + 0.56 + 0.35
 
 /**
  * The white board the model is mounted on, a step wider than the building, standing on a recessed foot so a fine
@@ -179,10 +181,11 @@ function Dimension() {
   }, [PLAN_W, PLAN_D])
   useFrame((_, dt) => {
     if (!group.current) return
-    const to = closeUp ? 0 : 1
-    if (Math.abs(shown.current - to) < 0.004) shown.current = to
+    // (and not where it would run under the floor tabs or off the map's bottom edge: see the camera's overview)
+    const to = closeUp || !ruler.fits ? 0 : 1
+    if (Math.abs(shown.current - to) < 0.02) shown.current = to
     else {
-      shown.current = damp(shown.current, to, 9, dt)
+      shown.current = damp(shown.current, to, 16, dt)
       stir()
     }
     const o = 0.62 * shown.current * (1 - xray.v)

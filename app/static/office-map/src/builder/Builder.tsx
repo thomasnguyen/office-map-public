@@ -256,17 +256,36 @@ function Grid() {
             const h = (r.z1 - r.z0) * s
             const sel = room.id === selected
             const bad = sel && drag && drag.kind !== 'draw' && !!problem
+            // a name that does not fit its room: two lines, then a size down, and only then cut short
+            const label = room.name || 'Unnamed'
+            const split = (n: number): string[] | null => {
+              if (label.length <= n) return [label]
+              const words = label.split(' ')
+              for (let i = words.length - 1; i > 0 && h > 44; i--) {
+                const a = words.slice(0, i).join(' ')
+                const b = words.slice(i).join(' ')
+                if (a.length <= n && b.length <= n) return [a, b]
+              }
+              return null
+            }
             const chars = Math.max(0, Math.floor((w - 10) / 6.6))
-            const name = room.name.length > chars ? `${room.name.slice(0, Math.max(0, chars - 1))}…` : room.name
+            const tight = Math.max(0, Math.floor((w - 6) / 5.9))
+            const lines = split(chars) ?? split(tight) ?? [`${label.slice(0, Math.max(0, tight - 1))}…`]
+            const small = !split(chars)
+            const two = lines.length > 1
             return (
               <g key={room.id} data-room-id={room.id} data-room-name={room.name} className={`b-room${sel ? ' is-sel' : ''}${bad ? ' is-bad' : ''}`}>
                 <rect x={X(r.x0)} y={Z(r.z0)} width={w} height={h} fill={KIND_FILL[room.kind]} className="b-room-rect" />
                 {w > 34 && h > 22 && (
-                  <text x={X((r.x0 + r.x1) / 2)} y={Z((r.z0 + r.z1) / 2) - (h > 40 ? 3 : -4)} textAnchor="middle" className="b-room-name">
-                    {name || 'Unnamed'}
+                  <text x={X((r.x0 + r.x1) / 2)} y={Z((r.z0 + r.z1) / 2) - (two ? 10 : h > 40 ? 3 : -4)} textAnchor="middle" className={`b-room-name${small ? ' is-small' : ''}`}>
+                    {lines.map((line, i) => (
+                      <tspan key={i} x={X((r.x0 + r.x1) / 2)} dy={i ? 14 : 0}>
+                        {line}
+                      </tspan>
+                    ))}
                   </text>
                 )}
-                {w > 76 && h > 40 && (
+                {w > 76 && h > 40 && !two && (
                   <text x={X((r.x0 + r.x1) / 2)} y={Z((r.z0 + r.z1) / 2) + 12} textAnchor="middle" className="b-room-size">
                     {m(r.x1 - r.x0)} × {m(r.z1 - r.z0)}
                   </text>

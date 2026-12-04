@@ -122,6 +122,9 @@ function SourceTag() {
   const key = useStore((s) => s.projectKey)
   const count = useStore((s) => s.tickets.length)
   const samples = useStore((s) => s.tickets.filter((t) => t.sample).length)
+  // the sample panel counts the requests the app made (its own record); Jira's search can lag that by one or two
+  // just after a load, so the bar says the same number as the panel and never a second one
+  const made = useStore((s) => s.sampleCount)
   const standIn = useStore((s) => s.standIn)
   const where = standIn ? ' · local stand-in' : ''
   const text =
@@ -130,7 +133,7 @@ function SourceTag() {
       : source === 'jira'
         ? count === 0
           ? `${key} has no requests yet${where}`
-          : `${key} requests from Jira${where}${samples ? ` · ${samples} sample` : ''}`
+          : `${key} requests from Jira${where}${made || samples ? ` · ${made || samples} sample` : ''}`
         : 'Sample data'
   return (
     <span data-testid="data-source" data-source={source} data-count={source === 'loading' ? undefined : count} data-sample={source === 'loading' ? undefined : samples}>
@@ -171,7 +174,7 @@ export function App() {
   // re-render when the office changes, so the data tags and floor tabs follow it
   useOfficeRev()
   return (
-    <div className="app" data-chrome="25.3" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
+    <div className="app" data-chrome="27.2" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
       <header className="appbar">
         <AppIcon size={28} />
         <div className="appbar-name">

@@ -34,7 +34,7 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `addme` | **yes** | After `kind:`: clicks "Add me to FAC-n" on the duplicate (sample requests only), checks the participant with the REST API |
 | `automation` | no | Opens FAC's Automation list, finds "Office Map agent: note on new requests", prints draft / enabled / disabled |
 | `shot:<file.png>` | no | 1440x900 screenshot |
-| `perf:<file.json>` | no | Queue page: measures the map and writes the numbers (frames drawn at rest, floor-switch and room-click stalls, orbit fps, click to settled, hidden tab). Run with `--chrome --dpr 2`: real Chrome on the Mac's GPU, as a Retina screen draws it. About 2 minutes |
+| `perf:<file.json>` | no | Queue page: measures the map and writes the numbers (frames drawn at rest, floor-switch and room-click stalls, orbit fps, click to settled, hidden tab). Run with `--chrome --dpr 2`: real Chrome on the Mac's GPU, as a Retina screen draws it. About 2 minutes; `PERF_ONLY=rested,settle` in the environment measures just those parts in about 1 minute |
 | `wait:<ms>` | no | Waits |
 | `nav` | no | Presses `[`: folds (or unfolds) Jira's own sidebar so the app gets the width. Jira remembers it, so press it again before you finish |
 | `top` | no | Scrolls the page so the Office Map frame sits near the top (help center form) |
@@ -79,11 +79,13 @@ You should see `ok queue page: FAC requests from Jira`. In the shot: "Open reque
 
 **Evidence:** `app/proof/14-drive/queue-both.png`, `app/proof/14-drive/queue-level-2.png`.
 
-**Gotchas:** wait about 1.5 s after a tab click for the floor animation. The list is open requests only, until "Show resolved" (beside the floor tabs) is ticked.
+**Gotchas:** wait about 0.6 s after a tab click for the floor animation (a switch is over in about 0.4 s since brief 27). The list is open requests only, until "Show resolved" (beside the floor tabs) is ticked.
 
-**The app's bar and the keys (briefs 11 and 25):** the bar at the top of the frame has the app icon, the data tag (`[data-testid="data-source"]`, same attributes as before; the "Office Map" name is read out but not drawn, because Jira prints the page's name right above the frame) and the kinds of request with their icons (`.kind-key`, hidden under 940px). The floor bar at the bottom left is one surface: the floor tabs, "Show resolved", then the floor colour key (`.floorbar .heat-key`: Room shading 1, 2, 3+ open; it steps out in the both-floors view of a repeat problem and on a map narrower than 540px). There's no fps chip: the number is still in `window.__officeMapFps` and the console. A row's first line is the kind's icon, the key, the Sample tag (`.sample-tag`), a mail icon for email (`.via`, "Email" read out) and the status; "Place on map" is at the end of the row's last line (`button.place`, same names). `.app[data-chrome]` says which build of the chrome is on the site (`25.3` after brief 25).
+**The app's bar and the keys (briefs 11 and 25):** the bar at the top of the frame has the app icon, the data tag (`[data-testid="data-source"]`, same attributes as before; the "Office Map" name is read out but not drawn, because Jira prints the page's name right above the frame) and the kinds of request with their icons (`.kind-key`, hidden under 940px). The floor bar at the bottom left is one surface: the floor tabs, "Show resolved", then the floor colour key (`.floorbar .heat-key`: Room shading 1, 2, 3+ open; it steps out in the both-floors view of a repeat problem and on a map narrower than 540px). There's no fps chip: the number is still in `window.__officeMapFps` and the console. A row's first line is the kind's icon, the key, the Sample tag (`.sample-tag`), a mail icon for email (`.via`, "Email" read out) and the status; "Place on map" is at the end of the row's last line (`button.place`, same names). `.app[data-chrome]` says which build of the chrome is on the site (`25.3` after brief 25, `27.2` after brief 27).
 
 **Every surface of the queue page, before and after (brief 25):** `node app/proof/25-local.mjs <outDir> [--sizes jira,wide] [--only 05,11]` shoots 21 surfaces on the local stand-in (the preview on port 5193), setting loading and error states straight on the store. `node app/proof/25-site.mjs <outDir> [--expect <data-chrome>]` shoots the same panels on the demo site, read-only (take the lock; load the sample office first for the repeat-problem shots). `node app/proof/25-pairs.mjs <before> <after> <out>` puts two sets side by side.
+
+**A floor switch as a strip of frames (brief 27):** `node app/proof/27-filmstrip.mjs <built dir | url> <out.jpg> [label]` clicks Level 2, Both floors and Level 1 on the local stand-in and tiles the picture at 0 to 1000 ms after each press. The timings live in `scene/motion.ts` (`CAM_MS`, `LIFT_MS`, `RISE_MS`, `WAVE_MS`, `SWITCH_DROP_MS`).
 
 ## Repeat problems and the both-floors view (brief 11)
 

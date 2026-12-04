@@ -442,6 +442,9 @@
   fill: var(--ink);
   pointer-events: none;
 }
+.b-room-name.is-small {
+  font-size: 11px;
+}
 .b-room-size {
   font-size: 11px;
   fill: var(--ink-3);

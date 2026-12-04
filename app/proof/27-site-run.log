@@ -1,0 +1,50 @@
+https://one-atlas-mxlo.atlassian.net: 266 FAC requests, 0 labelled office-map-sample
+ok   queue page: FAC requests from Jira
+ok   WROTE sample:load: Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow. (FAC requests from Jira · 25 sample)
+build: data-chrome=27.1 · list: FAC requests from Jira · 25 sample
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/01-queue-in-jira.png
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/02-queue.png
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/03-room-panel.png
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/04-repeat-list.png
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/05-both-floors.png
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/06-chat-empty.png
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/07-chat-reply.png
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/08-show-resolved.png
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/09-place-banner.png
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/10-sample-confirm.png
+shot factory/state/lanes/27-fable-review/app/proof/27-site-after/11-wide-in-jira.png
+ok   queue page: FAC requests from Jira · 25 sample
+  ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version), canvas 1080x960 (720x640 css, dpr 1)
+  idle 10 s, 28 s after the last input: 0 frames/s rendered (0 frames), renderers 2.9% CPU
+  Level 1 to Level 2: first changed frame 43 ms after the press, under way at 43 ms, settled at 327 ms (last frame 3143 ms)
+  Level 2 to Both floors: first changed frame 4 ms after the press, under way at 4 ms, settled at 388 ms (last frame 3171 ms)
+  Both floors to Level 1: first changed frame 5 ms after the press, under way at 5 ms, settled at 388 ms (last frame 3154 ms)
+  Level 1 to Level 2 (again): first changed frame 11 ms after the press, under way at 11 ms, settled at 328 ms (last frame 3161 ms)
+  Level 2 to Level 1: first changed frame 11 ms after the press, under way at 11 ms, settled at 345 ms (last frame 3145 ms)
+  Level 1 to Both floors: first changed frame 11 ms after the press, under way at 11 ms, settled at 378 ms (last frame 3128 ms)
+ok   perf: wrote factory/state/lanes/27-fable-review/app/proof/27-site-after.json
+ok   queue page: FAC requests from Jira · 25 sample
+ok   WROTE sample:remove: Deleted 25 sample requests. Other FAC requests weren't touched. (FAC requests from Jira)
+ok   portal: "Report a maintenance issue" form on help center 5, map panel showing
+ok   shot: factory/state/lanes/27-fable-review/app/proof/27-site-after/12-help-center.png
+ok   guide: FAC requests from Jira · click a room; known issues: 0 room notes
+ok   shot: factory/state/lanes/27-fable-review/app/proof/27-site-after/13-guide.png
+--- second hold: the final build (27.2) ---
+Fri Dec  4 09:14:03 PST 2026
+ok   queue page: FAC requests from Jira
+ok   WROTE sample:load: Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow. (FAC requests from Jira · 25 sample)
+build: data-chrome=27.2 · list: FAC requests from Jira · 25 sample
+  idle 10 s, 28 s after the last input: 0 frames/s rendered (0 frames), renderers 3.5% CPU
+  Level 1 to Level 2: first changed frame 43 ms after the press, under way at 43 ms, settled at 326 ms (last frame 3159 ms)
+  Level 2 to Both floors: first changed frame 11 ms after the press, under way at 11 ms, settled at 377 ms (last frame 3177 ms)
+  Both floors to Level 1: first changed frame 12 ms after the press, under way at 12 ms, settled at 379 ms (last frame 3195 ms)
+  Level 1 to Level 2 (again): first changed frame 11 ms after the press, under way at 11 ms, settled at 328 ms (last frame 3161 ms)
+  Level 2 to Level 1: first changed frame 13 ms after the press, under way at 13 ms, settled at 346 ms (last frame 3163 ms)
+  Level 1 to Both floors: first changed frame 11 ms after the press, under way at 11 ms, settled at 378 ms (last frame 3194 ms)
+ok   queue page: FAC requests from Jira · 25 sample
+ok   WROTE sample:remove: Deleted 25 sample requests. Other FAC requests weren't touched. (FAC requests from Jira)
+ok   portal: "Report a maintenance issue" form on help center 5, map panel showing
+ok   shot: factory/state/lanes/27-fable-review/app/proof/27-site-after/12-help-center.png
+ok   guide: FAC requests from Jira · click a room; known issues: 0 room notes
+ok   shot: factory/state/lanes/27-fable-review/app/proof/27-site-after/13-guide.png
+Fri Dec  4 09:18:53 PST 2026
