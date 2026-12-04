@@ -1,12 +1,56 @@
 {
   "checks": [
-    { "name": "install", "when": "app/package.json", "cwd": "app", "run": "npm ci --no-audit --no-fund", "timeoutMin": 10 },
-    { "name": "typecheck", "when": "app/package.json", "cwd": "app", "run": "npm run --if-present typecheck" },
-    { "name": "build", "when": "app/package.json", "cwd": "app", "run": "npm run --if-present build" },
-    { "name": "forge lint", "when": "app/manifest.yml", "cwd": "app", "run": "forge lint" },
-    { "name": "unit tests", "when": "app/package.json", "cwd": "app", "run": "npm run --if-present test" },
-    { "name": "deploy to dev", "when": "app/manifest.yml", "cwd": "app", "run": "forge deploy --non-interactive -e development", "timeoutMin": 10 },
-    { "name": "judge path + screenshots", "when": "app/e2e/judge-path.mjs", "cwd": "app", "run": "node e2e/judge-path.mjs --site demo --out \"$FACTORY_SHOTS\"", "timeoutMin": 10 },
-    { "name": "copy lint", "when": "factory/copy-lint.mjs", "run": "node factory/copy-lint.mjs", "blocking": false }
+    {
+      "name": "install",
+      "when": "app/package.json",
+      "cwd": "app",
+      "run": "npm ci --no-audit --no-fund",
+      "timeoutMin": 10
+    },
+    {
+      "name": "typecheck",
+      "when": "app/package.json",
+      "cwd": "app",
+      "run": "npm run --if-present typecheck"
+    },
+    {
+      "name": "build",
+      "when": "app/package.json",
+      "cwd": "app",
+      "run": "npm run --if-present build"
+    },
+    {
+      "name": "forge lint",
+      "when": "app/manifest.yml",
+      "cwd": "app",
+      "run": "forge lint"
+    },
+    {
+      "name": "unit tests",
+      "when": "app/package.json",
+      "cwd": "app",
+      "run": "npm run --if-present test"
+    },
+    {
+      "name": "deploy to dev",
+      "when": "app/manifest.yml",
+      "cwd": "app",
+      "run": "forge deploy --non-interactive -e development",
+      "timeoutMin": 10,
+      "retries": 2
+    },
+    {
+      "name": "judge path + screenshots",
+      "when": "app/e2e/judge-path.mjs",
+      "cwd": "app",
+      "run": "node e2e/judge-path.mjs --site demo --out \"$FACTORY_SHOTS\"",
+      "timeoutMin": 10
+    },
+    {
+      "name": "copy lint",
+      "when": "factory/copy-lint.mjs",
+      "run": "node factory/copy-lint.mjs",
+      "blocking": false
+    }
   ]
 }
