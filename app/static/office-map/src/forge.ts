@@ -7,7 +7,8 @@ import { DEFAULT_PROJECT_KEY, isProjectKey, type JiraFetch } from './data/jira'
 import { parseBatch, type BeginResult, type SampleStore } from './data/sample'
 import { standIn, standInFetch, standInStore } from './standin'
 import type { StoredNote } from './data/notes'
-import type { OfficePlan } from './data/office'
+import type { FloorId, OfficePlan } from './data/office'
+import type { Traced } from './builder/model'
 import { checkPlan } from '../../../shared/plan.js'
 
 /** True inside a Forge Custom UI iframe. */
@@ -135,3 +136,51 @@ export const planApi: PlanApi = !inForge()
         await (await bridge()).invoke('resetOfficePlan', {})
       },
     }
+
+/**
+ * "Upload a floor plan" (brief 20, src/planTrace.js): start a trace, then poll it. In Forge the picture goes to
+ * the backend, which asks the vision model behind the ai-proxy Worker. Outside Forge there is no model: the
+ * preview answers from replies recorded on the test floor plans (shared/planTraceRecorded.js), and says so.
+ */
+export interface TraceRequest {
+  image: string
+  width: number
+  height: number
+  planW: number
+  planD: number | null
+  floor: FloorId
+  taken: string[]
+  name: string
+}
+export type TraceResult =
+  | { state: 'running'; id?: string; seconds?: number }
+  | { state: 'done'; traced: Traced; tries: number; seconds: number; model: string }
+  | { state: 'failed'; status: string; message: string }
+
+export const traceIsPreview = !inForge()
+
+async function previewTrace(req: TraceRequest): Promise<TraceResult> {
+  const [{ traceImage, traceRooms, mockAdapter }, { RECORDED }] = await Promise.all([import('../../../shared/planTrace.js'), import('../../../shared/planTraceRecorded.js')])
+  const t0 = performance.now()
+  await new Promise((r) => setTimeout(r, 900))
+  const r = await traceImage(mockAdapter(RECORDED as Record<string, string>), { dataUrl: req.image, name: req.name })
+  if (!r.ok) return { state: 'failed', status: r.status, message: r.message }
+  const traced = traceRooms(r.read, req)
+  if (!traced.rooms.length) return { state: 'failed', status: 'failed', message: 'No rooms could be traced from this picture.' }
+  return { state: 'done', traced, tries: r.tries, seconds: Math.round((performance.now() - t0) / 100) / 10, model: 'recorded replies (preview)' }
+}
+
+export async function traceFloorPlan(req: TraceRequest, onTick?: (seconds: number) => void): Promise<TraceResult> {
+  if (traceIsPreview) return previewTrace(req)
+  const b = await bridge()
+  const first = (await b.invoke('startPlanTrace', req as unknown as Record<string, unknown>)) as TraceResult
+  if (first.state !== 'running' || !first.id) return first
+  const t0 = Date.now()
+  while (Date.now() - t0 < 210_000) {
+    await new Promise((r) => setTimeout(r, 2000))
+    onTick?.(Math.round((Date.now() - t0) / 1000))
+    const r = (await b.invoke('planTraceStatus', { id: first.id })) as TraceResult
+    if (r.state !== 'running') return r
+  }
+  return { state: 'failed', status: 'failed', message: 'Tracing took too long. Try again, or a clearer picture.' }
+}

@@ -32,7 +32,10 @@ test('office takes open, setup or reset; rooms can have digits (builder ids)', (
   assert.deepEqual(parseAction('office:setup'), { name: 'office', op: 'setup' })
   assert.deepEqual(parseAction('office:reset'), { name: 'office', op: 'reset' })
   assert.deepEqual(parseAction('office:open'), { name: 'office', op: 'open' })
-  assert.throws(() => parseAction('office:delete'), /office:open, office:setup or office:reset/)
+  assert.throws(() => parseAction('office:delete'), /office:open, office:setup, office:reset/)
+  assert.deepEqual(parseAction('office:upload:mill-street.png@30'), { name: 'office', op: 'upload', file: 'mill-street.png', width: '30' })
+  for (const op of ['fix', 'save', 'cancel']) assert.deepEqual(parseAction(`office:${op}`), { name: 'office', op })
+  assert.throws(() => parseAction('office:upload:plan.png'), /office:upload/)
   assert.deepEqual(parseAction('room:l1-meeting-room-2'), { name: 'room', room: 'l1-meeting-room-2' })
 })
 

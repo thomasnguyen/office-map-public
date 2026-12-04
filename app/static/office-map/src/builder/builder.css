@@ -552,3 +552,136 @@
 .b-preview-canvas .floor-tag {
   display: none !important;
 }
+
+/* ---------------------------------------------------------------- brief 20: upload a floor plan */
+.b-underlay {
+  opacity: 0.3;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.b-traced {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--blue-soft);
+  border: 1px solid rgb(12 102 228 / 0.18);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.b-traced p {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.45;
+}
+.b-traced b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.b-traced-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.b-upload {
+  width: min(500px, calc(100% - 32px));
+}
+.b-upload h2 {
+  margin: 0 0 4px;
+}
+.b-upload-lede {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.b-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 132px;
+  padding: 14px;
+  border: 1px dashed var(--line-strong, #b7bcc6);
+  border-radius: 8px;
+  background: var(--bg);
+  margin-bottom: 14px;
+}
+.b-drop.has-pic {
+  border-style: solid;
+  background: #fff;
+}
+.b-drop img {
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.b-drop-hint {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.b-drop-name {
+  font-size: 12px;
+  color: var(--ink-3);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.b-upload-size {
+  margin-bottom: 4px;
+}
+.b-upload-help {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+.b-upload-help.is-preview {
+  color: var(--amber-ink);
+}
+.b-upload-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.b-upload-status.is-error {
+  color: var(--alarm);
+}
+.b-spin {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  border-top-color: var(--blue);
+  animation: b-spin 0.9s linear infinite;
+}
+@keyframes b-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-spin {
+    animation-duration: 2.4s;
+  }
+}
+/* with the picture under the grid, the rooms let it show through */
+.b-grid.has-underlay .b-room-rect {
+  fill-opacity: 0.5;
+}
+.b-grid.has-underlay .b-line {
+  opacity: 0.4;
+}

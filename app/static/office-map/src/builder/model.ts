@@ -174,3 +174,34 @@ export function removedRooms(before: Room[], after: OfficePlan): Room[] {
 export function requestsInRemoved<T extends { key: string; roomId: string | null }>(tickets: T[], removed: Room[]): { room: Room; keys: string[] }[] {
   return removed.map((room) => ({ room, keys: tickets.filter((t) => t.roomId === room.id).map((t) => t.key) })).filter((x) => x.keys.length > 0)
 }
+
+/** what the floor plan reader hands back (src/planTrace.js, shared/planTrace.js traceRooms) */
+export interface Traced {
+  planW: number
+  planD: number
+  rooms: Room[]
+  openings: Opening[]
+  /** where the uploaded picture sits on the footprint, metres */
+  image: { x: number; z: number; w: number; d: number }
+  dropped: string[]
+}
+
+/**
+ * A traced floor put into the plan being edited: its rooms and doors replace that floor's, the other floor
+ * stays. The footprint becomes the traced one, grown if the other floor needs more room. A plan with no
+ * building name takes the picture's file name, so the draft passes the check and opens.
+ */
+export function withTrace(plan: OfficePlan, floor: FloorId, t: Traced, fileName: string): OfficePlan {
+  const others = plan.rooms.filter((r) => r.floor !== floor)
+  const planW = Math.max(t.planW, ...others.map((r) => r.x1))
+  const planD = Math.max(t.planD, ...others.map((r) => r.z1))
+  const fromFile = fileName.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, LIMITS.building)
+  return {
+    ...plan,
+    building: plan.building.trim() || fromFile || 'Our office',
+    planW,
+    planD,
+    rooms: [...others, ...t.rooms.map((r) => ({ ...r, floor }))],
+    openings: [...plan.openings.filter((o) => o.floor !== floor), ...t.openings.map((o) => ({ ...o, floor }))],
+  }
+}
