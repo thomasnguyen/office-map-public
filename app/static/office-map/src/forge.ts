@@ -5,7 +5,6 @@
 // judge-path self-test), and those run on sample data, or on the local stand-in below.
 import { DEFAULT_PROJECT_KEY, isProjectKey, type JiraFetch } from './data/jira'
 import { parseBatch, type BeginResult, type SampleStore } from './data/sample'
-import { standIn, standInFetch, standInStore } from './standin'
 import type { StoredNote } from './data/notes'
 import type { FloorId, OfficePlan } from './data/office'
 import type { Traced } from './builder/model'
@@ -21,17 +20,31 @@ export function inForge(): boolean {
  * Jira in this browser tab, so "Load sample office" and its undo can be clicked through without a site.
  * The data tag says "local stand-in" so its screenshots can't pass for a real site.
  */
-export const STAND_IN = !inForge() && standIn()
+export const STAND_IN = !inForge() && (() => {
+  try {
+    return new URLSearchParams(globalThis.location?.search ?? '').get('standin') !== null
+  } catch {
+    return false
+  }
+})()
+/** the stand-in's code (a fake Jira, about 9 KB) is fetched only when the page asks for it: never inside Forge */
+const standin = () => import('./standin')
 
 /** Talks to a Jira project: Forge, or the local stand-in. */
 export const inJira = (): boolean => inForge() || STAND_IN
 
 const bridge = () => import('@forge/bridge')
 
-export const jiraFetch: JiraFetch = STAND_IN ? standInFetch : async (path, init) => (await bridge()).requestJira(path, init)
+export const jiraFetch: JiraFetch = STAND_IN ? async (path, init) => (await standin()).standInFetch(path, init) : async (path, init) => (await bridge()).requestJira(path, init)
 
 export const sampleStore: SampleStore = STAND_IN
-  ? standInStore
+  ? {
+      status: async (...a) => (await standin()).standInStore.status(...a),
+      begin: async (...a) => (await standin()).standInStore.begin(...a),
+      end: async (...a) => (await standin()).standInStore.end(...a),
+      put: async (...a) => (await standin()).standInStore.put(...a),
+      remove: async (...a) => (await standin()).standInStore.remove(...a),
+    }
   : {
       status: async (projectKey) => {
         const r = (await (await bridge()).invoke('sampleStatus', { projectKey })) as { batches?: unknown[]; pending?: { op: 'load' | 'remove'; startedAt: number } | null }
