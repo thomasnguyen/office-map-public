@@ -7,9 +7,9 @@ import { readFileSync } from 'node:fs'
 const manifest = readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8')
 const block = (name) => manifest.split(/\n(?=\S)|\n(?=  \S)/).find((b) => b.trimStart().startsWith(`${name}:`)) ?? ''
 
-test('scopes: read and write Jira work, app storage, nothing else', () => {
+test('scopes: read and write Jira work, app storage, read and write service desk requests, nothing else', () => {
   const scopes = [...block('scopes').matchAll(/^\s+- ([\w:-]+)\s*$/gm)].map((m) => m[1])
-  assert.deepEqual(scopes, ['read:jira-work', 'write:jira-work', 'storage:app'])
+  assert.deepEqual(scopes, ['read:jira-work', 'write:jira-work', 'storage:app', 'read:servicedesk-request', 'write:servicedesk-request'])
 })
 
 test('officeMap.location is indexed for JQL: room, x, z', () => {

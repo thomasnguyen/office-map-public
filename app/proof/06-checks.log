@@ -1,0 +1,13 @@
+== typecheck
+> office-map@0.1.0 typecheck
+> tsc -p static/office-map/tsconfig.json
+
+== build
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 209ms
+== forge lint
+Press Ctrl+C to cancel.
+
+No issues found.
+

@@ -1,9 +1,21 @@
-// Office Map's only backend: app storage for "Load sample office" (see sampleStorage.js). The Jira calls
-// themselves run in the page as the signed-in user (static/office-map/src/data/sample.ts).
+// Office Map's backend.
+// - handler: app storage for "Load sample office" (see sampleStorage.js). The Jira calls themselves
+//   run in the page as the signed-in user (static/office-map/src/data/sample.ts).
+// - portalHandler: the help center panel's "already reported?" check and "Add me", run as the app,
+//   because portal customers can't search issues (portal.js). Its own function, so the help center
+//   can't reach the sample-office storage calls.
+// - copySpotHandler: trigger that copies a help center request's spot to officeMap.location (portal.js).
 // Named imports only: @forge/resolver is CommonJS, and a default import of it from this ES module
 // gives the module object, not the class ("Resolver is not a constructor" on the demo site, 4.3.0).
 import { makeResolver } from '@forge/resolver'
 import { kvs, WhereConditions } from '@forge/kvs'
+import { asApp, assumeTrustedRoute } from '@forge/api'
 import { sampleStorage } from './sampleStorage.js'
+import { copySpot, portalResolvers } from './portal.js'
+
+// every path portal.js builds encodes its variable parts (keys, ids) itself
+const jiraAsApp = (path, init) => asApp().requestJira(assumeTrustedRoute(path), init)
 
 export const handler = makeResolver(sampleStorage(kvs, WhereConditions))
+export const portalHandler = makeResolver(portalResolvers(jiraAsApp))
+export const copySpotHandler = copySpot(jiraAsApp)

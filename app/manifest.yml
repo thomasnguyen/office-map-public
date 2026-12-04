@@ -5,10 +5,30 @@ modules:
       resolver:
         function: resolver
       title: Office Map
+  # The help center's raise-request form: the employee clicks where the problem is. JSM saves the
+  # panel's view.submit fields as the issue property keyed by the app id; the trigger below copies the
+  # spot to officeMap.location. Its resolver runs as the app (src/portal.js).
+  jiraServiceManagement:portalRequestCreatePropertyPanel:
+    - key: office-map-portal-panel
+      resource: main
+      resolver:
+        function: portal-resolver
+      unlicensedAccess:
+        - customer
+        - unlicensed
+  trigger:
+    - key: office-map-copy-portal-spot
+      function: copy-spot
+      events:
+        - avi:jira:created:issue
   # app storage for "Load sample office": which requests the app created, per project (src/index.js)
   function:
     - key: resolver
       handler: index.handler
+    - key: portal-resolver
+      handler: index.portalHandler
+    - key: copy-spot
+      handler: index.copySpotHandler
   # Each request's spot on the map is the issue property officeMap.location = { roomId, x, z }.
   # Indexed so JQL can find requests by place: officeMapRoom = "l1-harbour"
   jira:entityProperty:
@@ -36,6 +56,10 @@ permissions:
     - write:jira-work
     # remember which sample requests the app created, so undo deletes only those (Forge KVS)
     - storage:app
+    # help center panel, as the app: find which project a portal belongs to, read a request's participants
+    - read:servicedesk-request
+    # "Add me": add the customer as a request participant on the open request they chose
+    - write:servicedesk-request
   content:
     styles:
       - unsafe-inline
