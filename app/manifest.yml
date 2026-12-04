@@ -14,6 +14,222 @@ modules:
         function: guide-resolver
       title: Office Map guide
       description: The live office map from Jira, with known issues by room.
+  rovo:agent:
+    - key: office-map-agent
+      name: Office Map agent
+      description: Facilities requests on the office map. What keeps breaking, where, and whether a problem is already reported.
+      prompt: |
+        You are the Office Map agent for a facilities team. You know every request in the Facilities project in
+        Jira Service Management and the room it is in on the office map.
+        Keep answers short: two or three sentences, then a list if there is one. Use the actions; never invent
+        request keys, rooms, counts or notes.
+        Never claim a cause. The requests show where and how often, not why. Say what "may be one problem" or is
+        "worth checking", using the worthChecking text the actions return.
+        When someone reports a problem, call find-matching-request first. If a request is already open, offer to
+        add them as a request participant (add-participant) instead of raising a second one. Only if nothing is
+        open, offer create-request. Say "request participants", never votes or +1.
+        Use JSM's status names as given: Waiting for support, In progress, Resolved.
+        Room notes are what facilities wrote after past fixes; quote them, don't embellish them.
+        Ask which room when it isn't clear, or which floor when a room name is on both floors.
+      conversationStarters:
+        - What keeps breaking in the office?
+        - The aircon in Harbour is freezing
+        - What do we know about Harbour?
+        - Write a brief for the plumber
+      actions:
+        - get-repeat-problems
+        - get-open-requests
+        - find-matching-request
+        - get-room-notes
+        - draft-room-note
+        - draft-contractor-brief
+        - create-request
+        - add-participant
+        - save-room-note
+        - save-confluence-page
+  # The agent's actions (src/rovo.js): GET ones read, CREATE/UPDATE ones change something. All run as the
+  # person asking. The queue page's chat panel calls the same code through agentAsk / agentRun.
+  action:
+    - key: get-repeat-problems
+      name: Get repeat problems
+      function: fn-get-repeat-problems
+      actionVerb: GET
+      description: >
+        Finds repeat problems by place: rooms with 3 or more facilities requests of one kind in the last 90 days, and what is stacked directly above or below. Use for "what keeps breaking", hotspots, worst rooms.
+      inputs:
+        floor:
+          title: Floor
+          type: string
+          required: false
+          description: "Optional. \"1\" or \"2\" to limit to one floor. Leave empty for the whole office."
+    - key: get-open-requests
+      name: Get open requests
+      function: fn-get-open-requests
+      actionVerb: GET
+      description: >
+        Lists open facilities requests (Waiting for support or In progress) in a room, on a floor, or across the office.
+      inputs:
+        room:
+          title: Room
+          type: string
+          required: false
+          description: "Optional. The room name as the person said it, e.g. \"Harbour\", \"level 2 bathrooms\"."
+        floor:
+          title: Floor
+          type: string
+          required: false
+          description: "Optional. \"1\" or \"2\"."
+    - key: find-matching-request
+      name: Find matching request
+      function: fn-find-matching
+      actionVerb: GET
+      description: >
+        When someone reports a problem in a room, checks whether an open request of the same kind is already there, and any room note facilities left. Call this before offering to raise a request.
+      inputs:
+        room:
+          title: Room
+          type: string
+          required: true
+          description: "The room name as the person said it, e.g. \"Harbour\"."
+        problem:
+          title: Problem
+          type: string
+          required: true
+          description: "The problem in the person's own words, e.g. \"the aircon is freezing\"."
+        floor:
+          title: Floor
+          type: string
+          required: false
+          description: "Optional. \"1\" or \"2\" when a room name is on both floors."
+    - key: get-room-notes
+      name: Get room notes
+      function: fn-get-room-notes
+      actionVerb: GET
+      description: >
+        Reads what facilities learned about a room: approved notes written after past fixes. Use for "what do we know about <room>".
+      inputs:
+        room:
+          title: Room
+          type: string
+          required: false
+          description: "Optional. The room name. Leave empty for every room."
+    - key: draft-room-note
+      name: Draft room note
+      function: fn-draft-room-note
+      actionVerb: GET
+      description: >
+        Drafts a short room note from a resolved request and what fixed it. Does not save anything.
+      inputs:
+        issueKey:
+          title: Request key
+          type: string
+          required: true
+          description: "The request key, e.g. FAC-131."
+        resolution:
+          title: What fixed it
+          type: string
+          required: true
+          description: "What facilities did to fix it, in their words."
+    - key: draft-contractor-brief
+      name: Draft contractor brief
+      function: fn-draft-brief
+      actionVerb: GET
+      description: >
+        Writes a brief for a tradesperson about one repeat problem: where, how often, the request history, and that the cause still needs confirming on site. Does not save anything.
+      inputs:
+        room:
+          title: Room
+          type: string
+          required: false
+          description: "Optional. The room the brief is about."
+        category:
+          title: Kind of problem
+          type: string
+          required: false
+          description: "Optional. One of hvac, plumbing, electrical, av, cleaning, furniture."
+    - key: create-request
+      name: Create request
+      function: fn-create-request
+      actionVerb: CREATE
+      description: >
+        Raises a facilities request in the Facilities project, pinned to a room. Only after find-matching-request found nothing open, and the person said yes.
+      inputs:
+        room:
+          title: Room
+          type: string
+          required: true
+          description: "The room name."
+        summary:
+          title: Summary
+          type: string
+          required: true
+          description: "One line, in the person's words, e.g. \"Aircon in Harbour is freezing\"."
+        category:
+          title: Kind of problem
+          type: string
+          required: false
+          description: "Optional. One of hvac, plumbing, electrical, av, cleaning, furniture."
+        floor:
+          title: Floor
+          type: string
+          required: false
+          description: "Optional. \"1\" or \"2\"."
+    - key: add-participant
+      name: Add me as request participant
+      function: fn-add-participant
+      actionVerb: UPDATE
+      description: >
+        Adds the person asking, and only them, as a request participant on an open request, so they get its updates instead of raising a duplicate.
+      inputs:
+        issueKey:
+          title: Request key
+          type: string
+          required: true
+          description: "The request key, e.g. FAC-131."
+    - key: save-room-note
+      name: Save room note
+      function: fn-save-room-note
+      actionVerb: CREATE
+      description: >
+        Saves a room note as a draft. Facilities approve it on the Office Map queue page before anyone else sees it.
+      inputs:
+        room:
+          title: Room
+          type: string
+          required: true
+          description: "The room name."
+        text:
+          title: Note
+          type: string
+          required: true
+          description: "The note, one or two sentences."
+        fromKey:
+          title: From request
+          type: string
+          required: false
+          description: "Optional. The request key the note came from."
+    - key: save-confluence-page
+      name: Save Confluence page
+      function: fn-save-confluence-page
+      actionVerb: CREATE
+      description: >
+        Saves a contractor brief (or another write-up the person asked for) as a Confluence page.
+      inputs:
+        title:
+          title: Title
+          type: string
+          required: true
+          description: "The page title."
+        body:
+          title: Body
+          type: string
+          required: true
+          description: "The page text. Blank lines separate paragraphs."
+        spaceKey:
+          title: Space key
+          type: string
+          required: false
+          description: "Optional. The Confluence space key. Leave empty for the Workplace or Facilities space."
   # The help center's raise-request form: the employee clicks where the problem is. JSM saves the
   # panel's view.submit fields as the issue property keyed by the app id; the trigger below copies the
   # spot to officeMap.location. Its resolver runs as the app (src/portal.js).
@@ -41,6 +257,27 @@ modules:
       handler: index.portalHandler
     - key: copy-spot
       handler: index.copySpotHandler
+    # the Rovo agent's actions
+    - key: fn-get-repeat-problems
+      handler: index.rovoGetRepeatProblems
+    - key: fn-get-open-requests
+      handler: index.rovoGetOpenRequests
+    - key: fn-find-matching
+      handler: index.rovoFindMatchingRequest
+    - key: fn-get-room-notes
+      handler: index.rovoGetRoomNotes
+    - key: fn-draft-room-note
+      handler: index.rovoDraftRoomNote
+    - key: fn-draft-brief
+      handler: index.rovoDraftContractorBrief
+    - key: fn-create-request
+      handler: index.rovoCreateRequest
+    - key: fn-add-participant
+      handler: index.rovoAddParticipant
+    - key: fn-save-room-note
+      handler: index.rovoSaveRoomNote
+    - key: fn-save-confluence-page
+      handler: index.rovoSaveConfluencePage
   # Each request's spot on the map is the issue property officeMap.location = { roomId, x, z }.
   # Indexed so JQL can find requests by place: officeMapRoom = "l1-harbour"
   jira:entityProperty:
@@ -72,6 +309,9 @@ permissions:
     - read:servicedesk-request
     # "Add me": add the customer as a request participant on the open request they chose
     - write:servicedesk-request
+    # the agent's save-confluence-page: find the space, create the page, as the person asking
+    - read:space:confluence
+    - write:page:confluence
   content:
     styles:
       - unsafe-inline

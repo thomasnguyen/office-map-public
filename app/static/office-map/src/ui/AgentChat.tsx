@@ -1,0 +1,218 @@
+// The Office Map agent's chat panel on the queue page: the Rovo agent's actions for sites without Rovo
+// (and alongside it where Rovo exists, with "Open in Rovo"). Reads run straight away; anything that changes
+// something shows a confirm card first, like Rovo does.
+import { useEffect, useRef, useState } from 'react'
+import { askAgent, openInRovo, rovoAvailable, runAction, type Card, type Reply } from '../agent/chat'
+import { useStore } from '../store'
+import { CloseIcon, SendIcon, SparkleIcon } from './icons'
+import '../agent/agent.css'
+
+const STARTERS = ['What keeps breaking in the office?', 'The aircon in Harbour is freezing', 'What do we know about Harbour?', 'Write a brief for the plumber']
+
+type Msg = { id: number; role: 'user' | 'agent'; reply: Reply; done?: Record<number, string> }
+
+let nextId = 1
+
+export function AgentChat() {
+  const [open, setOpen] = useState(false)
+  const [msgs, setMsgs] = useState<Msg[]>([])
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [rovo, setRovo] = useState(false)
+  const end = useRef<HTMLDivElement>(null)
+  const selectTicket = useStore((s) => s.selectTicket)
+  const activateInsight = useStore((s) => s.activateInsight)
+  const loadRequests = useStore((s) => s.loadRequests)
+
+  useEffect(() => {
+    void rovoAvailable().then(setRovo)
+  }, [])
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [msgs, busy])
+
+  const push = (m: Omit<Msg, 'id'>) => setMsgs((list) => [...list, { ...m, id: nextId++ }])
+
+  async function send(q: string) {
+    const t = q.trim()
+    if (!t || busy) return
+    setText('')
+    push({ role: 'user', reply: { text: t, actions: [], cards: [] } })
+    setBusy(true)
+    try {
+      push({ role: 'agent', reply: await askAgent(t) })
+    } catch (e) {
+      push({ role: 'agent', reply: { text: `Office Map couldn't answer that: ${e instanceof Error ? e.message : String(e)}`, actions: [], cards: [] } })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function confirm(m: Msg, i: number, card: Extract<Card, { type: 'confirm' }>) {
+    setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: 'Working…' } } : x)))
+    try {
+      const r = await runAction(card.action, card.inputs)
+      setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: 'Done' } } : x)))
+      push({ role: 'agent', reply: { text: r.answer, actions: [{ key: card.action, verb: card.verb }], cards: [] } })
+      if (card.action === 'create-request' || card.action === 'add-participant') void loadRequests()
+    } catch (e) {
+      setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: `Failed: ${e instanceof Error ? e.message : String(e)}` } } : x)))
+    }
+  }
+
+  const cancel = (m: Msg, i: number) => setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: 'Cancelled' } } : x)))
+
+  if (!open)
+    return (
+      <button className="ag-launch" data-testid="agent-open" onClick={() => setOpen(true)}>
+        <SparkleIcon size={16} /> Ask Office Map
+      </button>
+    )
+
+  return (
+    <section className="ag-panel" data-testid="agent-panel" aria-label="Office Map agent">
+      <header className="ag-head">
+        <span className="ag-mark"><SparkleIcon size={18} /></span>
+        <span className="ag-title">
+          <b>Office Map agent</b>
+          <small>{rovo ? 'Also in Rovo chat' : 'The same actions as the Rovo agent'}</small>
+        </span>
+        {rovo && (
+          <button className="ghost small" onClick={() => void openInRovo()}>
+            Open in Rovo
+          </button>
+        )}
+        <button className="ag-close" aria-label="Close" onClick={() => setOpen(false)}>
+          <CloseIcon size={16} />
+        </button>
+      </header>
+      <div className="ag-body">
+        {!msgs.length && (
+          <div className="ag-empty">
+            <p>Ask what keeps breaking, tell me about a problem, or ask about a room.</p>
+            {STARTERS.map((s) => (
+              <button key={s} className="ag-chip" onClick={() => void send(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+        {msgs.map((m) =>
+          m.role === 'user' ? (
+            <div key={m.id} className="ag-user">{m.reply.text}</div>
+          ) : (
+            <div key={m.id} className="ag-agent" data-testid="agent-reply">
+              {m.reply.actions.length > 0 && (
+                <div className="ag-actions">
+                  {m.reply.actions.map((a, i) => (
+                    <span key={i} className={`ag-action ${a.verb === 'GET' ? 'read' : 'write'}`} title={a.verb === 'GET' ? 'Read-only action' : 'Changes something: needs your OK'}>
+                      {a.key}
+                      <i>{a.verb}</i>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <p>{m.reply.text}</p>
+              {m.reply.cards.map((c, i) => {
+                switch (c.type) {
+                  case 'choice':
+                    return (
+                      <div key={i} className="ag-choices">
+                        {c.options.map((o) => (
+                          <button key={o} className="ag-chip" onClick={() => void send(o)}>
+                            {o}
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  case 'insights':
+                    return (
+                      <div key={i} className="ag-list">
+                        {c.insights.map((x) => (
+                          <button key={x.id} className="ag-item" onClick={() => activateInsight(x.id)}>
+                            <b>{x.where}</b>
+                            <small>{x.detail}</small>
+                            <small className="ag-hint">{x.worthChecking}</small>
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  case 'requests':
+                    return (
+                      <div key={i} className="ag-list">
+                        {c.requests.map((r) => (
+                          <button key={r.key} className="ag-item" onClick={() => selectTicket(r.key)}>
+                            <b>{r.key} {r.summary}</b>
+                            <small>{r.status} · {r.room} · {r.raised}</small>
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  case 'notes':
+                    return (
+                      <div key={i} className="ag-list">
+                        {c.notes.map((n, j) => (
+                          <div key={j} className="ag-note">
+                            <small>Room note · {n.room}</small>
+                            {n.text}
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  case 'brief':
+                    return (
+                      <div key={i} className="ag-brief">
+                        <b>{c.title}</b>
+                        <pre>{c.body}</pre>
+                        {m.done?.[i] ? (
+                          <div className="ag-state">{m.done[i]}</div>
+                        ) : (
+                          <button className="primary small" onClick={() => void confirm(m, i, { type: 'confirm', verb: 'CREATE', action: 'save-confluence-page', inputs: { title: c.title, body: c.body }, title: '', confirmLabel: '' })}>
+                            Save to Confluence
+                          </button>
+                        )}
+                      </div>
+                    )
+                  case 'confirm':
+                    return (
+                      <div key={i} className="ag-confirm" data-testid="agent-confirm">
+                        <div className="ag-confirm-h">
+                          <span className="ag-verb">{c.verb}</span> {c.title}
+                        </div>
+                        {m.done?.[i] ? (
+                          <div className="ag-state">{m.done[i]}</div>
+                        ) : (
+                          <div className="ag-confirm-b">
+                            <button className="primary small" onClick={() => void confirm(m, i, c)}>
+                              {c.confirmLabel}
+                            </button>
+                            <button className="ghost small" onClick={() => cancel(m, i)}>
+                              Not now
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )
+                }
+              })}
+            </div>
+          ),
+        )}
+        {busy && <div className="ag-busy">Checking Jira…</div>}
+        <div ref={end} />
+      </div>
+      <form
+        className="ag-input"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void send(text)
+        }}
+      >
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about the office" aria-label="Ask the Office Map agent" data-testid="agent-input" />
+        <button type="submit" className="primary small" aria-label="Send" disabled={busy || !text.trim()}>
+          <SendIcon size={14} />
+        </button>
+      </form>
+    </section>
+  )
+}

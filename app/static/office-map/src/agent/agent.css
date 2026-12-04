@@ -1,0 +1,84 @@
+/* The Office Map agent's chat panel (ui/AgentChat.tsx). Kept apart from styles.css so design passes merge cleanly. */
+.ag-launch {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: #5e4db2;
+  font: 600 13px/1 inherit;
+  box-shadow: 0 1px 2px rgba(9, 30, 66, 0.12);
+  cursor: pointer;
+}
+.ag-launch:hover { background: #f3f0ff; }
+
+.ag-panel {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  bottom: 64px;
+  z-index: 20;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(9, 30, 66, 0.16);
+  color: var(--ink);
+  font-size: 13px;
+  overflow: hidden;
+}
+.ag-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.ag-mark { color: #6e5dc6; display: inline-flex; }
+.ag-title { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+.ag-title small { color: #626f86; font-size: 11px; }
+.ag-close { border: 0; background: none; color: #626f86; cursor: pointer; padding: 4px; display: inline-flex; }
+
+.ag-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ag-empty p { margin: 0 0 8px; color: #44546f; }
+.ag-chip {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 0 0 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.ag-chip:hover { border-color: #8f7ee7; }
+.ag-user { align-self: flex-end; max-width: 85%; background: #e9f2ff; border-radius: 10px 10px 2px 10px; padding: 7px 10px; }
+.ag-agent { max-width: 100%; }
+.ag-agent p { margin: 4px 0 6px; line-height: 1.45; }
+.ag-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.ag-action { font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 3px 6px; border-radius: 4px; background: #f3f0ff; color: #5e4db2; display: inline-flex; gap: 5px; }
+.ag-action i { font-style: normal; opacity: 0.7; }
+.ag-action.write { background: #fff7d6; color: #7f5f01; }
+.ag-list { display: flex; flex-direction: column; gap: 4px; }
+.ag-item { text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 7px 9px; font: inherit; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.ag-item:hover { border-color: var(--blue); }
+.ag-item small { color: #626f86; }
+.ag-item .ag-hint { color: #44546f; }
+.ag-note { border: 1px solid #baf3db; background: #f3fcf7; padding: 6px 9px; border-radius: 8px; display: flex; flex-direction: column; gap: 2px; }
+.ag-note small { color: #216e4e; font-weight: 600; }
+.ag-brief { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.ag-brief pre { white-space: pre-wrap; font: 12px/1.45 inherit; margin: 6px 0 8px; color: #44546f; }
+.ag-confirm { border: 1px solid #d6cdfb; background: #faf8ff; border-radius: 8px; padding: 8px 10px; }
+.ag-confirm-h { font-weight: 600; }
+.ag-verb { font: 600 10px/1 ui-monospace, Menlo, monospace; background: #fff7d6; color: #7f5f01; padding: 3px 5px; border-radius: 3px; margin-right: 4px; }
+.ag-confirm-b { display: flex; gap: 6px; margin-top: 8px; }
+.ag-state { margin-top: 6px; color: #626f86; font-size: 12px; }
+.ag-busy { color: #626f86; font-style: italic; }
+.ag-input { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.ag-input input { flex: 1; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; color: var(--ink); }
+.ag-input input:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
