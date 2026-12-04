@@ -23,7 +23,7 @@
       "name": "forge lint",
       "when": "app/manifest.yml",
       "cwd": "app",
-      "run": "forge lint"
+      "run": "out=$(forge lint 2>&1); echo \"$out\"; echo \"$out\" | grep -qE \"No issues found|\\(0 errors, 0 warnings\""
     },
     {
       "name": "unit tests",
