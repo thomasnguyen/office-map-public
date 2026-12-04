@@ -35,4 +35,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 30-production | doing | ops | Office Map on Forge production, with an install link |
 | 31-space-picker | done | hard | Works on any service space, picked by an admin |
 | 32-judges-doc | done | docs | The judges' setup doc |
-| 33-fresh-site | queued | hard | Install from the link on a fresh site and walk a judge's first 15 minutes |
+| 33-fresh-site | running | hard | Install from the link on a fresh site and walk a judge's first 15 minutes |
