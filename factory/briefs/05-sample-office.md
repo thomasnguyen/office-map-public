@@ -4,3 +4,7 @@ Judges install on an empty site. One button creates the sample office's requests
 
 Done when:
 - On the dev site, one click makes the map look like the prototype's sample office; undo removes only those requests.
+
+
+### Coordinator note (2026-12-04T04:27)
+Real-site evidence without the owner's login: 05-demo-site-load-button.png (Paseo browser, demo site, app 4.0.0) shows the 'Load sample office' button and its explanation ('25 made-up requests in FAC, each labelled sample, that you can remove in one click') under the 21 real FAC requests. Clicking load and undo on the real site waits on brief 02, then: node app/e2e/judge-path.mjs --site demo --sample-office --out app/proof/05-judge-path-demo (expect 21 real requests before and after). Reviewers judge that half by the unit tests (create, the undo-only-what-it-created guarantee), the manifest, the dev deploy and the judge-path self-test.
