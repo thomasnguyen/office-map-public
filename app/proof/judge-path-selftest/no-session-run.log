@@ -1,0 +1,3 @@
+No saved login at factory/state/auth.json; skipping the judge path (no screenshots).
+Log in once with: node app/e2e/save-session.mjs --site dev
+no-session exit=0

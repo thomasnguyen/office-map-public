@@ -1,0 +1,27 @@
+{
+  "target": "http://localhost:56072/",
+  "finishedAt": "2026-12-04T03:13:59.247Z",
+  "appFrame": "http://127.0.0.1:56071/",
+  "fps": 3,
+  "shots": [
+    {
+      "file": "01-queue-page-office-map.png",
+      "note": "Office Map on the queue page, Level 1, 3 fps"
+    },
+    {
+      "file": "02-level-2.png",
+      "note": "clicked \"Level 2\""
+    },
+    {
+      "file": "03-both-floors.png",
+      "note": "clicked \"Both floors\""
+    },
+    {
+      "file": "04-back-to-level-1.png",
+      "note": "clicked \"Level 1\""
+    }
+  ],
+  "failures": [],
+  "appConsoleErrors": [],
+  "hostPageConsoleErrors": 1
+}
