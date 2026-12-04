@@ -1,0 +1,9 @@
+ok   queue page: Workplace requests from Jira · 25 sample
+ok   WROTE sample:remove: Deleted 25 sample requests. Other WOR requests weren't touched. (Workplace has no requests yet)
+ok   WROTE note:remove: deleted room note note-mx9gtlf5-m1i7hy from l1-harbour ((an earlier run) stays resolved until sample:remove)
+ok   shot: factory/state/lanes/37b-fresh-shots/app/proof/37b-site/01-harbour-note-deleted.png
+ok   queue page: Workplace has no requests yet
+ok   WROTE space:clear: nothing chosen; start: "Try it with sample dataSee Office Map working on a sample office, then take a five-step tour.Sets Office Map to Workplace and adds 25 made-up requests, labelled Sample. Remove them any time.Choose a request type instead"
+ok   list: 0 rows
+
+ok   shot: factory/state/lanes/37b-fresh-shots/app/proof/37b-site/02-start.png

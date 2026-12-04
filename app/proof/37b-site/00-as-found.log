@@ -1,0 +1,19 @@
+ok   queue page: Workplace requests from Jira · 25 sample
+ok   space: link: "Office Map uses Workplace · Change" (space WOR, request type 3)
+ok   list: 13 rows
+WOR-102	none	No location yet	sample	Place on map
+WOR-101	placed	Level 2 · Bathrooms	sample	
+WOR-100	placed	Level 1 · Kitchen	sample	
+WOR-99	placed	Level 1 · Reception	sample	
+WOR-98	placed	Level 1 · Kitchen	sample	
+WOR-96	placed	Level 1 · Bathrooms	sample	
+WOR-95	placed	Level 1 · Summit	sample	
+WOR-94	placed	Level 2 · Breakout lounge	sample	
+WOR-93	placed	Level 1 · Open office	sample	
+WOR-92	placed	Level 2 · Open office	sample	
+WOR-91	placed	Level 1 · Bathrooms	sample	
+WOR-89	placed	Level 2 · Boardroom	sample	
+WOR-87	placed	Level 2 · Open office	sample	
+ok   shot: factory/state/lanes/37b-fresh-shots/app/proof/37b-site/00-as-found.png
+ok   room: Harbour panel open
+ok   shot: factory/state/lanes/37b-fresh-shots/app/proof/37b-site/00-harbour-as-found.png

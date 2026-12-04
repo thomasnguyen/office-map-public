@@ -25,7 +25,7 @@ is for, and what to do when something doesn't show.
 
 This takes about 15 minutes: 5 to install and set up, 10 for the tour. Every button named here is the label you'll see
 on screen. The screenshots come from a run on a fresh site (Dec 4, 2026): an empty Jira Service Management site that
-had never had Office Map. The two above are from our demo site, which already had requests.
+had never had Office Map. The two above are from the same site, taken again on Dec 4 with the one-click start.
 
 ## 1. What you need
 
