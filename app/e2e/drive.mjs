@@ -2,7 +2,7 @@
 // owner's saved login (factory/state/auth.json, written by save-session.mjs). For agents and humans who
 // need to get to a screen fast. See docs/feature-map.md for what each action shows.
 //
-//   node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--gpu] [--timeout ms] [--width px] [--url page] [--restore] [--force] <action> ...
+//   node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--gpu] [--timeout ms] [--width px] [--url page] [--restore] [--force] [--keep-note] <action> ...
 // --url with the local preview (http://localhost:5191/?standin) dry-runs a chain on the stand-in, off the site;
 // --width 1040 makes that page as narrow as the app's frame in Jira.
 //
@@ -22,8 +22,10 @@
 //   portal                  open the help center's "Report a maintenance issue" form, wait for the map panel
 //   room:<roomId>           click that room on the map: the room panel on the queue page, the pin on the portal panel
 //   note:make               WRITES: resolve the open sample request in Harbour (or the first placed one), approve the drafted
-//                           room note. Sample requests only. The note is deleted again by note:remove, or on a failure.
+//                           room note. Sample requests only. The note is deleted again by note:remove, or when the run
+//                           ends (--keep-note keeps it after a clean run, for a demo site)
 //   note:remove             WRITES: delete the note this session's note:make saved (by id, from the room panel)
+//   note:remove:<id>@<room> WRITES: delete a note an earlier --keep-note run kept (the id it printed)
 //   guide                   open the Confluence office guide page (app/proof/10-page-url.txt) and wait for the macro
 //   repeat[:<n>]            queue page: open "Repeat problems"; with n, pick the nth one (a stacked pair opens Both floors)
 //   kind:<category>         portal: pick a category chip (plumbing, hvac, electrical, ...) and wait for the duplicate check
@@ -95,6 +97,7 @@ export function parseCli(argv) {
     else if (a === '--gpu') flags.gpu = true
     else if (a === '--chrome') flags.chrome = true
     else if (a === '--restore') flags.restore = true
+    else if (a === '--keep-note') flags.keepNote = true
     else if (a === '--force') flags.force = true
     else if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=', 2)
@@ -133,7 +136,9 @@ export function parseAction(s) {
       if (!/^l[12]-[a-z0-9-]+$/.test(arg)) throw new Error(`room:<roomId> like l1-kitchen, got ${s}`)
       return { name, room: arg }
     case 'note':
-      if (arg !== 'make' && arg !== 'remove') throw new Error(`note:make or note:remove, got ${s}`)
+      { const m = arg.match(/^remove:(note-[a-z0-9-]+)@(l[12]-[a-z0-9-]+)$/)
+        if (m) return { name, op: 'remove', id: m[1], room: m[2] } }
+      if (arg !== 'make' && arg !== 'remove') throw new Error(`note:make, note:remove or note:remove:<noteId>@<roomId>, got ${s}`)
       return { name, op: arg }
     case 'guide': return { name }
     case 'space': {
@@ -362,6 +367,7 @@ async function main() {
       }
       case 'note': {
         if (a.op === 'remove') {
+          if (a.id) note = { id: a.id, room: a.room, key: '(an earlier run)' } // a note an earlier --keep-note run kept
           if (!note) return 'note:remove: this session saved no note'
           // from the room panel, without a reload when the queue page is already up
           if (where !== 'queue') await run({ name: 'queue' })
@@ -752,8 +758,10 @@ async function main() {
       code = 1
     }
   }
-  // never leave this session's room note behind, whatever stopped the chain
-  if (note) {
+  // never leave this session's room note behind, whatever stopped the chain; --keep-note keeps it only on a clean run
+  // (a demo site meant to show one, brief 34)
+  if (note && flags.keepNote && code === 0) console.log(`ok   kept room note ${note.id} on ${note.room} (--keep-note); delete it from the room panel`)
+  else if (note) {
     try {
       console.log(`ok   ${await run({ name: 'note', op: 'remove' })}`)
     } catch (e) {

@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SPACE_KEY, projectFor, readSpace, spaceStore } from '../src/space.js'
 import { portalResolvers } from '../src/portal.js'
-import { DEFAULT_PROJECT, officeAgent } from '../src/rovo.js'
+import { DEFAULT_PROJECT, ask, body, officeAgent } from '../src/rovo.js'
 import { deskPlan } from '../static/office-map/src/data/sample.ts'
 import { pageProjectKey } from '../static/office-map/src/data/jira.ts'
 
@@ -174,11 +174,11 @@ test("the guide's project (a page with none) is the chosen space, else FAC; a qu
 // agent made a plain issue that never showed in the help center.
 const FACILITIES_FORM = [
   { fieldId: 'summary', required: true },
-  { fieldId: 'customfield_10052', required: true, jiraSchema: { type: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' },
+  { fieldId: 'customfield_10052', name: 'What type of maintenance issue is it? eg, break, fault, etc.', required: true, jiraSchema: { type: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' },
     validValues: [{ value: '10020', label: 'Major repair' }, { value: '10021', label: 'Minor repair' }, { value: '10022', label: 'A safety hazard' }, { value: '10023', label: 'Replacement required' }] },
-  { fieldId: 'customfield_10051', required: true, jiraSchema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textfield' } },
+  { fieldId: 'customfield_10051', name: 'What is the location of the maintenance issue?', required: true, jiraSchema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textfield' } },
   { fieldId: 'description', required: true },
-  { fieldId: 'priority', required: true, jiraSchema: { type: 'priority', system: 'priority' },
+  { fieldId: 'priority', name: 'What is the priority of the maintenance issue?', required: true, jiraSchema: { type: 'priority', system: 'priority' },
     validValues: ['Highest', 'High', 'Medium', 'Low', 'Lowest'].map((label, i) => ({ value: String(i + 1), label })) },
   { fieldId: 'attachment', required: false },
 ]
@@ -216,4 +216,47 @@ test("the bar names the space ('Workplace'), not its key, when the page knows th
   assert.equal(spaceName({ space: chosen, here: 'HR' }, 'HR'), 'HR') // another space, name not known: the key
   assert.equal(spaceName(null, 'WOR'), 'WOR')
   assert.equal(spaceName(null, null), null)
+})
+
+// brief 34: the agent writes text for a person only where the field asks where; anything else goes as a plain issue
+test('create-request: a required text field that is not about the place means a plain issue', async () => {
+  const calls = []
+  const form = FACILITIES_FORM.map((f) => (f.fieldId === 'customfield_10051' ? { ...f, name: 'Asset tag' } : f))
+  const agent = officeAgent({ jira: fakeJira(() => ADMIN, calls, { 72: form }), confluence: async () => res(404, {}), notes: { list: async () => [] }, accountId: ADMIN, ...projectFor(undefined, { projectKey: 'WRK', serviceDeskId: '9', requestTypeId: '72' }, DEFAULT_PROJECT) })
+  await agent.actions['create-request']({ room: 'Harbour', summary: 'Sample: aircon', category: 'hvac' }).catch(() => {})
+  assert.ok(!calls.some((c) => c.path === '/rest/servicedeskapi/request'), 'no help-center request with a made-up asset tag')
+  assert.ok(calls.some((c) => c.path.startsWith('/rest/api/3/issue/createmeta/WRK')), 'the plain-issue path instead')
+})
+
+test("the chat's confirm card says what Office Map fills in for you", async () => {
+  const agent = officeAgent({ jira: fakeJira(() => ADMIN, [], { 72: FACILITIES_FORM }), confluence: async () => res(404, {}), notes: { list: async () => [] }, accountId: ADMIN, ...projectFor(undefined, { projectKey: 'WRK', serviceDeskId: '9', requestTypeId: '72' }, DEFAULT_PROJECT) })
+  const r = await ask(agent, 'The aircon in Harbour is freezing')
+  const card = r.cards.find((c) => c.type === 'confirm' && c.action === 'create-request')
+  assert.ok(card, 'a Raise request card')
+  assert.equal(card.detail, 'Also sets: What type of maintenance issue is it? eg, break, fault, etc.: Minor repair · What is the location of the maintenance issue?: Level 1 Harbour · What is the priority of the maintenance issue?: Medium')
+  // nothing to fill (the plain default form): no line
+  const plain = officeAgent({ jira: fakeJira(() => ADMIN), confluence: async () => res(404, {}), notes: { list: async () => [] }, accountId: ADMIN, ...projectFor(undefined, { projectKey: 'WRK', serviceDeskId: '9', requestTypeId: '72' }, DEFAULT_PROJECT) })
+  const card2 = (await ask(plain, 'The aircon in Harbour is freezing')).cards.find((c) => c.type === 'confirm')
+  assert.equal(card2.detail, undefined)
+})
+
+// brief 34, live on WOR: Jira made the request, then the property PUT's empty 201 made the chat say "Failed"
+test('an empty 200/201 (an issue property PUT) is not an error', async () => {
+  const empty = (status) => ({ ok: true, status, json: async () => { throw new SyntaxError('Unexpected end of JSON input') }, text: async () => '' })
+  assert.equal(await body(empty(201), 'Pinning'), null)
+  assert.equal(await body(empty(200), 'Pinning'), null)
+  assert.deepEqual(await body(res(201, { issueKey: 'WOR-1' }), 'Raising'), { issueKey: 'WOR-1' })
+})
+
+test('create-request on the Facilities form: an empty answer to the pin is fine', async () => {
+  const calls = []
+  const base = fakeJira(() => ADMIN, calls, { 72: FACILITIES_FORM })
+  const jira = async (path, init = {}) => {
+    const r = await base(path, init)
+    return /\/properties\//.test(path) ? { ok: true, status: 201, json: async () => { throw new SyntaxError('Unexpected end of JSON input') }, text: async () => '' } : r
+  }
+  const agent = officeAgent({ jira, confluence: async () => res(404, {}), notes: { list: async () => [] }, accountId: ADMIN, ...projectFor(undefined, { projectKey: 'WRK', serviceDeskId: '9', requestTypeId: '72' }, DEFAULT_PROJECT) })
+  const r = await agent.actions['create-request']({ room: 'Copy & IT', summary: 'Sample: the lights in Copy & IT keep flickering', category: 'electrical' })
+  assert.equal(r.key, 'WRK-12')
+  assert.ok(calls.some((c) => c.path === '/rest/api/3/issue/WRK-12/properties/officeMap.location'))
 })

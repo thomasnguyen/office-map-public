@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   SAMPLE_LABEL, SAMPLE_PREFIX, SampleLoadError, loadSampleOffice, memoryStore, newToken, parseBatch, pickIssueType, removeSampleOffice,
-  sampleTickets, transitionFields, pickRequestType, requestBody, sampleWhere,
+  sampleTickets, transitionFields, pickRequestType, requestBody, sampleWhere, pickTransition,
 } from '../static/office-map/src/data/sample.ts'
 import { SAMPLE_PROPERTY, fetchRequests } from '../static/office-map/src/data/jira.ts'
 import { SEED_TICKETS } from '../static/office-map/src/data/tickets.ts'
@@ -493,4 +493,12 @@ test('requestBody fills the select, the location text and the priority', () => {
   assert.equal(v.customfield_10051, sampleWhere(t))
   assert.deepEqual(v.priority, { id: '3' })
   assert.ok(v.summary.startsWith(SAMPLE_PREFIX))
+})
+
+test('transitionFields: a required Resolution with nothing to pick goes without one (a site with no resolutions)', () => {
+  // the "Resolved" transition on thomasnguyen.atlassian.net's Facilities template, Dec 4, 2026
+  const t = { id: '121', name: 'Resolved', to: { name: 'Done', statusCategory: { key: 'done' } },
+    fields: { resolution: { required: true, schema: { type: 'resolution', system: 'resolution' }, allowedValues: [] } } }
+  assert.deepEqual(transitionFields(t), {})
+  assert.equal(pickTransition([t], 'done').id, '121')
 })

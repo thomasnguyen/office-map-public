@@ -1,0 +1,18 @@
+ok   queue page: Workplace requests from Jira · 25 sample
+ok   room: Harbour panel open
+ok   shot: factory/state/lanes/34-fresh-rerun/app/proof/34-shots/03-harbour-panel.png
+ok   WROTE note:make: resolved WOR-72 and approved room note note-mx9gphr0-22mh9u on l1-harbour
+ok   shot: factory/state/lanes/34-fresh-rerun/app/proof/34-shots/04-room-note.png
+ok   WROTE note:remove: deleted room note note-mx9gphr0-22mh9u from l1-harbour (WOR-72 stays resolved until sample:remove)
+ok   queue page: Workplace requests from Jira · 25 sample
+ok   WROTE note:make: resolved WOR-76 and approved room note note-mx9gq6yt-ltexjz on l2-bath
+ok   room: Harbour panel open
+ok   shot: factory/state/lanes/34-fresh-rerun/app/proof/34-shots/04-room-note.png
+ok   kept room note note-mx9gq6yt-ltexjz on l2-bath (--keep-note); delete it from the room panel
+ok   queue page: Workplace requests from Jira · 25 sample
+ok   room: Harbour panel open
+ok   shot: factory/state/lanes/34-fresh-rerun/app/proof/34-shots/03-harbour-panel.png
+ok   WROTE note:make: resolved WOR-97 and approved room note note-mx9gtlf5-m1i7hy on l1-harbour
+ok   room: Harbour panel open
+ok   shot: factory/state/lanes/34-fresh-rerun/app/proof/34-shots/04-room-note.png
+ok   kept room note note-mx9gtlf5-m1i7hy on l1-harbour (--keep-note); delete it from the room panel

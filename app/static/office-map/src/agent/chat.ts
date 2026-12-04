@@ -17,7 +17,7 @@ export type Card =
   | { type: 'insights'; insights: InsightCard[] }
   | { type: 'notes'; notes: { room: string; text: string }[] }
   | { type: 'brief'; title: string; body: string }
-  | { type: 'confirm'; verb: Verb; action: string; inputs: Record<string, unknown>; title: string; confirmLabel: string }
+  | { type: 'confirm'; verb: Verb; action: string; inputs: Record<string, unknown>; title: string; confirmLabel: string; detail?: string }
 export interface Reply { text: string; actions: { key: string; verb: Verb }[]; cards: Card[] }
 
 const bridge = () => import('@forge/bridge')
