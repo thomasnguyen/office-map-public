@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Scene } from './scene/Scene'
 import { useStore, type View } from './store'
+import { PlaceBanner, Queue } from './ui/Queue'
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 1, label: 'Level 1' },
@@ -52,22 +53,48 @@ function FpsProbe() {
   }, [])
   return (
     <div className="hello-meta">
-      <span>Sample data</span>
+      <SourceTag />
       <span ref={out}>… fps</span>
     </div>
   )
 }
 
+/** Says where the pins come from. Sample data is always called sample; real requests never are. */
+function SourceTag() {
+  const source = useStore((s) => s.source)
+  const key = useStore((s) => s.projectKey)
+  const count = useStore((s) => s.tickets.length)
+  const text =
+    source === 'loading'
+      ? 'Loading requests…'
+      : source === 'jira'
+        ? `${key} requests from Jira`
+        : key
+          ? `Sample data · ${key} has no requests yet`
+          : 'Sample data'
+  return (
+    <span data-testid="data-source" data-source={source} data-count={source === 'loading' ? undefined : count}>
+      {text}
+    </span>
+  )
+}
+
 export function App() {
+  const loadRequests = useStore((s) => s.loadRequests)
+  useEffect(() => void loadRequests(), [loadRequests])
   return (
     <div className="app">
-      <main className="stage">
-        <Scene />
-        <div className="map-foot">
-          <FloorBar />
-          <FpsProbe />
-        </div>
-      </main>
+      <div className="body">
+        <Queue />
+        <main className="stage">
+          <Scene />
+          <PlaceBanner />
+          <div className="map-foot">
+            <FloorBar />
+            <FpsProbe />
+          </div>
+        </main>
+      </div>
     </div>
   )
 }

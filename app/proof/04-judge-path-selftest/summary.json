@@ -1,0 +1,46 @@
+{
+  "target": "http://localhost:58460/",
+  "finishedAt": "2026-12-04T03:56:23.491Z",
+  "appFrame": "http://127.0.0.1:58459/",
+  "fps": 2,
+  "source": "sample",
+  "sourceText": "Sample data",
+  "placed": {
+    "key": "FAC-138",
+    "where": "Level 1 · Open office",
+    "afterReload": "Level 1 · Open office"
+  },
+  "shots": [
+    {
+      "file": "01-queue-page-office-map.png",
+      "note": "Office Map on the queue page, Level 1, 2 fps"
+    },
+    {
+      "file": "02-level-2.png",
+      "note": "clicked \"Level 2\""
+    },
+    {
+      "file": "03-both-floors.png",
+      "note": "clicked \"Both floors\""
+    },
+    {
+      "file": "04-back-to-level-1.png",
+      "note": "clicked \"Level 1\""
+    },
+    {
+      "file": "05-placing.png",
+      "note": "\"Place on map\" on FAC-138: the map asks where it is"
+    },
+    {
+      "file": "06-pin-placed.png",
+      "note": "FAC-138 placed in Level 1 · Open office"
+    },
+    {
+      "file": "07-after-reload.png",
+      "note": "reloaded: FAC-138 is still in Level 1 · Open office"
+    }
+  ],
+  "failures": [],
+  "appConsoleErrors": [],
+  "hostPageConsoleErrors": 2
+}

@@ -3,8 +3,16 @@ import { FLOOR_GAP, roomById, stackedRooms, toWorldX, toWorldZ, type FloorId, ty
 import { SEED_NOTES, type RoomNote } from './data/notes'
 import { SEED_TICKETS, type Category, type Ticket } from './data/tickets'
 import { computeInsights } from './insights'
+import { fetchRequests, saveLocation } from './data/jira'
+import { inForge, jiraFetch, projectKey } from './forge'
 
 export type View = FloorId | 'all'
+
+/**
+ * Where the requests on the map come from. 'sample': the invented office (outside Jira, or the
+ * project has no requests yet), always labelled as sample. 'jira': the project's real requests.
+ */
+export type Source = 'loading' | 'sample' | 'jira'
 
 export interface Draft {
   floor: FloorId
@@ -47,6 +55,14 @@ export interface Merge {
 
 interface State {
   tickets: Ticket[]
+  source: Source
+  /** the JSM project the requests come from (inside Jira) */
+  projectKey: string | null
+  /** why the real requests couldn't be read or a spot couldn't be saved, in words */
+  jiraError: string | null
+  /** request keys whose new spot is being written to Jira right now */
+  saving: Record<string, true>
+  loadRequests: () => Promise<void>
   view: View
   history: boolean
   mode: 'browse' | 'report' | 'place'
@@ -127,6 +143,8 @@ function load(): Ticket[] {
 }
 
 function save(tickets: Ticket[]) {
+  // real requests keep their spot on the Jira issue, never in this browser
+  if (useStore.getState().source !== 'sample') return
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(tickets))
   } catch {
@@ -171,10 +189,34 @@ function openingDrops(tickets: Ticket[]): Record<string, number> {
   return out
 }
 
-const initial = load()
+// Inside Jira, start empty and load the project's requests; never flash the sample office first.
+const forge = inForge()
+const initial = forge ? [] : load()
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export const useStore = create<State>((set, get) => ({
   tickets: initial,
+  source: forge ? 'loading' : 'sample',
+  projectKey: null,
+  jiraError: null,
+  saving: {},
+
+  loadRequests: async () => {
+    if (!forge) return
+    let key: string | null = null
+    try {
+      key = await projectKey()
+      const tickets = await fetchRequests(jiraFetch, key)
+      if (tickets.length) return set({ tickets, source: 'jira', projectKey: key, jiraError: null, drops: openingDrops(tickets) })
+      // an empty project: the sample office, labelled as sample (brief 05 adds "Load sample office")
+      const sample = load()
+      set({ tickets: sample, notes: loadNotes(), source: 'sample', projectKey: key, jiraError: null, drops: openingDrops(sample) })
+    } catch (e) {
+      console.error('[office-map] could not read requests:', e)
+      set({ tickets: [], source: 'jira', projectKey: key, jiraError: `Couldn't read ${key ?? 'the'} requests. ${message(e)}` })
+    }
+  },
   view: 1,
   history: false,
   mode: 'browse',
@@ -189,7 +231,8 @@ export const useStore = create<State>((set, get) => ({
   drops: openingDrops(initial),
   pulses: {},
   merge: null,
-  notes: loadNotes(),
+  // the invented room notes belong to the sample office only, never under real requests
+  notes: forge ? [] : loadNotes(),
   resolving: null,
 
   startResolve: (key, resolution = '') => set({ resolving: { key, step: 'resolve', resolution, draft: '' }, mode: 'browse', draft: null }),
@@ -278,10 +321,35 @@ export const useStore = create<State>((set, get) => ({
   placeTicket: (roomId, x, z) => {
     const key = get().placingKey
     if (!key) return
+    const before = get().tickets.find((tk) => tk.key === key)
+    if (!before) return
     const all = get().tickets.map((tk) => (tk.key === key ? { ...tk, roomId, x, z } : tk))
     save(all)
     set((s) => ({ tickets: all, mode: 'browse', placingKey: null, drops: { ...s.drops, [key]: performance.now() } }))
     get().selectTicket(key)
+    if (get().source !== 'jira') return
+    // the pin shows straight away; the spot is written to the request's officeMap.location property
+    set((s) => ({ saving: { ...s.saving, [key]: true }, jiraError: null }))
+    const done = () =>
+      set((s) => {
+        const saving = { ...s.saving }
+        delete saving[key]
+        return { saving }
+      })
+    saveLocation(jiraFetch, key, { roomId, x, z })
+      .then((v) => {
+        set((s) => ({ tickets: s.tickets.map((tk) => (tk.key === key ? { ...tk, ...v } : tk)) }))
+        done()
+      })
+      .catch((e) => {
+        console.error(`[office-map] could not save ${key}'s spot:`, e)
+        // put it back where Jira still has it
+        set((s) => ({
+          tickets: s.tickets.map((tk) => (tk.key === key ? { ...tk, roomId: before.roomId, x: before.x, z: before.z } : tk)),
+          jiraError: `${key} wasn't pinned. ${message(e)}`,
+        }))
+        done()
+      })
   },
 
   selectRoom: (id) => {

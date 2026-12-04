@@ -26,6 +26,7 @@ const HINT: Record<Category, string> = {
   cleaning: 'Worth checking whether the cleaning schedule covers this room.',
   av: 'Equipment that keeps failing may be cheaper to replace.',
   furniture: 'Worth checking the rest of that batch.',
+  other: '',
 }
 
 const STACKED_HINT: Partial<Record<Category, string>> = {
@@ -43,7 +44,8 @@ export function computeInsights(tickets: Ticket[]): Insight[] {
     const byCat = new Map<Category, number>()
     for (const t of recent) if (t.roomId === room.id) byCat.set(t.category, (byCat.get(t.category) ?? 0) + 1)
     for (const [category, count] of byCat) {
-      if (count < REPEAT_MIN) continue
+      // "Other" is whatever the colour guess couldn't place: not one kind of problem, so never a repeat
+      if (count < REPEAT_MIN || category === 'other') continue
       let stacked: Insight['stacked'] = null
       for (const other of stackedRooms(room)) {
         const n = recent.filter((t) => t.roomId === other.id && t.category === category).length

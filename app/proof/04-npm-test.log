@@ -1,0 +1,25 @@
+
+> office-map@0.1.0 test
+> node --test "test/*.test.mjs"
+
+✔ JQL reads one project, newest first, and refuses anything that is not a project key (1.065ms)
+✔ property path is the issue property endpoint, key escaped (0.099292ms)
+✔ JSM status categories map to the three map states; the pill keeps Jira's own name (0.298292ms)
+✔ a stored spot is used only if the room exists and x, z are numbers (0.081541ms)
+✔ pin colour guess from the words; unknown words are Other (0.637583ms)
+✔ requests from the search become tickets with their spots; no spot means "Place on map" (0.446209ms)
+✔ pages through the search with nextPageToken (1.173ms)
+✔ if Jira ignores `properties` in the search, each spot is read from the issue (0.236333ms)
+✔ placing writes officeMap.location, and the next load (a reload) shows the pin (0.179208ms)
+✔ a spot outside the plan is refused before any call (0.246167ms)
+✔ Jira errors come back in words, with the HTTP status (0.157875ms)
+✔ scopes: read and write Jira work, nothing else (0.797042ms)
+✔ officeMap.location is indexed for JQL: room, x, z (0.274167ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.777791

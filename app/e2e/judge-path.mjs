@@ -1,5 +1,8 @@
 // Walks the path a Codegeist judge takes after installing Office Map, with the owner's saved login:
-// open the JSM queue page, wait for the 3D office inside the Forge iframe, switch floors.
+// open the JSM queue page, wait for the 3D office inside the Forge iframe, switch floors, place an
+// unplaced request on the map, then reload and check the pin is still there.
+// On Jira the pin is written to the request's officeMap.location issue property; outside Jira (the
+// self-test) the app runs on sample data and keeps the spot in the browser.
 // Writes numbered 1440x900 screenshots and summary.json to --out.
 // Exits 1 on a console error from the app, a missing element or a login wall.
 // Exits 0 with no shots if there's no saved login yet (run save-session.mjs first).
@@ -91,6 +94,9 @@ async function findAppFrame() {
 
 let app = null
 let fps = null
+let source = null
+let sourceText = null
+let placed = null
 console.log(`Judge path: ${target}`)
 await step('open-queue-page', async () => {
   await page.goto(target, { waitUntil: 'domcontentloaded', timeout })
@@ -103,7 +109,11 @@ await step('office-map-renders', async () => {
   app = await findAppFrame()
   const tabs = app.getByRole('tab')
   await tabs.first().waitFor({ timeout })
-  await app.getByText('Sample data').waitFor({ timeout })
+  // the tag says where the pins come from: Jira's requests, or sample data (never mixed up)
+  await app.locator('[data-source="jira"], [data-source="sample"]').first().waitFor({ timeout })
+  source = await app.locator('[data-testid="data-source"]').getAttribute('data-source')
+  sourceText = (await app.locator('[data-testid="data-source"]').textContent()).trim()
+  console.log(`  data: ${sourceText}`)
   // the fps counter fills in after its first 2 s window: proof the render loop is running
   await app.waitForFunction(() => typeof window.__officeMapFps === 'number', null, { timeout })
   fps = await app.evaluate(() => window.__officeMapFps)
@@ -122,7 +132,54 @@ await (async () => {
     if (!ok) return false
   }
   return true
-})()
+})() &&
+await placeAndReload()
+
+/** "Place on map" on the first request without a spot, click the floor, wait for the save, reload, check. */
+async function placeAndReload() {
+  const row = app.locator('.queue li[data-pin="none"]').filter({ has: app.getByRole('button', { name: 'Place on map' }) }).first()
+  if (!(await row.count())) {
+    console.log('  place-a-pin: skipped, every open request already has a spot')
+    placed = { skipped: 'every open request already has a spot' }
+    return true
+  }
+  const key = await row.getAttribute('data-key')
+  const placedRow = app.locator(`.queue li[data-key="${key}"]`)
+  const ok = await step('place-a-pin', async () => {
+    await row.getByRole('button', { name: 'Place on map' }).click({ timeout: 10_000 })
+    await app.getByRole('status').filter({ hasText: `Click where ${key} is` }).waitFor({ timeout: 10_000 })
+    await page.waitForTimeout(800) // the banner fades in
+    await shot('placing', `"Place on map" on ${key}: the map asks where it is`)
+    // the middle of the free part of the map is Level 1's open office; try a few nearby points in
+    // case a pin or label sits on the first one
+    const canvas = app.locator('canvas').first()
+    const box = await canvas.boundingBox()
+    for (const [dx, dy] of [[0, 0], [-50, 40], [60, -30], [-90, -50], [40, 70]]) {
+      await canvas.click({ position: { x: box.width / 2 + dx, y: box.height / 2 + dy } })
+      if (await placedRow.getAttribute('data-pin') !== 'none') break
+    }
+    // "saving" while the issue property is written; "placed" once Jira said yes
+    await app.waitForFunction((k) => document.querySelector(`.queue li[data-key="${k}"]`)?.getAttribute('data-pin') === 'placed', key, { timeout: 20_000 })
+    const where = (await placedRow.locator('.where').textContent()).trim()
+    placed = { key, where }
+    await page.waitForTimeout(1200) // let the pin drop
+    await shot('pin-placed', `${key} placed in ${where}`)
+  })
+  if (!ok) return false
+  return step('pin-survives-reload', async () => {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout })
+    app = await findAppFrame()
+    await app.locator('[data-source="jira"], [data-source="sample"]').first().waitFor({ timeout })
+    const row2 = app.locator(`.queue li[data-key="${key}"]`)
+    await row2.waitFor({ timeout })
+    const pin = await row2.getAttribute('data-pin')
+    const where = (await row2.locator('.where').textContent()).trim()
+    if (pin !== 'placed' || where !== placed.where) throw new Error(`after reload ${key} shows "${where}" (${pin}), expected "${placed.where}"`)
+    placed.afterReload = where
+    await page.waitForTimeout(1500)
+    await shot('after-reload', `reloaded: ${key} is still in ${where}`)
+  })
+}
 
 // Sort errors: the app's own frame (or everything with --strict) fails the run; Jira's own noise is listed.
 const appOrigin = app ? new URL(app.url()).origin : null
@@ -132,7 +189,7 @@ const blocking = errors.filter((e) => args.strict || fromApp(e) || (app && app =
 const hostNoise = errors.filter((e) => !blocking.includes(e))
 
 const summary = {
-  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps,
+  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed,
   shots, failures, appConsoleErrors: blocking, hostPageConsoleErrors: hostNoise.length,
 }
 writeFileSync(resolve(outDir, 'summary.json'), JSON.stringify(summary, null, 2))
