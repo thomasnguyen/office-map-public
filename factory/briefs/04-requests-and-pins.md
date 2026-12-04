@@ -15,3 +15,7 @@ Real-site evidence the coordinator could get without the owner's login: 04-demo-
 
 ### Coordinator note (2026-12-04T03:55)
 Review round 1: opus PASS; astra FAIL; fable tie-break FAIL. (1) Honesty: in Jira mode the invented SEED_NOTES still render (badges and green outlines on Kitchen and Harbour) under 'FAC requests from Jira'; this lane removed the 'Sample data' tag that used to cover them. (2) 'Level 1' tag clipped to '1' after the pin close-up. Worker sent back once with fable's smallest fix (store.ts notes only in sample mode; hide the floor tag while focused).
+
+
+### Coordinator note (2026-12-04T04:32)
+Real-site proof after brief 02's login (2026-12-04 04:31 UTC): judge-path on the demo site PASSED, 7 shots, source 'jira'. FAC-272 placed in Level 1 · Open office and still there after reload (summary.json placed.where == afterReload). Shots: factory/state/runs/2026-12-04T04-31-real-site-judge-path/. Not yet run: JQL officeMapRoom search.
