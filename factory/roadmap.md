@@ -15,7 +15,7 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 14-feature-map | done |  | Feature map and drive script, so agents get around the app fast |
 | 08-rovo-agent | running | needs-claude hard | Rovo agent "Office Map agent" with read and write actions |
 | 09-automation-note | queued |  | Rovo in Automation: an internal note on new requests (read-only actions) |
-| 10-confluence-guide | running |  | Confluence macro: the live office guide with known issues |
+| 10-confluence-guide | done |  | Confluence macro: the live office guide with known issues |
 | 11-design-pass | queued | ui | Design pass on the real app against the prototype |
 | 12-readme-devpost | queued | docs | README and Devpost story drafts in the owner's voice |
 | 13-video-script | queued | docs | Three-minute video script from the tour, for the owner to rewrite aloud |
