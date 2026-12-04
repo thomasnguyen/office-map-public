@@ -3,7 +3,7 @@
 // send it, an open request of the same kind in that room is shown, with "Add me" to join it as a
 // request participant. Ported from the prototype's ReportFlow (office-map-poc/src/ui/Panels.tsx).
 import { useEffect, useRef, useState } from 'react'
-import { FLOOR_NAMES, type FloorId } from '../data/office'
+import { FLOORS, FLOOR_NAMES } from '../data/office'
 import { CATEGORIES, type Category } from '../data/tickets'
 import { roomLabel } from '../insights'
 import { Scene } from '../scene/Scene'
@@ -21,9 +21,11 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 function Floors() {
   const view = useStore((s) => s.view)
   const setView = useStore((s) => s.setView)
+  // a one-floor office needs no floor tabs
+  if (FLOORS.length < 2) return null
   return (
     <div className="seg portal-floors" role="tablist" aria-label="Floor">
-      {([1, 2] as FloorId[]).map((f) => (
+      {FLOORS.map((f) => (
         <button key={f} role="tab" aria-selected={view === f} className={view === f ? 'on' : ''} onClick={() => setView(f)}>
           {FLOOR_NAMES[f]}
         </button>

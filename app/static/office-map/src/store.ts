@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { FLOOR_GAP, roomById, stackedRooms, toWorldX, toWorldZ, type FloorId, type Room } from './data/office'
+import { FLOORS, FLOOR_GAP, findRoom, roomById, stackedRooms, toWorldX, toWorldZ, type FloorId, type Room } from './data/office'
 import { SEED_NOTES, fromStored, isApproved, type RoomNote } from './data/notes'
 import { SEED_TICKETS, type Category, type Ticket } from './data/tickets'
 import { computeInsights } from './insights'
@@ -136,7 +136,24 @@ interface State {
   /** add a request created elsewhere (Rovo chat); returns its key */
   addTicket: (t: Omit<Ticket, 'key'>) => string
   reset: () => void
+  /** the office plan changed (room builder, or a saved plan read at startup): forget what pointed at rooms that are gone, then read again */
+  officeChanged: (reload?: boolean) => void
 }
+
+/**
+ * Requests against the plan on show, in memory only (Jira keeps its property): one whose room isn't on the plan
+ * any more shows as "No location yet"; one whose spot is outside its room (the room moved or shrank in the
+ * builder) keeps the room and loses the spot, so its pin goes to the room's middle and the row says "Pin the exact spot".
+ */
+export const placedInPlan = (tickets: Ticket[]): Ticket[] =>
+  tickets.map((t) => {
+    if (!t.roomId) return t
+    const room = findRoom(t.roomId)
+    if (!room) return { ...t, roomId: null, x: null, z: null }
+    const off = 0.05
+    if (t.x != null && t.z != null && (t.x < room.x0 - off || t.x > room.x1 + off || t.z < room.z0 - off || t.z > room.z1 + off)) return { ...t, x: null, z: null }
+    return t
+  })
 
 const STORE_KEY = 'office-map-poc.tickets.v2'
 const NOTES_KEY = 'office-map-poc.notes.v1'
@@ -273,7 +290,7 @@ export const useStore = create<State>((set, get) => ({
       ])
       // only the read's own error is cleared here; a load or undo error stays (sampleError)
       set({
-        tickets,
+        tickets: placedInPlan(tickets),
         source: 'jira',
         projectKey: key,
         jiraError: null,
@@ -354,7 +371,8 @@ export const useStore = create<State>((set, get) => ({
     if (!forge) return
     try {
       const stored = await notesApi.list()
-      set({ notes: stored.map((n) => fromStored(n)), notesError: null })
+      // a deleted room's notes stay in storage, hidden until a plan has that room again
+      set({ notes: stored.map((n) => fromStored(n)).filter((n) => findRoom(n.roomId)), notesError: null })
     } catch (e) {
       console.error('[office-map] could not read room notes:', e)
       set({ notesError: `Couldn't read room notes. ${message(e)}` })
@@ -626,5 +644,27 @@ export const useStore = create<State>((set, get) => ({
       focus: null,
       focusN: s.focusN + 1,
     }))
+  },
+
+  officeChanged: (reload = true) => {
+    set((s) => ({
+      tickets: placedInPlan(s.tickets),
+      notes: s.notes.filter((n) => findRoom(n.roomId)),
+      view: s.view === 'all' ? (FLOORS.length > 1 ? 'all' : 1) : FLOORS.includes(s.view) ? s.view : 1,
+      mode: 'browse',
+      placingKey: null,
+      selectedRoom: null,
+      selectedTicket: null,
+      draft: null,
+      activeInsight: null,
+      merge: null,
+      resolving: null,
+      focus: null,
+      focusN: s.focusN + 1,
+    }))
+    if (forge && reload) {
+      void get().loadRequests()
+      void get().loadNotes()
+    }
   },
 }))

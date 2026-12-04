@@ -1,82 +1,80 @@
-// The sample office: two floors on the same 20 m x 12 m footprint, in plan metres (x right, z down/front).
-// In the real app this is what the floor plan reader produces from an uploaded picture.
+// The office the map shows, in plan metres (x right, z down/front). These exports are live: they start as
+// the invented sample office, and setOffice() swaps in a company's own plan (saved by the room builder in
+// Forge KVS, read at startup by data/plan.ts) before the first render. Everything that imports ROOMS,
+// OPENINGS, PLAN_W, PLAN_D, BUILDING or FLOOR_NAMES sees the current plan, so the scene needs no changes.
+// The plan's shape and its checks live in shared/plan.js, shared with the backend.
+import { SAMPLE_PLAN, copyPlan } from '../../../../shared/plan.js'
+import type { FloorId, Opening, OfficePlan, Room, RoomKind } from '../../../../shared/plan.js'
 
-export type FloorId = 1 | 2
-export type RoomKind = 'open' | 'meeting' | 'kitchen' | 'bath' | 'reception' | 'hall' | 'booth' | 'utility' | 'lounge' | 'wellness' | 'library'
+export type { FloorId, Opening, OfficePlan, Room, RoomKind }
 
-export interface Room {
-  id: string
-  floor: FloorId
-  name: string
-  kind: RoomKind
-  x0: number
-  z0: number
-  x1: number
-  z1: number
-}
-
-/** a gap in a wall: axis 'x' sits on a wall running along x (constant z), 'z' on a wall running along z */
-export interface Opening {
-  floor: FloorId
-  axis: 'x' | 'z'
-  x: number
-  z: number
-  width: number
-}
-
-export const PLAN_W = 20
-export const PLAN_D = 12
 export const WALL_H = 1.3
 export const FLOOR_GAP = 5.2
 
+/** the sample office, never changed */
+export const SAMPLE: Readonly<OfficePlan> = SAMPLE_PLAN
+
+export let PLAN_W = SAMPLE.planW
+export let PLAN_D = SAMPLE.planD
+/** the building as it would sit in Jira Assets: Building > Floor > Room objects */
+export let BUILDING = SAMPLE.building
+/** the floors the plan has, bottom first: [1] or [1, 2] */
+export let FLOORS: FloorId[] = [1, 2]
+/** one object, changed in place, so a module that kept a reference still reads the current names */
 export const FLOOR_NAMES: Record<FloorId, string> = { 1: 'Level 1', 2: 'Level 2' }
+export let ROOMS: Room[] = copyPlan(SAMPLE).rooms
+export let OPENINGS: Opening[] = copyPlan(SAMPLE).openings
+/** 'sample' until a saved plan is loaded */
+export let OFFICE_SOURCE: 'sample' | 'saved' = 'sample'
 
-const r = (id: string, floor: FloorId, name: string, kind: RoomKind, x0: number, z0: number, x1: number, z1: number): Room => ({ id, floor, name, kind, x0, z0, x1, z1 })
+let rev = 0
+const listeners = new Set<() => void>()
 
-export const ROOMS: Room[] = [
-  r('l1-kitchen', 1, 'Kitchen', 'kitchen', 0, 0, 6, 5),
-  r('l1-hall', 1, 'Stairs', 'hall', 0, 5, 6, 8),
-  r('l1-reception', 1, 'Reception', 'reception', 0, 8, 6, 12),
-  r('l1-open', 1, 'Open office', 'open', 6, 0, 15, 8),
-  r('l1-harbour', 1, 'Harbour', 'meeting', 15, 0, 20, 4),
-  r('l1-summit', 1, 'Summit', 'meeting', 15, 4, 20, 8),
-  r('l1-booths', 1, 'Phone booths', 'booth', 6, 8, 10, 12),
-  r('l1-bath', 1, 'Bathrooms', 'bath', 10, 8, 13.5, 12),
-  r('l1-it', 1, 'Copy & IT', 'utility', 13.5, 8, 20, 12),
+/**
+ * Show this plan everywhere (null: back to the sample office). Call it before the first render; after
+ * that, whatever drew the old plan has to redraw (the builder's preview watches onOfficeChange).
+ * The plan must already have passed checkPlan.
+ */
+export function setOffice(plan: OfficePlan | null, source: 'sample' | 'saved' = plan ? 'saved' : 'sample') {
+  const p = copyPlan(plan ?? SAMPLE)
+  PLAN_W = p.planW
+  PLAN_D = p.planD
+  BUILDING = p.building
+  FLOORS = p.floors.map((f) => f.id)
+  FLOOR_NAMES[1] = p.floors.find((f) => f.id === 1)?.name ?? 'Level 1'
+  FLOOR_NAMES[2] = p.floors.find((f) => f.id === 2)?.name ?? 'Level 2'
+  ROOMS = p.rooms
+  OPENINGS = p.openings
+  OFFICE_SOURCE = plan ? source : 'sample'
+  rev++
+  for (const fn of listeners) fn()
+}
 
-  r('l2-lounge', 2, 'Breakout lounge', 'lounge', 0, 0, 6, 5),
-  r('l2-hall', 2, 'Stairs', 'hall', 0, 5, 6, 8),
-  r('l2-library', 2, 'Quiet library', 'library', 0, 8, 6, 12),
-  r('l2-open', 2, 'Open office', 'open', 6, 0, 15, 8),
-  r('l2-board', 2, 'Boardroom', 'meeting', 15, 0, 20, 8),
-  r('l2-print', 2, 'Print & storage', 'utility', 6, 8, 10, 12),
-  r('l2-bath', 2, 'Bathrooms', 'bath', 10, 8, 13.5, 12),
-  r('l2-wellness', 2, 'Wellness room', 'wellness', 13.5, 8, 20, 12),
-]
+/** the plan on show right now, as a fresh copy */
+export function currentPlan(): OfficePlan {
+  return copyPlan({
+    building: BUILDING,
+    planW: PLAN_W,
+    planD: PLAN_D,
+    floors: FLOORS.map((id) => ({ id, name: FLOOR_NAMES[id] })),
+    rooms: ROOMS,
+    openings: OPENINGS,
+  })
+}
 
-const o = (floor: FloorId, axis: 'x' | 'z', x: number, z: number, width: number): Opening => ({ floor, axis, x, z, width })
+/** bumps on every setOffice */
+export const officeRev = () => rev
+export function onOfficeChange(fn: () => void): () => void {
+  listeners.add(fn)
+  return () => void listeners.delete(fn)
+}
 
-export const OPENINGS: Opening[] = [
-  o(1, 'x', 3, 12, 1.8), // front door
-  o(1, 'x', 3, 5, 1.6),
-  o(1, 'x', 3, 8, 1.6),
-  o(1, 'z', 6, 6.5, 1.6),
-  o(1, 'z', 15, 2, 1.0),
-  o(1, 'z', 15, 6, 1.0),
-  o(1, 'x', 8, 8, 1.0),
-  o(1, 'x', 11.7, 8, 1.0),
-  o(1, 'x', 14.3, 8, 0.9),
+/** How much bigger (or smaller) than the 20 m x 12 m sample the footprint is: the camera backs off by this. */
+export const planScale = () => Math.max(0.55, PLAN_W / 20, PLAN_D / 12)
 
-  o(2, 'x', 3, 5, 1.6),
-  o(2, 'x', 3, 8, 1.6),
-  o(2, 'z', 6, 6.5, 1.6),
-  o(2, 'z', 15, 4, 1.2),
-  o(2, 'x', 8, 8, 1.0),
-  o(2, 'x', 11.7, 8, 1.0),
-  o(2, 'x', 14.3, 8, 0.9),
-]
-
-export const roomById = (id: string) => ROOMS.find((room) => room.id === id)!
+/** Undefined when the plan has no such room (a request or note left over from a deleted room). */
+export const findRoom = (id: string | null | undefined): Room | undefined => (id ? ROOMS.find((room) => room.id === id) : undefined)
+export const roomById = (id: string) => findRoom(id)!
 
 export function roomAt(floor: FloorId, x: number, z: number): Room | undefined {
   return ROOMS.find((room) => room.floor === floor && x >= room.x0 && x <= room.x1 && z >= room.z0 && z <= room.z1)
@@ -90,8 +88,6 @@ export function stackedRooms(room: Room): Room[] {
 export const toWorldX = (x: number) => x - PLAN_W / 2
 export const toWorldZ = (z: number) => z - PLAN_D / 2
 
-/** the building as it would sit in Jira Assets: Building > Floor > Room objects */
-export const BUILDING = 'Harbourside HQ'
 export function assetKey(room: Room): string {
   return `OFC-${String(ROOMS.indexOf(room) + 101)}`
 }

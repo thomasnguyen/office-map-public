@@ -28,6 +28,18 @@ test('a chain keeps its order', () => {
   assert.deepEqual(actions.map((a) => a.name), ['queue', 'repeat', 'repeat', 'room'])
 })
 
+test('office takes open, setup or reset; rooms can have digits (builder ids)', () => {
+  assert.deepEqual(parseAction('office:setup'), { name: 'office', op: 'setup' })
+  assert.deepEqual(parseAction('office:reset'), { name: 'office', op: 'reset' })
+  assert.deepEqual(parseAction('office:open'), { name: 'office', op: 'open' })
+  assert.throws(() => parseAction('office:delete'), /office:open, office:setup or office:reset/)
+  assert.deepEqual(parseAction('room:l1-meeting-room-2'), { name: 'room', room: 'l1-meeting-room-2' })
+})
+
 test('addme takes nothing', () => {
   assert.deepEqual(parseAction('addme'), { name: 'addme' })
+})
+
+test('place:sample picks a sample request by itself', () => {
+  assert.deepEqual(parseAction('place:sample@l1-meeting-room'), { name: 'place', key: 'sample', room: 'l1-meeting-room' })
 })

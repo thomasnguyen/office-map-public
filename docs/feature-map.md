@@ -14,6 +14,10 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `list` | no | Prints each queue row: key, pin state, where, sample or real, place button |
 | `floor:<1\|2\|both>` | no | Clicks a floor tab (on the queue page, or on the portal panel, which has no `both`) |
 | `place:<KEY>@<roomId>` | **yes** | "Place on map" on KEY, clicks the middle of the room, waits for the save |
+| `place:sample@<roomId>` | **yes** | The same, on the first sample request that says "Place on map" |
+| `office:open` | no | Queue page: opens "Set up your office" (the room builder). Nothing is saved until Save |
+| `office:setup` | **yes** | Draws the test office in the builder (one floor, 16 m x 10 m, 5 rooms, 4 doors, "Sample: Office Map test office") and saves it as the site's plan. Refuses if a plan is already saved |
+| `office:reset` | **yes** | "Reset to sample" in the builder: deletes the saved plan, every map shows the sample office again |
 | `sample:load` | **yes** | "Load sample office": 25 requests, "Sample:" summaries, label `office-map-sample` |
 | `sample:remove` | **yes** | "Remove sample requests", confirms; deletes only the app's sample requests |
 | `portal` | no | Opens the FAC help center's "Report a maintenance issue" form and waits for the map panel |
@@ -32,7 +36,7 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 
 The write actions print `WROTE ...` with what changed. The portal form is never sent. On a failure, it prints `FAIL` and saves a screenshot of the page to `$TMPDIR/drive-fail-<action>.png`.
 
-Room ids (`app/static/office-map/src/data/office.ts`): Level 1 `l1-kitchen`, `l1-hall` (Stairs), `l1-reception`, `l1-open`, `l1-harbour`, `l1-summit`, `l1-booths`, `l1-bath`, `l1-it`. Level 2 `l2-lounge`, `l2-hall`, `l2-library`, `l2-open`, `l2-board`, `l2-print`, `l2-bath`, `l2-wellness`.
+Room ids of the sample office (`app/shared/plan.js`, shown until a company saves its own plan): Level 1 `l1-kitchen`, `l1-hall` (Stairs), `l1-reception`, `l1-open`, `l1-harbour`, `l1-summit`, `l1-booths`, `l1-bath`, `l1-it`. Level 2 `l2-lounge`, `l2-hall`, `l2-library`, `l2-open`, `l2-board`, `l2-print`, `l2-bath`, `l2-wellness`.
 Categories: `hvac` (Heating & cooling), `plumbing`, `electrical`, `cleaning`, `av` (AV & screens), `furniture`, `other`.
 
 ## Gotchas that apply everywhere
@@ -206,6 +210,31 @@ node app/e2e/drive.mjs --site demo queue sample:load note:make shot:/tmp/note.pn
 **Evidence:** `app/proof/11-shots/5-confluence-guide.png`.
 
 **Gotchas:** the macro reads FAC through Jira, so the app has to be installed in Jira on the site too. A page has no project, so it's always FAC.
+
+## Room builder: "Set up your office" (brief 19)
+
+**Purpose:** a company draws its own building, so the map is their office, not the sample. The plan is Forge KVS `office:plan` = `{ building, planW, planD, floors: [{id, name}], rooms, openings }` (+ `savedAt`). With nothing saved, every map shows the sample office.
+
+**How a user gets there:** queue page, **Set up your office** at the right of the app's bar (Jira admins and project admins only; admins and the project's agents may save, checked in `src/officePlan.js` with `GET /rest/api/3/mypermissions`). Name the building, set width and depth (6 to 80 m), one or two floors and their names. **Rooms** tool: drag on empty grid to draw (snaps to 0.5 m), drag a room to move it, drag its edge handles to resize, Delete removes the picked one. Pick a room to name it and choose its kind. **Doors** tool: click a wall to add a door, click a door to remove it. **Start from the sample office** copies the sample in to edit. **Save office**; **Reset to sample** (only when a plan is saved) deletes it.
+
+**Drive (writes):**
+```
+node app/e2e/drive.mjs --site demo office:setup shot:/tmp/own.png portal room:l1-meeting-room guide shot:/tmp/guide.png queue sample:load place:sample@l1-meeting-room sample:remove office:reset
+```
+You should see `WROTE office:setup: saved "Sample: Office Map test office" (5 rooms, 4 doors: l1-kitchen, l1-open-office, l1-meeting-room, l1-reception, l1-bathrooms)` and at the end `WROTE office:reset: ... the sample office (17 rooms)`. Always end with `office:reset`; a failed chain resets by itself if it saved.
+
+**Local, no site:** `npm run dev` in `app/`, then `node app/e2e/builder-local.mjs <outDir>` (30 checks), or any drive chain with `--url "http://localhost:5191/?standin" --width 1040`. Outside Forge the plan lives in localStorage; `?viewer` hides the button.
+
+**Selectors (inside the app frame):** the app root `.app[data-office="sample|saved"][data-office-rooms]`; the button `[data-testid="setup-office"]`; the builder `[data-testid="office-builder"]` with `data-floor`, `data-rooms`, `data-doors`, `data-dirty`, `data-busy`; the grid `svg[data-testid="builder-grid"]` with `data-px-per-m`, `data-origin-x`, `data-origin-y` (plan metres to pixels: origin + metres x px-per-m, from the svg's top-left); rooms `[data-room-id]`, edge handles `[data-edge="x0|x1|z0|z1"]`; the picked room's fields `[data-testid="builder-room"][data-room]` (labels "Name", "Kind of room"); width and depth by label "Width in metres" / "Depth in metres"; confirms `[data-testid="builder-confirm"][data-kind="save|reset|sample|blank"]`; the preview `[data-testid="builder-preview"]`.
+
+**Evidence:** `app/proof/19-REPORT.md`, `app/proof/19-site/` (demo run, Dec 4), `app/proof/19-local/`.
+
+**Gotchas:**
+- Room ids follow the name until the room is first saved, then never change. A drawn room called "Kitchen" is `l1-kitchen`, the same id as the sample's Kitchen, so requests placed there stay placed.
+- A request in a room the saved plan doesn't have shows "No location yet"; one whose spot is outside its moved room goes to the room's middle ("Pin the exact spot"). Nothing is written to Jira. The builder lists the requests before a save that removes their rooms.
+- A one-floor office has no floor tabs. `floor:1` passes without clicking; `floor:2` fails. With named floors, `floor:` clicks the tab by position.
+- The preview is the app's scene, remounted 350 ms after the last edit. The scene's camera is tuned for 20 m x 12 m; very large footprints need it to back off (`planScale()` in `data/office.ts`).
+- For brief 20: `loadDraftPlan(plan)` in `builder/state.ts` opens the builder on a traced plan, unsaved.
 
 ## Rovo agent (brief 08)
 

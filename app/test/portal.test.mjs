@@ -22,7 +22,9 @@ test('the panel property key is the app id from manifest.yml', () => {
 test('panelValue rounds to centimetres and refuses spots off the plan or in unknown rooms', () => {
   assert.deepEqual(panelValue({ roomId: 'l1-kitchen', x: 2.3456, z: 1.004 }, 'plumbing'), { v: 1, roomId: 'l1-kitchen', x: 2.35, z: 1, category: 'plumbing' })
   assert.deepEqual(panelValue({ roomId: 'l2-board', x: 16, z: 3 }, null), { v: 1, roomId: 'l2-board', x: 16, z: 3 })
-  assert.equal(panelValue({ roomId: 'l1-kitchen', x: 25, z: 1 }, 'plumbing'), null)
+  assert.equal(panelValue({ roomId: 'l1-kitchen', x: 25, z: 1 }, 'plumbing', { planW: 20, planD: 12 }), null)
+  assert.equal(panelValue({ roomId: 'l1-kitchen', x: 95, z: 1 }, 'plumbing'), null)
+  assert.deepEqual(panelValue({ roomId: 'l1-meeting-room-2', x: 31, z: 1 }, null, { planW: 40, planD: 20 }), { v: 1, roomId: 'l1-meeting-room-2', x: 31, z: 1 })
   assert.equal(panelValue({ roomId: 'l1-kitchen" OR project = HR', x: 1, z: 1 }, 'plumbing'), null)
   assert.equal(panelValue(null, 'plumbing'), null)
 })
