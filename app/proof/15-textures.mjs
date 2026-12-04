@@ -16,7 +16,7 @@ mkdirSync(outDir, { recursive: true })
 /** mean: the average colour after processing (0..1). grey: drop the hue so the material's own colour tints it. */
 const JOBS = [
   { name: 'carpet', mean: [0.95, 0.95, 0.95], grey: true, contrast: 0.9 },
-  { name: 'oak-floor', mean: [0.955, 0.93, 0.885], contrast: 1.15 },
+  { name: 'oak-floor', mean: [0.96, 0.945, 0.915], contrast: 1.15 },
   { name: 'floor-tile', mean: [0.93, 0.95, 0.958], contrast: 0.85 },
   { name: 'birch-top', mean: [0.905, 0.85, 0.755], contrast: 1.1 },
   { name: 'fabric', mean: [0.93, 0.93, 0.93], grey: true, contrast: 1 },

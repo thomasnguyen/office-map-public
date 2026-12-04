@@ -1,0 +1,39 @@
+**1. First read**
+
+A credible architectural model inside Jira. The white walls, birch furniture and blue mat belong together. It looks professional, but slightly washed out.
+
+In two seconds, I see **office layout**, then **coloured pins**. I don’t immediately see which rooms need attention. The both-floors view is the memorable frame; the selected-room view is the least controlled.
+
+**2. What works**
+
+- **Wall-top outlines make the building readable.** They distinguish rooms without making the model look like a game.
+- **Furniture communicates room purpose immediately.** Kitchen, boardroom and desk banks need little explanation.
+- **The restrained materials fit Jira.** Character comes from the model rather than decorative chrome.
+- **The blue selection outline works.** The kitchen stays legible and retains its materials.
+- **Exploded floors communicate spatial depth quickly.** That is your strongest visual asset.
+
+**3. Faults, ranked by visibility**
+
+1. **The selected camera looks over-zoomed.** In image 4, the model runs off the bottom and right, labels clip, and the panel obscures a large portion of the office. Pull back roughly **20%**, then target the centre of the map area left of the **360px panel**. Keep the selected kitchen and its immediate neighbours inside a **24px safe margin**.
+
+2. **The lighting washes away material definition.** White desks, chairs and floors merge; wall faces have little tonal separation. Lower hemisphere intensity approximately **15%**, retain the warm key, and strengthen soft contact shadows beneath furniture and along wall bases. The aim is readable junctions, not darker rooms.
+
+3. **The stacked view hides the lower floor’s evidence.** Level 2’s front wall and slab cover much of Level 1; several pins become fragments. Increase floor separation about **25%** and slightly raise the camera’s viewing angle. For the repeat-problem beat, use the specified glass treatment so both relevant rooms remain fully visible.
+
+4. **Room heat reads as décor.** The kitchen’s peach floor could simply be its material; similar warm surfaces elsewhere muddy the distinction. Reduce the saturation of ordinary floor tints and strengthen occupied heat washes about **20%**. Keep birch warmth on furniture. A viewer should distinguish room type from request load without consulting the legend.
+
+5. **Some labels fight the pins.** Kitchen and bathroom labels sit close to pin tips; image 3’s bathroom pin is partly swallowed by its label. Give labels a consistent **10–12px screen-space clearance** from pins, with collision handling. Preserve the small white labels; avoid making every room name a larger badge.
+
+6. **The pins are glossier than the model.** Their bright highlights push them towards stock map-marker graphics while everything else is matte. Increase roughness and reduce the highlight, retaining the white centre and category colours. The marker should look deliberately made for this model.
+
+7. **The grid competes with finer scene edges.** It becomes especially busy behind the exploded floors. Reduce grid opacity about **30%**, keeping the metre spacing. The mat should establish scale without attracting attention.
+
+**4. One idea that would add wow**
+
+**Make the exploded view reveal a relationship.** Over **900ms**, lift Level 2 and turn unrelated geometry to glass while preserving wall-top outlines. Frame the two implicated rooms in teal; draw the connecting pipe; land their pins at **40ms intervals**, incrementing the request count on each landing. Hold the completed frame for **1.5 seconds**.
+
+That would turn “nice 3D office” into “I can see the recurring problem across floors.” No idle animation needed.
+
+**5. Camera-readiness: 7/10**
+
+Professional and at home in Jira. The model has a coherent identity. Fix the selected framing and washed-out depth first; those are the biggest visible weaknesses. Motion quality cannot be judged from these stills.

@@ -153,7 +153,7 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
       }}
     >
       <mesh geometry={MARKER} castShadow>
-        <meshStandardMaterial ref={head} color={body} emissive={body} emissiveIntensity={(done && !counted) || hollow ? 0 : 0.2} roughness={0.72} />
+        <meshStandardMaterial ref={head} color={body} emissive={body} emissiveIntensity={(done && !counted) || hollow ? 0 : 0.16} roughness={0.9} />
       </mesh>
       <mesh ref={dot} geometry={DOT}>
         <meshBasicMaterial ref={dotMat} color={centre} />

@@ -1,0 +1,45 @@
+**1. First read**
+
+“A furnished office model inside Jira.” The model reads immediately; the reason to use it arrives later.
+
+Frame 3 is the memorable shot: two exposed rooms, a vertical connection, eight requests. That communicates something a queue cannot. Frame 4 contains the second payoff—knowledge surviving a resolved request—but makes it look like ordinary ticket detail.
+
+The set looks coherent and deliberately built. The generic part is the surrounding accumulation of pills and cards, not the model.
+
+**2. What works**
+
+- **The physical model earns its space.** Wall caps, contact shadows, birch tables and restrained furniture give it convincing scale. It feels like a facilities tool.
+- **The x-ray has a distinct silhouette.** You could recognize frame 3 as a thumbnail. Teal connects the rooms, pins and count without introducing another visual language.
+- **The content sounds lived in.** “Kitchen tap drips all night” and “Harbour is freezing again” explain the use case faster than feature copy.
+- **The repeated room note establishes continuity.** Seeing the same information in Jira, Confluence and the help center is strong evidence of integration.
+- **Restraint helps.** No neon, ornamental gradients or mascot distractions. Keep that.
+
+**3. Faults, ranked by visibility**
+
+1. **Frame 4’s camera sacrifices the building without making Harbour large enough to justify it.** Much of the office falls off the left edge, while a broad strip of empty mat separates the room from its panel. Move Harbour roughly 100px right and pull back about 12%. Keep the Harbour–Summit pair intact, with a 32–48px visual gap before the panel. The subject should feel composed beside its explanation.
+
+2. **The x-ray’s evidence is less legible than its spectacle.** The upper room’s pins overlap and disappear behind walls; “6” must be trusted rather than seen. Position all six markers in distinguishable screen-space slots, preserving their room association. Increase floor-label text from roughly 12px to 15px. Group “8 plumbing requests” and “last 90 days” into one aligned block; the date currently floats beneath the numeral like an afterthought.
+
+3. **The first two frames spend too long establishing the same view.** Frame 2 reads as frame 1 with the queue removed. Its most valuable line—“2 more directly below on Level 1”—is tiny. Set that line at 16px/650, give the first result another 12px of vertical breathing room, and briefly outline the visible Level 1 bathrooms when that result is selected. Make the impending cross-floor discovery visible before the lift.
+
+4. **The room-memory payoff is buried in small text.** In frame 4, “Harbour” wins, then a dense card; the green floor line and label mark barely register. Keep the prescribed card design, but set the fix lead to 17px with 22px line height and make the label’s note icon 18px. On approval, fade the floor line in over 360ms and ring the icon once. That is the change viewers need to notice.
+
+5. **The material treatment is slightly washed out.** White desks, pale floors and bright walls merge in the open office. Reduce the cool fill slightly and deepen furniture contact shadows by about 15%. Preserve white wall faces and the pale mat. More texture would add noise; stronger contact would make the existing objects read.
+
+6. **The guide makes the product feel smaller and busier.** Frame 5 divides attention between a compact model, a note, an issue list and a directory. Increase the map column to about two-thirds of the content width, give the note the remaining third, and move the directory below the issue list. Raise room labels to a readable 13–14px at the embedded size. This frame should first read “office plus shared knowledge.”
+
+7. **“SAMPLE” becomes a competing visual motif.** Purple badges repeat throughout the queue and every note. Keep the disclosure, but use a neutral grey treatment at 10–11px and retain a clear overall sample-data label. The badges currently attract more attention than several meaningful status changes.
+
+8. **The help-center note looks adjacent to the selection rather than produced by it.** Frame 6 has good hierarchy, but the relationship depends on reading. When Harbour is selected, reveal the note over 220ms while its green label mark appears on the model. Keep the panel’s final position fixed. No idle animation.
+
+**4. One idea that would add wow**
+
+**Make the room note visibly travel with the room.**
+
+After approval, hold the note and Harbour in frame for 500ms. Then use a matched transition into the Confluence guide: the same room stays identifiable and the same note lands in “Known issues.” Repeat into the help-center selection, where the note appears before submission.
+
+Use a 900ms transition for the first handoff and a shorter second cut. No flying document icon or new decorative effect. The memorable idea becomes: **the next person encounters what the last resolution taught the team.**
+
+**5. Camera-readiness: 7.5/10**
+
+Strong visual identity and one convincing hero frame. The remaining gap is directing attention: the cross-floor discovery reads; the knowledge handoff still requires narration. Motion quality cannot be judged from these stills.

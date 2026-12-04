@@ -1,0 +1,41 @@
+**1. First read**
+
+A credible architectural model with oversized toy pins. The white walls and blue drafting mat fit Jira; the glossy balls on long stalks weaken that professionalism. In two seconds, I see furniture and coloured markers before I see rooms with problems.
+
+The x-ray is the memorable frame. It makes the product’s spatial advantage immediately visible. The ordinary floor views are polished, but less distinctive.
+
+**2. What works**
+
+- **The single-floor camera is strong.** Images 1 and 3 make the layout understandable without flattening the model into a diagram.
+- **White, birch and blue-grey belong together.** The restrained furniture palette feels appropriate for enterprise software.
+- **Wall-top outlines carry the architecture.** They keep rooms readable against similar floor and wall colours.
+- **Contact shadows give furniture weight.** Desks and seating mostly feel placed on the floor.
+- **The teal room outlines and vertical connection in image 5 establish a clear visual relationship.** That is your strongest demo asset.
+
+**3. Faults, ranked by visibility**
+
+1. **The pins look like plastic lollipops.** Their oversized glossy heads and long dark stems dominate the stacked view. Reduce head diameter by **25%**, shorten stems by **30–35%**, and raise material roughness to roughly **0.65**. Keep a restrained highlight and the category colours. They should read as precise map markers.
+
+2. **The x-ray loses the building in white haze.** Image 5 has broad white shapes near the top and almost invisible context geometry. Keep ghost wall-top outlines at **25–30% opacity**, ghost wall faces around **8–12%**, and suppress large opaque white surfaces outside the highlighted rooms. Preserve the blue mat behind the entire composition. Glass should reveal structure.
+
+3. **The stacked camera hides too much of Level 1.** In image 2, the upper slab cuts across lower-floor pins and the central rooms. Increase the floor separation by approximately **20%** and raise the viewing angle by **5–8°**. Fit both floors with at least **32px of breathing room** around the model. The lower floor needs to remain inspectable.
+
+4. **The selected-room composition breaks the miniature’s silhouette.** In image 4, the model runs off the right edge and the selected room sits under a large tooltip. Even allowing for the old panel, the camera has not found a convincing remaining viewport. Pull back roughly **15%**, target the centre of the unobstructed map area, and keep the selected room’s complete perimeter visible. Place the tooltip outside that perimeter.
+
+5. **The materials sometimes read as dusty rather than tactile.** Large floor areas have a faint speckled veil; the wood is clearer than the fabric. Reduce floor texture contrast by **40%** and keep grain direction consistent within each room. Concentrate contact shading within roughly **10–15cm** of furniture and wall junctions; avoid broad grey halos. At demo scale, material colour should read before texture.
+
+6. **The labels are heavier than the model needs.** Every room gets a bright white pill and a shadow, creating a second layer of floating objects. Use **12–13px / 600** text, **4px vertical and 8px horizontal padding**, and a much lighter shadow. Offset labels from pin heads consistently; “Open office” in image 3 nearly collides with its marker. Preserve the green note marks—they convey useful state.
+
+7. **Some furniture still reads as blockout geometry.** The large kitchen blocks and Copy & IT cabinets are particularly plain. Add **1–2cm bevels** and one restrained seam or recessed face per object. Avoid adding more furniture: better edges will do more than more detail.
+
+8. **Residual edge harshness is local, not the main problem.** Stair diagonals and thin pin stems still look slightly brittle, especially in the smaller x-ray image. Ensure stems remain at least **1.5 screen pixels** wide at the overview distance and soften stair nosings with tiny bevels. The overall anti-aliasing already looks substantially more finished than those details.
+
+**4. One idea that would add wow**
+
+Make the x-ray a single, continuous **900ms architectural reveal**: Level 2 rises while the camera moves to show both bathroom footprints; surrounding faces fade to glass while their outlines remain; the teal connection draws upward; pins land at **40ms stagger**, advancing the count with each landing.
+
+Then hold completely still for **two seconds**. No flowing pipe effect. The memorable image is two intact rooms suspended inside a readable ghost building.
+
+**5. Camera-readiness: 7/10**
+
+Professional enough to show now. The main remaining gains are smaller, less glossy pins; a clearer x-ray; and camera framing that preserves both floors. Those would matter more on video than another texture pass.

@@ -17,7 +17,7 @@ export type Surface = 'carpet' | 'oak' | 'tile' | 'terrazzo' | 'birch' | 'fabric
 /** metres one repeat of the texture covers, its average colour (so a tint lands on the palette value), and how matte it is */
 const SURFACES: Record<Surface, { url: string; size: number; mean: [number, number, number]; roughness: number }> = {
   carpet: { url: carpetUrl, size: 1.5, mean: [0.95, 0.95, 0.95], roughness: 1 },
-  oak: { url: oakUrl, size: 1.6, mean: [0.955, 0.93, 0.885], roughness: 0.72 },
+  oak: { url: oakUrl, size: 1.6, mean: [0.96, 0.945, 0.915], roughness: 0.72 },
   tile: { url: tileUrl, size: 1.2, mean: [0.93, 0.95, 0.958], roughness: 0.5 },
   terrazzo: { url: terrazzoUrl, size: 1.8, mean: [0.95, 0.945, 0.935], roughness: 0.6 },
   birch: { url: birchUrl, size: 1.4, mean: [0.905, 0.85, 0.755], roughness: 0.62 },

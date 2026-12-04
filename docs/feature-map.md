@@ -26,6 +26,8 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `automation` | no | Opens FAC's Automation list, finds "Office Map agent: note on new requests", prints draft / enabled / disabled |
 | `shot:<file.png>` | no | 1440x900 screenshot |
 | `wait:<ms>` | no | Waits |
+| `nav` | no | Presses `[`: folds (or unfolds) Jira's own sidebar so the app gets the width. Jira remembers it, so press it again before you finish |
+| `top` | no | Scrolls the page so the Office Map frame sits near the top (help center form) |
 
 The write actions print `WROTE ...` with what changed. The portal form is never sent. On a failure, it prints `FAIL` and saves a screenshot of the page to `$TMPDIR/drive-fail-<action>.png`.
 
@@ -36,7 +38,8 @@ Categories: `hvac` (Heating & cooling), `plumbing`, `electrical`, `cleaning`, `a
 
 - **Cross-origin Forge iframes.** The app runs in a Forge Custom UI iframe on another origin. Never select through Jira's DOM into it. Find the frame by what's in it: loop over `page.frames()` and take the first one with `[data-source="jira"], [data-source="sample"]` (queue page) or `[data-testid="portal-panel"][data-show="yes"]` (portal). The iframes load late; poll every 500 ms.
 - **Map clicks.** The map is WebGL, so there's nothing to click by selector. Set `window.__officeMapE2E = true` with `context.addInitScript` before the page loads. The frame then has `window.__officeMapScreenPoint(roomId, fx, fz)`, which returns the CSS pixel of a point in a room. Click the canvas there. A pin or label can sit on the first point, so `drive.mjs` tries four points per room.
-- **Headless WebGL.** Launch Chromium with `--enable-unsafe-swiftshader --use-angle=swiftshader`. Expect 14 to 20 fps headless. That's the software renderer, not the app.
+- **Shots as a person's browser draws them.** `drive.mjs --gpu` runs headless Chromium on the Mac's GPU (Metal). The scene then draws at full quality (1.5x to 2x, contact shading, SMAA) and the counter reads 60 fps, which is headless Chromium's limit. Keep the browser at 1x: at 2x it paints the Forge frame at half size. A deploy takes about two minutes to reach the site, so wait before shooting or you get the build before.
+- **Headless WebGL.** Launch Chromium with `--enable-unsafe-swiftshader --use-angle=swiftshader`. Expect about 20 fps headless. That's the software renderer, not the app, and the scene drops its extras there on its own (`softwareRenderer` in `scene/Scene.tsx`).
 - **Demo versus dev site.** Use `--site demo` (`demoSite` in `factory/config.local.json`, Facilities project FAC). The dev site's JSM isn't usable yet. Both point at the development environment's app id. `drive.mjs` defaults to demo.
 - **Other lanes deploy to the same development environment.** What you see is whatever the last lane deployed. If a selector here stops matching, check `forge deploy` history before blaming your change.
 - **Login.** `factory/state/auth.json` holds the owner's session. Never print or copy it. If a run lands on `id.atlassian.com`, the session expired. A human runs `node app/e2e/save-session.mjs --site demo` again.

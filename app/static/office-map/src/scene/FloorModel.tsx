@@ -146,7 +146,7 @@ function RoomSlab({ room, visible, inColumn }: { room: Room; visible: boolean; i
   const surface = FLOOR_SURFACE[room.kind]
   const geo = useMemo(() => floorGeometry(room.x1 - room.x0, room.z1 - room.z0, cx, cz, surfaceSize(surface)), [room, cx, cz, surface])
   // wood, tile and terrazzo bring their own colour; carpet takes the room's tint
-  const base = useMemo(() => (OWN_COLOUR[surface] ? new THREE.Color(FLOOR_COLOR[room.kind]).lerp(WHITE, 0.55) : tintFor(surface, FLOOR_COLOR[room.kind])), [surface, room.kind])
+  const base = useMemo(() => (OWN_COLOUR[surface] ? new THREE.Color(FLOOR_COLOR[room.kind]).lerp(WHITE, 0.7) : tintFor(surface, FLOOR_COLOR[room.kind])), [surface, room.kind])
   useFrame(() => {
     const m = mat.current
     if (!m || !mesh.current) return
@@ -238,7 +238,7 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
         const level = Math.min(3, roomHeat(tickets, room.id, false))
         if (column?.has(room.id)) return <Patch key={room.id} room={room} color="#0e9f9f" base={0.42} pulse={false} inColumn />
         if (level === 0) return null
-        return <Patch key={room.id} room={room} color={HEAT[level]} base={level >= 3 ? 0.52 : level === 2 ? 0.44 : 0.28} pulse={level >= 3 || repeats.has(room.id)} inColumn={inCol(room.id)} />
+        return <Patch key={room.id} room={room} color={HEAT[level]} base={level >= 3 ? 0.58 : level === 2 ? 0.5 : 0.33} pulse={level >= 3 || repeats.has(room.id)} inColumn={inCol(room.id)} />
       })}
       <group ref={standing}>
         {rooms

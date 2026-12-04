@@ -141,7 +141,7 @@ function CameraDirector() {
     const room = focus && !focus.side ? roomAt(floor, focus.x + PLAN_W / 2, focus.z + PLAN_D / 2) : undefined
     if (focus && room && aspect >= 1) {
       // one request comes a little closer than its whole room
-      const around = roomView ? 2.9 : 1.8
+      const around = roomView ? 2.9 : 2.6
       const box = new THREE.Box3(
         new THREE.Vector3(toWorldX(room.x0) - around, focus.y - 0.2, toWorldZ(room.z0) - around),
         new THREE.Vector3(toWorldX(room.x1) + around, focus.y + WALL_H + 0.9, toWorldZ(room.z1) + around),
@@ -165,7 +165,7 @@ function CameraDirector() {
       applyOffset(anim)
     } else if (view === 'all') {
       const box = new THREE.Box3(new THREE.Vector3(-PLAN_W / 2 - 0.2, -0.3, -PLAN_D / 2 - 0.2), new THREE.Vector3(PLAN_W / 2 + 0.2, FLOOR_GAP + WALL_H + 0.3, PLAN_D / 2 + 0.2))
-      overview(box, new THREE.Vector3(0, FLOOR_GAP / 2, 0), new THREE.Vector3(-21.5, 17.5, 27), anim)
+      overview(box, new THREE.Vector3(0, FLOOR_GAP / 2, 0), new THREE.Vector3(-21.5, 20, 27), anim)
     } else {
       // a map closer to square (the queue page inside Jira) is limited by its width: look from a little higher,
       // so the floor uses the height instead of leaving bands of mat above and below
@@ -308,7 +308,7 @@ function Mat() {
     c.width = c.height = 500
     const g = c.getContext('2d')!
     g.clearRect(0, 0, 500, 500)
-    g.strokeStyle = 'rgba(255,255,255,0.2)'
+    g.strokeStyle = 'rgba(255,255,255,0.13)'
     g.lineWidth = 2
     for (let i = 1; i < 5; i++) {
       g.beginPath()
@@ -318,7 +318,7 @@ function Mat() {
       g.lineTo(500, i * 100)
       g.stroke()
     }
-    g.strokeStyle = 'rgba(255,255,255,0.55)'
+    g.strokeStyle = 'rgba(255,255,255,0.38)'
     g.lineWidth = 4
     g.strokeRect(0, 0, 500, 500)
     const t = new THREE.CanvasTexture(c)
@@ -574,11 +574,11 @@ export function Scene() {
           onPointerMissed={() => mode === 'browse' && !draft && selectRoom(null)}
         >
           {/* clear daylight from the upper left and a cool sky in the shadows, so white reads as white and shade as blue. No tone mapping: palette colours stay true */}
-          <hemisphereLight args={['#f6f9ff', '#cddbf0', 1.0]} />
+          <hemisphereLight args={['#f6f9ff', '#c6d6ee', 0.82]} />
           <directionalLight
             position={[-11, 26, 13]}
-            intensity={1.75}
-            color="#fff6ea"
+            intensity={2.05}
+            color="#fff4e4"
             castShadow
             shadow-mapSize={quality === 'high' ? [4096, 4096] : [2048, 2048]}
             shadow-camera-left={-20}
@@ -604,7 +604,7 @@ export function Scene() {
           <ScreenProbe />
           {quality === 'high' && (
             <EffectComposer multisampling={4} enableNormalPass={false} frameBufferType={THREE.UnsignedByteType}>
-              <N8AO halfRes aoRadius={0.4} distanceFalloff={1} intensity={2.6} quality="medium" color="#22355c" />
+              <N8AO halfRes aoRadius={0.5} distanceFalloff={1} intensity={3.6} quality="medium" color="#1d2f55" />
               <SMAA />
             </EffectComposer>
           )}
