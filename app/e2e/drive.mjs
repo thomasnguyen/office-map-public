@@ -51,6 +51,13 @@
 //   space:choose[:<type>]   WRITES the app's setting (not Jira data): pick the request type (by name; default the
 //                           prompt's own pick) and click "Use this space for Office Map", for the page's space
 //   space:clear             WRITES the app's setting: back to "nothing chosen" (through the e2e hook), so the prompt shows
+//   try                     WRITES (brief 36): the one-click start. Clicks "Try it with sample data" (an admin, nothing
+//                           chosen, no sample office: space:clear and sample:remove first), which chooses this space
+//                           with the best request type and loads the sample office; waits for the tour
+//   tour:<1-5>[@<file.png>] click a step of "Take the tour" and wait for what it opens (both floors, the stacked
+//                           pair, the room panel, the help center form in a new tab, the chat's answer). Reads only.
+//                           tour:4@<file.png> also shoots the new tab before closing it
+//   tour:hide / tour:show   "Hide tour", and "Take the tour" in the app's bar
 //   shot:<file.png>         screenshot the page
 //   wait:<ms>               wait
 //   nav                     press "[": fold (or unfold) Jira's own sidebar, so the app gets the width
@@ -146,6 +153,15 @@ export function parseAction(s) {
       const m = arg.match(/^(change|clear|choose)(?::(.+))?$/)
       if (!m || (m[2] && m[1] !== 'choose')) throw new Error(`space, space:change, space:choose[:<request type>] or space:clear, got ${s}`)
       return { name, op: m[1], ...(m[2] ? { type: m[2] } : {}) }
+    }
+    case 'try':
+      if (arg) throw new Error(`try takes nothing, got ${s}`)
+      return { name }
+    case 'tour': {
+      if (arg === 'hide' || arg === 'show') return { name, op: arg }
+      const m = arg.match(/^([1-5])(?:@(.+))?$/)
+      if (!m || (m[2] && m[1] !== '4')) throw new Error(`tour:<1-5>, tour:4@<file.png>, tour:hide or tour:show, got ${s}`)
+      return { name, n: Number(m[1]), ...(m[2] ? { file: resolve(m[2]) } : {}) }
     }
     case 'repeat':
       if (arg && !/^[1-9]$/.test(arg)) throw new Error(`repeat or repeat:<1-9>, got ${s}`)
@@ -512,9 +528,11 @@ async function main() {
         await needQueue()
         const prompt = app.locator('[data-testid="space-prompt"]')
         const link = app.locator('[data-testid="space-link"]')
+        const start = app.locator('[data-testid="tour-start"]')
         const state = async () => {
           const until = Date.now() + 30_000
           while (Date.now() < until) {
+            if (await start.count()) return `start: "${(await start.textContent()).replace(/\s+/g, ' ').trim()}"`
             if (await prompt.count()) return `prompt (${await prompt.getAttribute('data-state')}): "${(await prompt.textContent()).replace(/\s+/g, ' ').trim()}"`
             if (await link.count()) return `link: "${(await link.textContent()).replace(/\s+/g, ' ').trim()}" (space ${await link.getAttribute('data-space')}, request type ${await link.getAttribute('data-request-type')})`
             await sleep(500)
@@ -525,9 +543,16 @@ async function main() {
         if (a.op === 'clear') {
           await state()
           await app.evaluate(() => window.__officeMapClearSpace())
-          await prompt.waitFor({ timeout: 15_000 })
+          // with no sample office here the one-click start shows; with one, the prompt as before (brief 36)
+          await prompt.or(start).first().waitFor({ timeout: 15_000 })
           await sleep(500)
           return `WROTE space:clear: nothing chosen; ${await state()}`
+        }
+        if (await start.count()) {
+          // the manual path behind the one-click start
+          await start.getByRole('button', { name: 'Choose a request type instead', exact: true }).click()
+          await prompt.waitFor({ timeout: 10_000 })
+          await sleep(400)
         }
         if (!(await prompt.count())) {
           await link.getByRole('button', { name: 'Change', exact: true }).click()
@@ -542,6 +567,82 @@ async function main() {
         await link.waitFor({ timeout: 30_000 })
         await sleep(500)
         return `WROTE space:choose: "${picked}"; ${await state()}`
+      }
+      case 'try': {
+        await needQueue()
+        const start = app.locator('[data-testid="tour-start"]')
+        await start.waitFor({ timeout: 30_000 }).catch(() => {
+          throw new Error('no "Try it with sample data": it shows for an admin of a space with nothing chosen and no sample office (space:clear and sample:remove first)')
+        })
+        const pitch = (await start.locator('.tour-pitch').textContent()).replace(/\s+/g, ' ').trim()
+        await start.getByRole('button', { name: 'Try it with sample data', exact: true }).click()
+        await app.locator('[data-testid="tour"][data-phase="loading"]').waitFor({ timeout: 15_000 })
+        if (process.env.DRIVE_TRY_SHOT) { await sleep(1500); await page.screenshot({ path: resolve(process.env.DRIVE_TRY_SHOT) }) } // the load, mid-way
+        await app.locator('[data-testid="tour"][data-phase="ready"], [data-testid="tour-start"][data-phase="failed"]').first().waitFor({ timeout: Math.max(timeout, 240_000) })
+        if (await start.count()) throw new Error(`the app says: ${(await start.locator('.tour-error').textContent()).trim()}`)
+        const link = app.locator('[data-testid="space-link"]')
+        await link.waitFor({ timeout: 15_000 })
+        await sleep(3000) // the pins land
+        return `WROTE try: one click chose space ${await link.getAttribute('data-space')} (request type ${await link.getAttribute('data-request-type')}, "${(await link.getAttribute('title') ?? '').replace('New requests: ', '')}") and loaded the sample office (${(await app.locator('[data-testid="data-source"]').textContent()).trim()}); the tour is showing. The start said: "${pitch}"`
+      }
+      case 'tour': {
+        await needQueue()
+        const row = app.locator('[data-testid="tour"]')
+        const opener = app.locator('[data-testid="tour-open"]')
+        if (a.op === 'hide') {
+          await row.getByRole('button', { name: 'Hide tour', exact: true }).click({ timeout: 10_000 })
+          await opener.waitFor({ timeout: 10_000 })
+          return 'tour:hide: hidden; "Take the tour" is in the app\'s bar'
+        }
+        if (!(await row.count()) && (await opener.count())) await opener.click()
+        await row.waitFor({ timeout: 20_000 }).catch(() => {
+          throw new Error('no tour: it shows while the sample office is loaded (sample:load or try first)')
+        })
+        if (a.op === 'show') return `tour:show: showing, done: ${(await row.getAttribute('data-done')) || 'none'}`
+        const btn = row.locator(`[data-tour-step="${a.n}"]`)
+        const label = (await btn.textContent()).replace(' (done)', '').trim()
+        let opened = ''
+        if (a.n === 4) {
+          // the help center's report form, in a new tab
+          const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 30_000 }), btn.click()])
+          await tab.waitForLoadState('domcontentloaded', { timeout }).catch(() => {})
+          await tab.getByRole('button', { name: 'Only necessary' }).click({ timeout: 8000 }).catch(() => {}) // cookie banner
+          await tab.waitForTimeout(2500)
+          await tab.mouse.wheel(0, 1500) // the panel sits below the fold
+          let panel = null
+          for (const until = Date.now() + 60_000; Date.now() < until && !panel; ) {
+            for (const f of tab.frames()) if (await f.locator('[data-testid="portal-panel"][data-show="yes"]').count().catch(() => 0)) panel = f
+            if (!panel) await tab.waitForTimeout(500)
+          }
+          const path = new URL(tab.url()).pathname
+          if (panel) { await (await panel.frameElement()).scrollIntoViewIfNeeded().catch(() => {}); await tab.waitForTimeout(2500) }
+          if (a.file) { mkdirSync(dirname(a.file), { recursive: true }); await tab.screenshot({ path: a.file }) }
+          await tab.close()
+          if (!panel) throw new Error(`the new tab (${path}) never showed the map panel`)
+          opened = `a new tab at ${path}, map panel showing${a.file ? `, shot ${a.file}` : ''}`
+        } else {
+          await btn.click({ timeout: 10_000 })
+          if (a.n === 1) { await app.locator('[role=tablist]:not([hidden]) [role=tab][aria-selected="true"]').nth(0).waitFor({ timeout: 10_000 }); opened = `floor tab "${(await app.locator('[role=tab][aria-selected="true"]').textContent()).trim()}"` }
+          if (a.n === 2) {
+            // the step reads Jira again for a while when the search hasn't returned the new requests yet
+            await app.locator('[data-testid="repeat-problems"][data-state="focused"], [data-testid="room-panel"]').first().waitFor({ timeout: 60_000 }).catch(async () => {
+              throw new Error(`no repeat problem opened; the tour says: ${(await row.locator('[data-testid="tour-line"]').textContent()).trim()}`)
+            })
+            opened = `repeat problem ${await app.locator('[data-testid="repeat-problems"]').getAttribute('data-insight').catch(() => '?')}: "${(await app.locator('[data-testid="repeat-problems"] .ins-d').textContent().catch(() => '')).trim()}"`
+          }
+          if (a.n === 3) {
+            const panel = app.locator('[data-testid="room-panel"]')
+            await panel.waitFor({ timeout: 15_000 })
+            opened = `room panel ${await panel.getAttribute('data-room')}, ${await panel.locator('[data-testid="room-note"][data-approved="yes"]').count()} approved note(s)`
+          }
+          if (a.n === 5) {
+            await app.locator('[data-testid="agent-panel"][data-busy="no"] [data-testid="agent-reply"]').first().waitFor({ timeout: 90_000 })
+            opened = `the chat, asked "${(await app.locator('.ag-user').first().textContent()).trim()}"; it answered: "${(await app.locator('[data-testid="agent-reply"] p').first().textContent()).trim().slice(0, 160)}"`
+          }
+        }
+        await app.locator(`[data-tour-step="${a.n}"][data-done="yes"]`).waitFor({ timeout: 15_000 })
+        await sleep(a.n === 2 ? 5000 : 3000) // the camera settles, the pins land
+        return `tour:${a.n}: "${label}" ticked (${(await row.getAttribute('data-done'))} done); opened ${opened}; the line: "${(await row.locator('[data-testid="tour-line"]').textContent()).replace(/\s+/g, ' ').trim()}"`
       }
       case 'office': {
         await needQueue()
