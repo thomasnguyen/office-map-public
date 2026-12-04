@@ -12,7 +12,7 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 05-sample-office | done |  | "Load sample office" button for an empty judge site |
 | 06-help-center-report | done |  | Help center: report by clicking the map, with the already-reported check |
 | 07-room-notes | done |  | Room notes: resolve, draft, approve, and show them everywhere |
-| 14-feature-map | running |  | Feature map and drive script, so agents get around the app fast |
+| 14-feature-map | done |  | Feature map and drive script, so agents get around the app fast |
 | 08-rovo-agent | running | needs-claude hard | Rovo agent "Office Map agent" with read and write actions |
 | 09-automation-note | queued |  | Rovo in Automation: an internal note on new requests (read-only actions) |
 | 10-confluence-guide | running |  | Confluence macro: the live office guide with known issues |
