@@ -285,8 +285,9 @@ async function rollback(fetch: JiraFetch, store: SampleStore, batch: SampleBatch
     }
   })
   const left = remain.map((r) => r.issue)
-  // only labelled requests stay on the list: undo would refuse the others anyway
-  const keep = labelled ? left : []
+  // everything left stays on the list: Remove deletes the labelled ones, leaves any unlabelled ones
+  // alone, and a second load is refused while the list isn't empty
+  const keep = left
   let listed = false
   try {
     if (keep.length) await store.put(batch.projectKey, { ...batch, issues: keep })
@@ -298,11 +299,11 @@ async function rollback(fetch: JiraFetch, store: SampleStore, batch: SampleBatch
   let msg = `${reason} ${total - left.length} of the ${total} sample requests just created ${total - left.length === 1 ? 'was' : 'were'} deleted again.`
   if (left.length) {
     msg += ` ${left.length} remain${left.length === 1 ? 's' : ''} in ${batch.projectKey} (${keysOf(left)}): ${remain[0].why}.`
-    msg += !labelled
-      ? ` Not all of them carry the ${SAMPLE_LABEL} label, so "Remove sample requests" won't delete them. Delete them in Jira: their summaries start with "Sample:".`
-      : listed
+    msg += !listed
+      ? ` Office Map couldn't list them either, so "Remove sample requests" won't find them. Delete them in Jira: ${labelled ? `search labels = ${SAMPLE_LABEL}` : 'their summaries start with "Sample:"'}.`
+      : labelled
         ? ` ${left.length === 1 ? 'It is' : 'They are'} still on Office Map's list, so "Remove sample requests" can try again.`
-        : ` Office Map couldn't list them either, so "Remove sample requests" won't find them. Delete them in Jira: search labels = ${SAMPLE_LABEL}.`
+        : ` ${left.length === 1 ? 'It is' : 'They are'} still on Office Map's list: "Remove sample requests" deletes the ones that carry the ${SAMPLE_LABEL} label and leaves any without it alone. Delete those in Jira: their summaries start with "Sample:".`
   }
   throw new SampleLoadError(msg, left.length)
 }

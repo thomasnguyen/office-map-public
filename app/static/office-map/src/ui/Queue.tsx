@@ -196,7 +196,7 @@ function SampleOffice() {
         <>
           <p>
             {empty && !jiraError ? <b>{key} has no requests yet. </b> : null}
-            Load a sample office to see how the map works: {SEED_TICKETS.length} made-up requests in {key}, each labelled sample, that you can remove in one click.
+            Load a sample office to see how the map works: {SEED_TICKETS.length} made-up requests in {key}, each labelled sample. "Remove sample requests" takes them out again, after you confirm.
           </p>
           <button className={empty ? 'primary small' : 'ghost small'} onClick={() => void loadSample()}>
             Load sample office

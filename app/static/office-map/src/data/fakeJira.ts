@@ -31,6 +31,8 @@ export interface FakeOptions {
   labelsOnScreen?: boolean
   /** the edit screen has a Labels field (for adding the label after create) */
   labelsOnEdit?: boolean
+  /** issue ids or keys whose label edit is refused */
+  failLabelEdit?: string[]
   /** another required field on the create screen that the sample can't fill */
   extraRequired?: string
   /** issue id or key -> HTTP status for its DELETE */
@@ -176,7 +178,7 @@ export function fakeJira(state: FakeState = emptyState(), opt: FakeOptions = {},
       if (!i) return res(404, { errorMessages: ['Issue does not exist or you do not have permission to see it.'] })
       if (method === 'PUT') {
         const add = body?.update?.labels?.map((l: any) => l.add).filter(Boolean) ?? []
-        if (add.length && opt.labelsOnEdit === false) return res(400, { errors: { labels: "Field 'labels' cannot be set. It is not on the appropriate screen, or unknown." } })
+        if (add.length && (opt.labelsOnEdit === false || opt.failLabelEdit?.includes(i.id) || opt.failLabelEdit?.includes(i.key))) return res(400, { errors: { labels: "Field 'labels' cannot be set. It is not on the appropriate screen, or unknown." } })
         i.labels = [...new Set([...i.labels, ...add])]
         onChange(state)
         return res(204)

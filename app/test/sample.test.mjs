@@ -293,11 +293,44 @@ test('label refused AND some deletes refused: says how many remain and that Remo
     assert.ok(e instanceof SampleLoadError)
     assert.equal(e.remaining, 2)
     assert.match(e.message, /23 of the 25 .* deleted again\. 2 remain in FAC \(FAC-3, FAC-9\): Jira says you lack the Delete issues permission/)
-    assert.match(e.message, /won't delete them\. Delete them in Jira/)
+    assert.match(e.message, /still on Office Map's list: "Remove sample requests" deletes the ones that carry the office-map-sample label and leaves any without it alone/)
     return true
   })
   assert.equal(state.issues.length, 2)
-  assert.deepEqual((await store.status('FAC')).batches, [], 'unlabelled leftovers are not listed: Remove would refuse them')
+  assert.deepEqual((await recorded(store)).map((i) => i.key), ['FAC-3', 'FAC-9'], 'leftovers stay listed')
+  await assert.rejects(loadSampleOffice(fakeJira(state).fetch, store, 'FAC'), /already has sample requests/, 'a second load is refused meanwhile')
+  // neither carries the label, so Remove leaves both alone and never sends a DELETE
+  const jira2 = fakeJira(state)
+  const r = await removeSampleOffice(jira2.fetch, store, 'FAC')
+  assert.deepEqual([r.deleted, r.kept.map((k) => k.key).sort()], [[], ['FAC-3', 'FAC-9']])
+  assert.deepEqual(deletes(jira2.calls), [])
+  assert.equal(state.issues.length, 2)
+})
+
+test('one label edit refused plus a refused delete elsewhere: the labelled leftover is removed by undo, the unlabelled one never deleted', async () => {
+  const state = emptyState()
+  const store = memoryStore()
+  // FAC-7 won't take the label; rollback can't delete FAC-3 (labelled) or FAC-7 (unlabelled)
+  const jira = fakeJira(state, { labelsOnScreen: false, failLabelEdit: ['FAC-7'], failDelete: { 'FAC-3': 403, 'FAC-7': 403 } })
+  await assert.rejects(loadSampleOffice(jira.fetch, store, 'FAC'), (e) => {
+    assert.equal(e.remaining, 2)
+    assert.match(e.message, /23 of the 25 .* 2 remain in FAC \(FAC-3, FAC-7\)/)
+    assert.match(e.message, /leaves any without it alone/)
+    return true
+  })
+  assert.deepEqual(state.issues.find((i) => i.key === 'FAC-3').labels, [SAMPLE_LABEL])
+  assert.deepEqual(state.issues.find((i) => i.key === 'FAC-7').labels, [])
+  assert.deepEqual((await recorded(store)).map((i) => i.key).sort(), ['FAC-3', 'FAC-7'])
+  await assert.rejects(loadSampleOffice(fakeJira(state).fetch, store, 'FAC'), /already has sample requests/)
+  const undo = fakeJira(state) // deletes allowed now
+  const r = await removeSampleOffice(undo.fetch, store, 'FAC')
+  assert.deepEqual(r.deleted, ['FAC-3'])
+  assert.deepEqual(r.kept.map((k) => k.key), ['FAC-7'])
+  assert.match(r.kept[0].why, /label/)
+  const fac7 = state.issues.find((i) => i.key === 'FAC-7')
+  assert.ok(fac7, 'FAC-7 still on the site')
+  assert.equal(deletes(undo.calls).includes(`/rest/api/3/issue/${fac7.id}`), false, 'FAC-7 never sent a DELETE')
+  assert.deepEqual((await store.status('FAC')).batches, [], 'list empty afterwards')
 })
 
 test('a field the sample cannot fill: refused before anything is created', async () => {
