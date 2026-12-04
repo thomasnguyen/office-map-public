@@ -2,7 +2,7 @@
 // owner's saved login (factory/state/auth.json, written by save-session.mjs). For agents and humans who
 // need to get to a screen fast. See docs/feature-map.md for what each action shows.
 //
-//   node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout ms] [--width px] [--url page] <action> ...
+//   node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout ms] [--width px] [--url page] [--restore] [--force] <action> ...
 // --url with the local preview (http://localhost:5191/?standin) dry-runs a chain on the stand-in, off the site;
 // --width 1040 makes that page as narrow as the app's frame in Jira.
 //
@@ -10,7 +10,10 @@
 //   queue                   open the JSM queue page and wait for the 3D office
 //   list                    print the queue's rows: key, pin, where, sample or not, and whether it has a place button
 //   floor:<1|2|both>        click the floor tab (queue page or portal panel, whichever is open)
-//   place:<KEY>@<roomId>    WRITES: "Place on map" on KEY, click the middle of roomId, wait for the save
+//   place:<KEY>@<roomId>    WRITES: "Place on map" on KEY, click the middle of roomId, wait for the save.
+//                           On a request that isn't sample it refuses unless you pass --restore (puts
+//                           officeMap.location back as found when the run ends, pass or fail) or --force
+//                           (leaves the new spot there, with a warning)
 //   sample:load             WRITES: "Load sample office" (labelled Sample: / office-map-sample)
 //   sample:remove           WRITES: "Remove sample requests", confirm (deletes only the app's sample requests)
 //   portal                  open the help center's "Report a maintenance issue" form, wait for the map panel
@@ -29,7 +32,7 @@
 import { chromium, request } from 'playwright'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { queuePageUrl, DEFAULT_AUTH } from './lib.mjs'
+import { queuePageUrl, DEFAULT_AUTH, readLocation, restoreLocation, LOCATION_PROP } from './lib.mjs'
 
 const CATEGORY_LABELS = { hvac: 'Heating & cooling', plumbing: 'Plumbing', electrical: 'Electrical', cleaning: 'Cleaning', av: 'AV & screens', furniture: 'Furniture', other: 'Other' }
 export const AUTOMATION_RULE = 'Office Map agent: note on new requests'
@@ -37,11 +40,13 @@ const FLOOR_TABS = { 1: 'Level 1', 2: 'Level 2', both: 'Both floors' }
 
 /** Split argv into flags and actions. Exported for the unit check. */
 export function parseCli(argv) {
-  const flags = { site: 'demo', project: 'FAC', headed: false, timeout: 90_000, auth: DEFAULT_AUTH }
+  const flags = { site: 'demo', project: 'FAC', headed: false, restore: false, force: false, timeout: 90_000, auth: DEFAULT_AUTH }
   const actions = []
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--headed') flags.headed = true
+    else if (a === '--restore') flags.restore = true
+    else if (a === '--force') flags.force = true
     else if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=', 2)
       if (!['site', 'project', 'timeout', 'auth', 'url', 'width'].includes(k)) throw new Error(`unknown flag ${a}`)
@@ -107,6 +112,7 @@ async function main() {
   let api = null
   let where = null // 'queue' | 'portal'
   let app = null // the Office Map frame on the current screen
+  const toRestore = [] // [key, saved officeMap.location], put back when the run ends
   let note = null // { id, room, key }: the room note this session saved with note:make, until note:remove
 
   const sleep = (ms) => page.waitForTimeout(ms)
@@ -122,8 +128,12 @@ async function main() {
     const u = new URL(page.url())
     if (/(^|\.)id\.atlassian\.com$/.test(u.hostname) || /\/login/.test(u.pathname)) throw new Error('landed on a login page: the saved session expired, run save-session.mjs again')
   }
-  async function getJson(path) {
+  async function apiContext() {
     api ??= await request.newContext({ baseURL: origin, storageState: flags.auth, extraHTTPHeaders: { Accept: 'application/json' } })
+    return api
+  }
+  async function getJson(path) {
+    await apiContext()
     const res = await api.get(path)
     if (!res.ok()) throw new Error(`GET ${path} -> HTTP ${res.status()}`)
     return res.json()
@@ -185,6 +195,17 @@ async function main() {
         const before = (await row.locator('.where').textContent()).trim()
         const btn = row.locator('button.place')
         if (!(await btn.count())) throw new Error(`${a.key} has no "Place on map" button (already pinned, or resolved)`)
+        const isSample = (await row.locator('.sample-tag').count()) > 0 && /^Sample: /.test((await row.locator('.summary').textContent().catch(() => '')).trim())
+        if (!isSample && !flags.restore && !flags.force) {
+          throw new Error(`${a.key} is a real request, not a sample one; pass --restore to put its ${LOCATION_PROP} back when the run ends, or --force to leave the new spot there`)
+        }
+        if (flags.restore) {
+          const saved = await readLocation(await apiContext(), a.key)
+          if (!toRestore.some(([k]) => k === a.key)) toRestore.push([a.key, saved])
+          if (!isSample) console.log(`warn ${a.key} is a real request; its ${LOCATION_PROP} (${saved.present ? JSON.stringify(saved.value) : 'none'}) goes back when the run ends`)
+        } else if (!isSample) {
+          console.log(`warn ${a.key} is a real request; --force leaves the new spot on it`)
+        }
         await run({ name: 'floor', floor: a.room.startsWith('l2-') ? '2' : '1' })
         await btn.click()
         await app.getByRole('status').filter({ hasText: `Click where ${a.key} is` }).waitFor({ timeout: 10_000 })
@@ -388,6 +409,13 @@ async function main() {
       if (await page.screenshot({ path: failShot }).then(() => true, () => false)) console.error(`     page at the failure: ${failShot}`)
       code = 1
       break
+    }
+  }
+  // put back what place: changed under --restore, last first, even after a failed action
+  for (const [key, saved] of toRestore.reverse()) {
+    try { console.log(`ok   ${await restoreLocation(await apiContext(), key, saved)}`) } catch (e) {
+      console.error(`FAIL restore ${key}: ${e.message}`)
+      code = 1
     }
   }
   // never leave this session's room note behind, whatever stopped the chain

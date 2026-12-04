@@ -12,3 +12,13 @@ test('the rule name matches docs/setup.md', async () => {
   assert.ok(setup.includes(AUTOMATION_RULE))
   assert.equal(AUTOMATION_RULE, 'Office Map agent: note on new requests')
 })
+
+test('place: takes --restore and --force, both off by default', async () => {
+  const { parseCli } = await import('../e2e/drive.mjs')
+  assert.equal(parseCli(['place:FAC-1@l1-kitchen']).flags.restore, false)
+  assert.equal(parseCli(['place:FAC-1@l1-kitchen']).flags.force, false)
+  const { flags, actions } = parseCli(['--restore', 'place:FAC-1@l1-kitchen'])
+  assert.equal(flags.restore, true)
+  assert.equal(actions[0].key, 'FAC-1')
+  assert.equal(parseCli(['--force', 'list']).flags.force, true)
+})
