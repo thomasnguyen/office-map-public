@@ -93,7 +93,7 @@ export function Guide() {
   const selectRoom = useStore((s) => s.selectRoom)
   const selectedRoom = useStore((s) => s.selectedRoom)
   const notes = useNotes()
-  useEffect(() => void loadRequests(), [loadRequests])
+  useEffect(() => void loadRequests(false), [loadRequests])
 
   const open = useMemo(() => tickets.filter((t) => t.status !== 'done' && t.roomId).sort((a, b) => a.daysAgo - b.daysAgo), [tickets])
   const samples = tickets.filter((t) => t.sample).length

@@ -64,7 +64,8 @@ interface State {
   jiraError: string | null
   /** request keys whose new spot is being written to Jira right now */
   saving: Record<string, true>
-  loadRequests: () => Promise<void>
+  /** withSamples false (the Confluence guide): skip the sample-office list, whose resolver the macro doesn't have */
+  loadRequests: (withSamples?: boolean) => Promise<void>
   /** true when the requests come from the self-test's local stand-in, not a real site */
   standIn: boolean
   /** how many sample requests Office Map created in this project (from app storage) */
@@ -233,7 +234,7 @@ export const useStore = create<State>((set, get) => ({
   sampleBatches: 0,
   samplePending: false,
 
-  loadRequests: async () => {
+  loadRequests: async (withSamples = true) => {
     if (!forge) return
     let key: string | null = null
     try {
@@ -241,7 +242,7 @@ export const useStore = create<State>((set, get) => ({
       // an empty project shows an empty map and "Load sample office"; nothing invented is shown as if it were on the site
       const [tickets, status] = await Promise.all([
         fetchRequests(jiraFetch, key),
-        sampleStore.status(key).catch((e) => {
+        (withSamples ? sampleStore.status(key) : Promise.resolve(null)).catch((e) => {
           console.error('[office-map] could not read the sample list:', e)
           return null
         }),
