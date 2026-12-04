@@ -24,7 +24,7 @@ Office Map is for the office manager or workplace team at a 50 to 2,000-person c
 
 Built on Forge for [Codegeist 2026](https://codegeist.devpost.com/), in the Business Teams category. An overnight factory of Claude agents built it from 24 one-page briefs. Scripts check the app on a real Jira site, and other models review the work ([how it was built](#how-it-was-built)).
 
-New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo. To install it on your own site, follow [docs/judges.md](docs/judges.md).
+New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo. To install it on your own site, follow [docs/judges.md](docs/judges.md) (also public at https://officemap-1pt.pages.dev/judges/).
 
 **[Install][install]** · DRAFT: Video · DRAFT: Devpost · [Sales sheet](docs/pitch/one-pager.md)
 
@@ -38,6 +38,12 @@ New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo.
 3. Click **Both floors**. Level 2 lifts off Level 1.
 4. Click **Ask Office Map** and pick "What keeps breaking in the office?" With the sample office loaded, click the Level 2 Bathrooms line. The rest of the office turns to glass, and a pipe joins those bathrooms to the Level 1 bathrooms directly below.
 5. Open the Facilities help center, **Report a maintenance issue**, and click the Kitchen on the map.
+
+### Keeping it running for judging
+
+Judging runs Jan 5 to Feb 3, 2027. Until then these stay up: the production install and its sharing (the install link
+above), the `officemap-ai-proxy` Worker and its token, and the Pages site with the privacy page and the judges' guide
+(https://officemap-1pt.pages.dev/). Don't rotate `AI_PROXY_TOKEN` or stop sharing the app before Feb 4, 2027.
 
 ## Why Office Map exists
 
