@@ -33,6 +33,6 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 26-surfaces-clean | done | ui | Help center, Confluence guide and room builder, cleaner |
 | 27-fable-review | done | ui | Fable reviews the whole app and fixes what it finds |
 | 30-production | doing | ops | Office Map on Forge production, with an install link |
-| 31-space-picker | ready | hard | Works on any service space, picked by an admin |
-| 32-judges-doc | ready | docs | The judges' setup doc |
+| 31-space-picker | running | hard | Works on any service space, picked by an admin |
+| 32-judges-doc | done | docs | The judges' setup doc |
 | 33-fresh-site | queued | hard | Install from the link on a fresh site and walk a judge's first 15 minutes |
