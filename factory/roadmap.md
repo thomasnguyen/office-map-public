@@ -27,3 +27,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 20-plan-upload | queued | hard | Upload a floor-plan image; AI traces the rooms for the builder |
 | 21-sample-as-requests | running |  | Sample requests are real help-center requests |
 | 22-scene-nine | running | ui | The 3D office, to a 9 |
+| 23-readme-partysim | running | docs | The README, built like PartySim's |
