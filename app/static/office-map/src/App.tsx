@@ -42,6 +42,7 @@ function FloorBar() {
         <input type="checkbox" checked={history} onChange={(e) => setHistory(e.target.checked)} />
         Show resolved
       </label>
+      <HeatKey />
     </div>
   )
 }
@@ -69,12 +70,12 @@ function HeatKey() {
   if (pair) return null
   return (
     <ul className="heat-key" aria-label="Floor colour: open requests in a room">
-      <li style={{ fontWeight: 600 }}>Room shading</li>
+      <li className="heat-key-t">Room shading</li>
       <li>
-        <i style={{ background: '#f5a524' }} /> 1 open
+        <i style={{ background: '#f5a524' }} /> 1
       </li>
       <li>
-        <i style={{ background: '#ef7a2e' }} /> 2 open
+        <i style={{ background: '#ef7a2e' }} /> 2
       </li>
       <li>
         <i style={{ background: '#e0453a' }} /> 3+ open
@@ -116,7 +117,7 @@ function SourceTag() {
   const count = useStore((s) => s.tickets.length)
   const samples = useStore((s) => s.tickets.filter((t) => t.sample).length)
   const standIn = useStore((s) => s.standIn)
-  const where = standIn ? ' (local stand-in, not a site)' : ''
+  const where = standIn ? ' · local stand-in' : ''
   const text =
     source === 'loading'
       ? 'Loading requests…'
@@ -161,11 +162,12 @@ export function App() {
   // re-render when the office changes, so the data tags and floor tabs follow it
   useOfficeRev()
   return (
-    <div className="app" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
+    <div className="app" data-chrome="25.2" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
       <header className="appbar">
         <AppIcon size={28} />
         <div className="appbar-name">
-          <b>Office Map</b>
+          {/* Jira prints the page's name right above the frame, so the bar leads with where the requests come from */}
+          <b className="vh">Office Map</b>
           <SourceTag />
         </div>
         {!building && <KindKey />}
@@ -185,7 +187,6 @@ export function App() {
             <AgentChat />
             <div className="map-foot">
               <FloorBar />
-              <HeatKey />
             </div>
           </main>
         </div>

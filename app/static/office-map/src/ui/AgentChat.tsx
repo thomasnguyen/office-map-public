@@ -198,7 +198,11 @@ export function AgentChat() {
             </div>
           ),
         )}
-        {busy && <div className="ag-busy">Checking Jira…</div>}
+        {busy && (
+          <div className="ag-busy" role="status">
+            <span className="spinner" aria-hidden /> Checking Jira…
+          </div>
+        )}
         <div ref={end} />
       </div>
       <form
@@ -209,8 +213,8 @@ export function AgentChat() {
         }}
       >
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about the office" aria-label="Ask the Office Map agent" data-testid="agent-input" />
-        <button type="submit" className="primary small" aria-label="Send" disabled={busy || !text.trim()}>
-          <SendIcon size={14} />
+        <button type="submit" className="ag-send" aria-label="Send" disabled={busy || !text.trim()}>
+          <SendIcon size={16} />
         </button>
       </form>
     </section>

@@ -1,0 +1,993 @@
+/* The queue page's chrome, cleaned (brief 25). Everything outside the 3D scene: the app's bar, the request list,
+   the panels and controls that float over the map. Loaded last (main.tsx) and scoped to `.appbar` and `.body`,
+   so the help center, the Confluence guide and the room builder keep their own looks.
+
+   The rules of this pass:
+   - two surfaces only: a panel (10px corners) and a control (8px corners), each with one hairline-and-lift shadow;
+   - no lines inside a surface: groups are set apart by space, a selected thing by a soft fill;
+   - one type scale: 11 lozenge, 12 meta, 13 body, 14 row title and panel head, 16 panel title;
+   - one inset: 12px from the map's edge, 16px inside a panel, 8px inside a row. */
+:root {
+  --radius-panel: 10px;
+  --radius-control: 8px;
+  --radius-row: 8px;
+  --shadow-panel: 0 0 0 1px rgb(9 30 66 / 0.08), 0 10px 24px -8px rgb(9 30 66 / 0.22);
+  --shadow-control: 0 0 0 1px rgb(9 30 66 / 0.08), 0 2px 6px -2px rgb(9 30 66 / 0.18);
+  --fill-hover: #f1f2f4;
+  --fill-soft: #f7f8f9;
+  --line-soft: #ebecf0;
+  --blue-ink: #0c50b3;
+  --teal-ink: #0b7a7a;
+  --rovo: #6e5dc6;
+}
+
+/* ---------- the app's bar ---------- */
+.app > .appbar {
+  gap: 8px;
+  padding: 0 8px 0 12px;
+  border-bottom-color: var(--line-soft);
+}
+.appbar .appbar-name {
+  gap: 8px;
+  margin-left: 2px;
+}
+.appbar .appbar-name [data-testid='data-source'] {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.appbar .kind-key {
+  gap: 14px;
+  color: var(--ink-3);
+}
+.appbar .kind-key li {
+  gap: 4px;
+}
+.appbar .kind-key svg {
+  width: 14px;
+  height: 14px;
+}
+.appbar .appbar-setup {
+  margin-left: 6px;
+  padding: 5px 8px;
+  border-color: transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.appbar .appbar-setup:hover {
+  background: var(--fill-hover);
+  color: var(--ink);
+}
+
+/* ---------- shared bits ---------- */
+/* a close, hide or fold button: the same 28px square everywhere */
+.body .queue-head .chev,
+.body .room-panel .close,
+.body .insights-head button,
+.body .ag-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-3);
+  transition:
+    background var(--dur-quick) var(--ease-glide),
+    color var(--dur-quick) var(--ease-glide);
+}
+.body .queue-head:hover .chev,
+.body .room-panel .close:hover,
+.body .insights-head button:hover,
+.body .ag-close:hover {
+  background: var(--fill-hover);
+  color: var(--ink);
+}
+
+/* lozenges: JSM's status names and the Sample tag share one shape */
+.body .pill,
+.body .sample-tag {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.body .pill-open {
+  background: var(--fill-hover);
+  color: var(--ink-2);
+}
+.body .pill-progress {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.body .pill-done {
+  background: #dcfff1;
+  color: #216e4e;
+}
+.body .sample-tag {
+  margin: 0;
+  background: #f3f0ff;
+  color: #5e4db2;
+}
+
+/* a request, in the list and in the room panel: the kind's icon hangs in the margin, the words share one edge */
+.body .queue li,
+.body .room-panel .card {
+  position: relative;
+  padding: 8px 8px 8px 34px;
+  border: 0;
+  border-radius: var(--radius-row);
+}
+.body .queue li .row1 > .category-icon,
+.body .room-panel .card .row1 > .category-icon {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+}
+.body .row1 {
+  gap: 6px;
+  min-height: 18px;
+}
+.body .key {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.body .via {
+  color: var(--ink-3);
+}
+.body .queue .summary,
+.body .room-panel .summary {
+  margin: 3px 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.body .queue .meta,
+.body .room-panel .meta {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+.body .plus {
+  font-weight: 500;
+  color: var(--ink-3);
+  animation: none;
+}
+.body .queue li.sel,
+.body .room-panel .card.sel {
+  background: var(--blue-soft);
+}
+.body .queue li.sel .pill-open,
+.body .room-panel .card.sel .pill-open {
+  background: rgb(255 255 255 / 0.7);
+}
+
+/* ---------- the request list ---------- */
+.body .queue {
+  border-right-color: var(--line-soft);
+}
+.body .queue-head {
+  gap: 6px;
+  padding: 10px 8px 6px 16px;
+  border-bottom: 0;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+}
+.body .queue .count {
+  padding: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.body .queue .chev {
+  margin-left: auto;
+}
+.body .queue.collapsed {
+  width: 44px;
+}
+.body .queue.collapsed .queue-head {
+  padding: 10px 8px 6px;
+}
+.body .queue ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 8px 8px;
+}
+.body .queue li {
+  flex: none;
+  animation-duration: var(--dur-base);
+  animation-delay: calc(min(var(--i, 0), 8) * 18ms);
+}
+/* the where-and-when line gives way to the button, so the button never drops to a line of its own */
+.body .queue .meta {
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 22px;
+}
+.body .queue .meta-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.body .queue .place {
+  margin: 0 -6px 0 auto;
+  gap: 3px;
+  padding: 2px 6px 2px 4px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--blue);
+}
+.body .queue .place:hover {
+  background: var(--blue-soft);
+}
+.body .queue li.sel .place:hover {
+  background: rgb(255 255 255 / 0.7);
+}
+.body .queue li.in-focus {
+  background: #e3f6f6;
+}
+.body .queue-error,
+.body .queue-note {
+  margin: 4px 16px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.body .queue-error {
+  margin: 4px 8px 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-row);
+}
+.body .queue-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-3);
+}
+
+/* the sample office: a quiet foot under the list; the prompt itself when the project is empty */
+.body .sample-office {
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--line-soft);
+  background: none;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.body .sample-office p {
+  margin: 0 0 6px;
+}
+.body .sample-office > .ghost {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--blue);
+}
+.body .sample-office > .ghost:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.body .sample-office[data-sample-count]:not([data-sample-count='0']) {
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 10px 16px 12px;
+  background: none;
+}
+.body .sample-office[data-sample-count]:not([data-sample-count='0']) > p {
+  flex: 1 1 100%;
+}
+.body .sample-office.is-empty {
+  padding: 6px 16px 16px;
+  border-top: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.body .sample-office.is-empty p {
+  margin-bottom: 12px;
+}
+.body .sample-office.is-empty b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.body .sample-confirm {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: #fff4f3;
+  color: var(--ink-2);
+}
+.body .sample-msg {
+  margin-top: 6px;
+  color: var(--ink-3);
+}
+.body .sample-msg.is-error {
+  border-radius: var(--radius-row);
+}
+.body .sample-progress {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* ---------- over the map: one inset, two surfaces ---------- */
+.body .stage > .insights,
+.body .stage > .room-panel,
+.body .stage > .dialog,
+.body .stage > .ag-panel {
+  top: 12px;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: #fff;
+  box-shadow: var(--shadow-panel);
+}
+.body .stage > .insights {
+  left: 12px;
+  animation: panel-from-left var(--dur-arrive) var(--ease-glide) both;
+}
+.body .stage > .room-panel,
+.body .stage > .dialog,
+.body .stage > .ag-panel {
+  right: 12px;
+  animation: panel-from-right var(--dur-arrive) var(--ease-glide) both;
+}
+@keyframes panel-from-left {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+}
+@keyframes panel-from-right {
+  from {
+    opacity: 0;
+    translate: 10px 0;
+  }
+}
+
+/* the two launchers at the top of the map, and the floor bar at its foot */
+.body .stage > .insights-pill,
+.body .stage > .ag-launch {
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: #fff;
+  box-shadow: var(--shadow-control);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  animation: control-in var(--dur-base) var(--ease-glide) both;
+  transition: background var(--dur-quick) var(--ease-glide);
+}
+.body .stage > .insights-pill {
+  left: 12px;
+}
+.body .stage > .ag-launch {
+  right: 12px;
+  gap: 6px;
+}
+.body .stage > .insights-pill:hover,
+.body .stage > .ag-launch:hover {
+  background: var(--fill-soft);
+  box-shadow: var(--shadow-control);
+}
+.body .ag-launch svg {
+  color: var(--rovo);
+}
+@keyframes control-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- repeat problems ---------- */
+.body .stage > .insights {
+  padding: 8px;
+}
+.body .stage > .insights .insights-head {
+  padding: 2px 0 4px 8px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+.body .stage > .insights .insight {
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-row);
+  animation-duration: var(--dur-base);
+  animation-delay: calc(60ms + var(--i, 0) * 30ms);
+}
+.body .stage > .insights .insight:hover {
+  background: var(--fill-hover);
+}
+.body .stage > .insights .insight .category-icon {
+  margin-top: 1px;
+}
+.body .stage > .insights .ins-h {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.body .stage > .insights .ins-n {
+  margin-top: 1px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+.body .stage > .insights .ins-s {
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--teal-ink);
+}
+.body .stage > .insights .ins-known {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.body .stage > .insights .ins-foot {
+  padding: 6px 8px 4px;
+  border-top: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+/* one repeat problem, on both floors */
+.body .stage > .insights.focused {
+  padding: 8px 8px 10px;
+}
+.body .stage > .insights .back {
+  gap: 4px;
+  padding: 4px 8px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+.body .stage > .insights .back:hover {
+  background: var(--blue-soft);
+}
+.body .stage > .insights.focused .insight,
+.body .stage > .insights.focused .insight:hover {
+  padding: 6px 8px 0;
+  background: none;
+}
+.body .stage > .insights .ins-m {
+  margin-top: 2px;
+  font-size: 13px;
+}
+.body .stage > .insights .ins-d {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* ---------- the room panel ---------- */
+/* it starts under the "Ask Office Map" launcher; with the chat open it takes the left side, under the pill */
+.body .stage > .room-panel {
+  top: 52px;
+  max-height: calc(100% - 52px - 60px);
+  padding: 14px 16px 10px;
+}
+.body .stage:has(> .ag-panel) > .room-panel {
+  left: 12px;
+  right: auto;
+  animation-name: panel-from-left;
+}
+.body .room-panel h2 {
+  padding-right: 28px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.body .room-panel .sub {
+  margin: 2px 0 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.body .room-panel .sub b {
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.body .room-panel .close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.body .room-panel .calm {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.body .room-panel .memory {
+  margin: 0 0 10px;
+  gap: 8px;
+}
+.body .room-panel .card {
+  margin: 0 -8px 2px;
+  width: calc(100% + 16px);
+}
+.body .room-panel .card.is-done {
+  padding: 8px 8px 8px 34px;
+}
+.body .room-panel .card.is-done .summary {
+  margin: 3px 0 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.body .room-panel .card.is-done .meta {
+  font-size: 12px;
+}
+.body .room-panel .card-known {
+  margin-top: 6px;
+}
+.body .room-panel .resolve-btn {
+  margin: 8px 0 2px;
+  padding: 4px 10px;
+  background: var(--blue);
+  font-size: 12.5px;
+}
+.body .room-panel .resolve-btn:hover {
+  background: #1558bc;
+}
+
+/* the room note, on this page: the same card, with no rules inside it */
+.body .rnote-h {
+  padding: 6px 10px;
+  border-bottom: 0;
+  font-size: 12px;
+}
+.body .rnote-b {
+  padding: 10px;
+}
+.body .rnote-lead {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.body .rnote-ev {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+.body .rnote-m {
+  font-size: 12px;
+}
+.body .memory .memory-b {
+  gap: 12px;
+  font-size: 12px;
+}
+.body .memory .memory-b .link {
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.body .memory .memory-b .link:hover {
+  text-decoration: underline;
+}
+/* the draft is edited in place: the fields are a soft fill, and only the one you're in gets an edge */
+.body .rnote.editing .rnote-b {
+  padding: 6px 6px 10px;
+}
+.body .rnote.editing textarea {
+  padding: 5px 6px;
+  border-color: transparent;
+  border-radius: 6px;
+  background: var(--fill-soft);
+}
+.body .rnote.editing textarea:hover {
+  border-color: transparent;
+  background: var(--fill-hover);
+}
+.body .rnote.editing textarea:focus {
+  border-color: var(--blue);
+  background: #fff;
+}
+.body .rnote.editing .note-lead {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.body .rnote.editing .rnote-ev {
+  margin: 8px 6px 0;
+}
+
+/* ---------- resolve, and save a room note ---------- */
+.body .stage > .dialog {
+  padding: 16px;
+}
+.body .dialog h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.body .dialog .hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.body .dialog .hint.small {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+.body .dialog .field {
+  font-weight: 600;
+}
+.body .dialog.resolve .field textarea {
+  padding: 8px 10px;
+  border-color: var(--line);
+  line-height: 1.45;
+}
+.body .dialog.resolve .field textarea:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.body .dialog .actions {
+  margin-top: 14px;
+}
+.body .dialog .actions button {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.body .dialog .queue-error {
+  margin: 10px 0 0;
+}
+
+/* ---------- placing a request ---------- */
+.body .stage > .banner {
+  top: 12px;
+  gap: 10px;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 6px 16px -6px rgb(9 30 66 / 0.4);
+}
+.body .banner .pulse {
+  width: 8px;
+  height: 8px;
+}
+.body .banner .ghost {
+  padding: 3px 9px;
+  border-color: transparent;
+  background: rgb(255 255 255 / 0.14);
+  font-size: 12.5px;
+}
+.body .banner .ghost:hover {
+  background: rgb(255 255 255 / 0.24);
+}
+
+/* ---------- the floor bar: floors, resolved, and what the shading means, on one surface ---------- */
+.body .map-foot {
+  left: 12px;
+  bottom: 12px;
+  flex-wrap: nowrap;
+}
+.body .map-foot .floorbar {
+  gap: 0;
+  height: 36px;
+  min-width: 0;
+  padding: 0 12px 0 4px;
+  border-radius: var(--radius-control);
+  background: #fff;
+  box-shadow: var(--shadow-control);
+}
+.body .floorbar:has(.seg[hidden]) {
+  padding-left: 12px;
+}
+.body .floorbar .seg {
+  gap: 2px;
+  margin-right: 12px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.body .floorbar .seg[hidden] {
+  display: none;
+}
+.body .floorbar .seg button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.body .floorbar .seg button:hover {
+  background: var(--fill-hover);
+}
+.body .floorbar .seg button.on {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  box-shadow: none;
+}
+.body .floorbar .history-toggle {
+  gap: 6px;
+  font-size: 12.5px;
+}
+.body .floorbar .heat-key {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 0 16px;
+  padding: 0 0 0 16px;
+  border-left: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  list-style: none;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.body .floorbar .heat-key li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.body .floorbar .heat-key i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+/* a narrow map (a long floor name, a small window): the key gives way before anything is clipped */
+.body .stage {
+  container-type: inline-size;
+}
+@container (max-width: 640px) {
+  .body .floorbar .heat-key-t {
+    display: none;
+  }
+}
+@container (max-width: 540px) {
+  .body .floorbar .heat-key {
+    display: none;
+  }
+}
+
+/* ---------- Ask Office Map ---------- */
+.body .stage > .ag-panel {
+  bottom: 60px;
+}
+.body .ag-head {
+  gap: 8px;
+  padding: 10px 10px 6px 16px;
+  border-bottom: 0;
+}
+.body .ag-mark {
+  color: var(--rovo);
+}
+.body .ag-title {
+  line-height: 1.3;
+}
+.body .ag-title b {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+}
+.body .ag-title small {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.body .ag-body {
+  gap: 12px;
+  padding: 6px 16px 12px;
+}
+.body .ag-empty p {
+  margin: 0 0 10px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.body .ag-chip {
+  margin: 0 0 4px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: var(--fill-soft);
+  font-weight: 500;
+  transition:
+    background var(--dur-quick) var(--ease-glide),
+    color var(--dur-quick) var(--ease-glide);
+}
+.body .ag-chip:hover {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.body .ag-user {
+  padding: 6px 10px;
+  border-radius: var(--radius-row);
+  background: var(--blue-soft);
+  line-height: 1.45;
+}
+.body .ag-agent p {
+  margin: 6px 0 8px;
+  line-height: 1.5;
+}
+.body .ag-action,
+.body .ag-action.write {
+  padding: 3px 6px;
+  background: var(--fill-hover);
+  color: var(--ink-2);
+}
+.body .ag-action i {
+  opacity: 1;
+  color: var(--ink-3);
+}
+.body .ag-list {
+  gap: 4px;
+}
+.body .ag-agent > * + .ag-list,
+.body .ag-agent > * + .ag-confirm,
+.body .ag-agent > * + .ag-brief,
+.body .ag-agent > * + .ag-choices {
+  margin-top: 6px;
+}
+.body .ag-item {
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: var(--fill-soft);
+  line-height: 1.4;
+  transition: background var(--dur-quick) var(--ease-glide);
+}
+.body .ag-item:hover {
+  background: var(--blue-soft);
+}
+.body .ag-item b {
+  font-weight: 600;
+}
+.body .ag-item small {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.body .ag-item .ag-hint {
+  color: var(--ink-2);
+}
+.body .ag-note {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: var(--memory-head);
+  line-height: 1.45;
+}
+.body .ag-note small {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--memory-ink);
+}
+.body .ag-brief,
+.body .ag-confirm {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: var(--fill-soft);
+}
+.body .ag-confirm-h {
+  line-height: 1.4;
+}
+.body .ag-verb {
+  position: relative;
+  top: -1px;
+  margin-right: 6px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.body .ag-confirm-b {
+  gap: 8px;
+  margin-top: 10px;
+}
+.body .ag-state {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.body .ag-busy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-style: normal;
+  color: var(--ink-3);
+}
+.body .ag-input {
+  position: relative;
+  padding: 4px 12px 12px;
+  border-top: 0;
+}
+.body .ag-input input {
+  height: 36px;
+  min-width: 0;
+  padding: 0 40px 0 12px;
+  border-color: var(--line);
+  border-radius: var(--radius-control);
+  caret-color: var(--blue);
+}
+.body .ag-input input::placeholder {
+  color: var(--ink-3);
+}
+.body .ag-input input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.body .ag-send {
+  position: absolute;
+  right: 16px;
+  top: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+  transition:
+    background var(--dur-quick) var(--ease-glide),
+    color var(--dur-quick) var(--ease-glide);
+}
+.body .ag-send:hover {
+  background: #1558bc;
+}
+.body .ag-send:disabled {
+  background: none;
+  color: #a5adba;
+  cursor: default;
+}
+
+/* ---------- small corrections ---------- */
+/* an empty project: the prompt sits at the top, not under an empty list */
+.body .queue ul:empty {
+  display: none;
+}
+/* `.small` is also the small button's class: a small hint is not a button */
+.body .dialog .hint.small {
+  padding: 0;
+}
+/* the placing banner: one line at the top left, where "Repeat problems" sits when you're not placing */
+.body .stage > .banner {
+  left: 12px;
+  max-width: calc(100% - 190px);
+  min-height: 32px;
+  translate: none;
+  animation: control-in var(--dur-base) var(--ease-glide) both;
+}
+.body .banner .banner-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

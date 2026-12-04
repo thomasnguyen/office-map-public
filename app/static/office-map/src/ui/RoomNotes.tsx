@@ -40,7 +40,9 @@ export function RoomPanel() {
         <CloseIcon size={16} />
       </button>
       <h2>{room.name}</h2>
-      <div className="sub">{FLOOR_NAMES[room.floor]}</div>
+      <div className="sub">
+        {FLOOR_NAMES[room.floor]} · <b>{live.length}</b> open · <b>{past.length}</b> resolved in {WINDOW_DAYS} days
+      </div>
       {notesError && (
         <p className="queue-error" role="alert">
           {notesError}
@@ -73,14 +75,6 @@ export function RoomPanel() {
           })}
         </div>
       )}
-      <div className="stats">
-        <div>
-          <b>{live.length}</b> open
-        </div>
-        <div>
-          <b>{past.length}</b> resolved in {WINDOW_DAYS} days
-        </div>
-      </div>
       {live.length === 0 && <p className="calm">Nothing open here.</p>}
       {[...live, ...past].map((t) => (
         <Card key={t.key} t={t} sel={selected === t.key} onPick={() => selectTicket(t.key)} onResolve={() => startResolve(t.key)} />
@@ -98,9 +92,24 @@ function Card({ t, sel, onPick, onResolve }: { t: Ticket; sel: boolean; onPick: 
       <div className="row1">
         <CategoryIcon category={t.category} />
         <span className="key">{t.key}</span>
+        {t.sample && (
+          <span className="sample-tag" title="Made up by &quot;Load sample office&quot;">
+            Sample
+          </span>
+        )}
         <span className={`pill pill-${t.status}`}>{t.statusName ?? STATUS_LABEL[t.status]}</span>
       </div>
-      <div className="summary">{t.summary}</div>
+      <div className="summary">
+        {/* the Sample tag above stands in for the "Sample:" prefix, as in the request list */}
+        {t.sample && t.summary.startsWith('Sample: ') ? (
+          <>
+            <span className="vh">Sample: </span>
+            {t.summary.slice(8)}
+          </>
+        ) : (
+          t.summary
+        )}
+      </div>
       <div className="meta">
         {t.reporter} · {ageLabel(t.daysAgo)}
         {t.participants > 0 && ` · ${people(t.participants)}`}

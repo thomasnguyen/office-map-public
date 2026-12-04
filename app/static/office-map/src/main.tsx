@@ -9,6 +9,7 @@ import { Guide } from './ui/Guide'
 import './styles.css'
 import './forge.css'
 import './portal/portal.css'
+import './ui/queue-page.css'
 
 /** One bundle, three places: the queue page, the help center's raise-request form, and the Confluence guide macro. */
 const PORTAL_MODULE = 'office-map-portal-panel'

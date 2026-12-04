@@ -31,7 +31,7 @@ const people = (n: number) => (n === 1 ? '1 participant' : `${n} participants`)
  * Whether the agent's chat panel (ui/AgentChat.tsx) is showing. The panel keeps its own open state, and the
  * layout only needs to know it's there, so this watches the map for it instead of reaching into the component.
  */
-function useChatOpen(): boolean {
+export function useChatOpen(): boolean {
   const [on, setOn] = useState(false)
   useEffect(() => {
     const stage = document.querySelector('.stage')
@@ -108,7 +108,11 @@ export function Queue() {
           {jiraError}
         </p>
       )}
-      {open && source === 'loading' && <p className="queue-note">Loading requests from Jira…</p>}
+      {open && source === 'loading' && (
+        <p className="queue-note" role="status">
+          <span className="spinner" aria-hidden /> Loading requests from Jira…
+        </p>
+      )}
       {open && (
         <ul>
           {list.map((t, i) => {
@@ -128,15 +132,21 @@ export function Queue() {
                 <div className="row1">
                   <CategoryIcon category={t.category} />
                   <span className="key">{t.key}</span>
+                  {t.sample && (
+                    <span className="sample-tag" title={`Made up by "Load sample office" (label ${SAMPLE_LABEL})`}>
+                      Sample
+                    </span>
+                  )}
                   {t.channel === 'email' && (
-                    <span className="via">
-                      <MailIcon size={16} /> Email
+                    <span className="via" title="Raised by email">
+                      <MailIcon size={14} />
+                      <span className="vh">Email</span>
                     </span>
                   )}
                   <StatusPill t={t} />
                 </div>
                 <div className="summary">
-                  {/* a sample row carries the Sample tag below, so its "Sample:" prefix is read out but not drawn twice */}
+                  {/* a sample row carries the Sample tag above, so its "Sample:" prefix is read out but not drawn twice */}
                   {t.sample && t.summary.startsWith('Sample: ') ? (
                     <>
                       <span className="vh">Sample: </span>
@@ -148,11 +158,6 @@ export function Queue() {
                 </div>
                 <div className="meta">
                   <span className="meta-text">
-                    {t.sample && (
-                      <span className="sample-tag" title={`Made up by "Load sample office" (label ${SAMPLE_LABEL})`}>
-                        Sample
-                      </span>
-                    )}
                     <span className="where">{roomLabel(t.roomId)}</span> · {saving[t.key] ? 'saving…' : ageLabel(t.daysAgo)}
                     {t.participants > 0 && <span className="plus"> · {people(t.participants)}</span>}
                   </span>
@@ -165,7 +170,7 @@ export function Queue() {
                         startPlacing(t.key)
                       }}
                     >
-                      <PinIcon size={16} /> {unplaced ? 'Place on map' : 'Pin the exact spot'}
+                      <PinIcon size={14} /> {unplaced ? 'Place on map' : 'Pin the exact spot'}
                     </button>
                   )}
                 </div>
