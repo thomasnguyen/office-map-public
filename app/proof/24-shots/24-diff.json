@@ -1,0 +1,82 @@
+[
+  {
+    "name": "live-1-level1.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0,
+    "meanDiff": 0.05,
+    "maxDiff": 59
+  },
+  {
+    "name": "live-2-level2.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0,
+    "meanDiff": 0.05,
+    "maxDiff": 28
+  },
+  {
+    "name": "live-3-both.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0,
+    "meanDiff": 0.01,
+    "maxDiff": 33
+  },
+  {
+    "name": "live-4-pipe.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0,
+    "meanDiff": 0,
+    "maxDiff": 5
+  },
+  {
+    "name": "live-5-room.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0,
+    "meanDiff": 0,
+    "maxDiff": 9
+  },
+  {
+    "name": "still-1-level1.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0,
+    "meanDiff": 0,
+    "maxDiff": 0
+  },
+  {
+    "name": "still-2-level2.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0,
+    "meanDiff": 0,
+    "maxDiff": 0
+  },
+  {
+    "name": "still-3-both.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0,
+    "meanDiff": 0,
+    "maxDiff": 0
+  },
+  {
+    "name": "still-4-pipe.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0,
+    "meanDiff": 0,
+    "maxDiff": 0
+  },
+  {
+    "name": "still-5-room.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0,
+    "meanDiff": 0,
+    "maxDiff": 0
+  }
+]

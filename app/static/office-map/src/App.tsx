@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Scene } from './scene/Scene'
 import { FLOORS, FLOOR_NAMES, OFFICE_SOURCE, ROOMS } from './data/office'
-import { Builder } from './builder/Builder'
 import { useOfficeRev } from './builder/Preview'
 import { useBuilder } from './builder/state'
 import { planApi } from './forge'
@@ -13,6 +12,13 @@ import { Insights } from './ui/Insights'
 import { CategoryIcon, PlaceBanner, Queue } from './ui/Queue'
 import { ResolveDialog, RoomPanel } from './ui/RoomNotes'
 import { AgentChat } from './ui/AgentChat'
+
+/**
+ * The room builder, its floor-plan upload and their styles (about 36 KB) are only for the people who set the office
+ * up: fetched when the "Set up your office" button shows, so it is there by the time it is clicked.
+ */
+const builderCode = () => import('./builder/Builder')
+const Builder = lazy(() => builderCode().then((m) => ({ default: m.Builder })))
 
 /** the plan's floors by name, and both together when there are two; a one-floor office has no tabs */
 const views = (): { id: View; label: string }[] =>
@@ -146,6 +152,9 @@ function SetupButton() {
       .catch((e) => console.error('[office-map] could not check who may set up the office:', e))
     return () => void (live = false)
   }, [])
+  useEffect(() => {
+    if (admin) void builderCode()
+  }, [admin])
   if (!admin || source === 'loading') return null
   return (
     <button className="ghost small appbar-setup" onClick={() => openBuilder()} data-testid="setup-office">
@@ -174,7 +183,9 @@ export function App() {
         {!building && <SetupButton />}
       </header>
       {building ? (
-        <Builder />
+        <Suspense fallback={null}>
+          <Builder />
+        </Suspense>
       ) : (
         <div className="body">
           <Queue />

@@ -6,7 +6,7 @@ import { roomById, toWorldX, toWorldZ } from '../data/office'
 import { CATEGORIES, type Category, type Ticket } from '../data/tickets'
 import { isVisible, pinSpot, useStore } from '../store'
 import { crisp, useLabelLayer } from './labels'
-import { DROP_MS, FOV, HOVER_LIFT, SETTLE_MS, clamp01, damp, easeGlide, lift, reducedMotion, roomRise, setTransparent, xray } from './motion'
+import { DROP_MS, FOV, HOVER_LIFT, SETTLE_MS, ambient, cast, castSoon, clamp01, damp, easeGlide, lift, pace, reducedMotion, roomRise, setTransparent, stir, xray } from './motion'
 
 const DONE = '#aab2bd'
 const tmp = new THREE.Vector3()
@@ -105,6 +105,8 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
   const rimMat = useRef<THREE.MeshBasicMaterial>(null)
   const size = useRef(1)
   const rise = useRef(0)
+  /** where the pin stood, and how big, when its shadow was last drawn */
+  const shade0 = useRef({ on: false, x: 0, y: 0, z: 0, s: 1 })
   const labels = useLabelLayer()
   const dropAt = useStore((s) => s.drops[t.key])
   const pulseAt = useStore((s) => s.pulses[t.key])
@@ -145,9 +147,12 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
     let sx = 1
     let sy = 1
     let shown = true
+    // still falling, lifting, pulsing or changing size: ask for another frame
+    let moving = false
     const start = Math.max(dropAt ?? 0, shownAt.current)
     if (start && !reducedMotion) {
       const p = (now - start) / DROP_MS
+      if (p < 1 + SETTLE_MS / DROP_MS + 0.1) moving = true
       if (p < 0) shown = false
       else if (p < 1) {
         dropY = (1 - p * p) * 2.4
@@ -160,7 +165,11 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
     }
     // hover and selection lift the pin a little off the floor
     const up = selected || hovered ? 1 : 0
-    rise.current = reducedMotion ? up : damp(rise.current, up, 20, dt)
+    if (reducedMotion || Math.abs(rise.current - up) < 0.003) rise.current = up
+    else {
+      rise.current = damp(rise.current, up, 20, dt)
+      moving = true
+    }
     g.position.y = base + dropY + rise.current * 0.12
     // in the two-floor count, pins standing on top of each other step apart so every request can be counted
     g.position.x = toWorldX(spot.x) + (fan ? fan.x * xray.v : 0)
@@ -172,13 +181,36 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
     if (pulseAt) {
       const q = clamp01((now - pulseAt) / 650)
       if (q > 0 && q < 1) k *= 1 + 0.2 * Math.sin(Math.PI * q)
+      if (q < 1) moving = true
     }
-    size.current = reducedMotion ? k : damp(size.current, k, 14, dt)
+    // (a pin on a floor that is not showing has nothing to ease: it takes its size at once)
+    if (reducedMotion || !visible || Math.abs(size.current - k) < 0.002 * k) size.current = k
+    else {
+      size.current = damp(size.current, k, 14, dt)
+      moving = true
+    }
+    if (moving && visible) stir()
     const s = size.current
     g.scale.set(shown ? s * sx : 0.0001, shown ? s * sy : 0.0001, shown ? s * sx : 0.0001)
     // outside the pair, pins leave the picture altogether
     const o = inColumn ? 1 : 1 - xray.v
     g.visible = visible && o > 0.02
+    // its shadow is redrawn when it has moved, when it has grown by more than a twelfth, and when it comes to rest
+    // (turning the camera changes every pin's size by hairs every frame; redrawing all the shadows for that would
+    // cost more than the rest of the frame)
+    const c = shade0.current
+    const moved = g.visible !== c.on || (g.visible && (Math.abs(g.position.y - c.y) > 0.004 || Math.abs(g.position.x - c.x) > 0.004 || Math.abs(g.position.z - c.z) > 0.004))
+    const wasOn = c.on
+    if (moved || (g.visible && (Math.abs(g.scale.y - c.s) > 0.08 * c.s || (!moving && !pace.eyeMoving && g.scale.y !== c.s)))) {
+      c.on = g.visible
+      c.x = g.position.x
+      c.y = g.position.y
+      c.z = g.position.z
+      c.s = g.scale.y
+      // (a pin that is only riding its room up under the pointer can wait, like the room's own shadow)
+      if (moved && (moving || g.visible !== wasOn)) cast()
+      else castSoon()
+    }
     if (head.current) {
       head.current.opacity = o
       setTransparent(head.current, o < 0.995)
@@ -354,6 +386,7 @@ export function DraftPin() {
     if (!g) return
     const now = performance.now()
     if (merge) {
+      stir()
       // "+ add me": the draft flies into the existing request's pin, then is gone
       const q = clamp01((now - merge.t0) / 480)
       const e = easeGlide(q)
@@ -364,13 +397,16 @@ export function DraftPin() {
       return
     }
     if (!draft) return
-    g.position.set(toWorldX(draft.x), (draft.floor === 2 ? lift.y : 0) + Math.abs(Math.sin(clock.elapsedTime * 2.4)) * 0.07, toWorldZ(draft.z))
+    // the pulse runs at 30 frames a second while somebody is about, and comes to rest with the page
+    const live = pace.lively
+    if (live > 0) ambient(30)
+    g.position.set(toWorldX(draft.x), (draft.floor === 2 ? lift.y : 0) + Math.abs(Math.sin(clock.elapsedTime * 2.4)) * 0.07 * live, toWorldZ(draft.z))
     g.scale.setScalar(screenScale(camera, g.position, view.height))
     faceDot(dot.current, g, camera)
     if (ground.current) {
       const s = 1 + ((clock.elapsedTime * 1.2) % 1) * 1.4
       ground.current.scale.setScalar(s)
-      ;(ground.current.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - ((clock.elapsedTime * 1.2) % 1))
+      ;(ground.current.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - ((clock.elapsedTime * 1.2) % 1)) * live
     }
   })
   if (!draft && !merge) return null

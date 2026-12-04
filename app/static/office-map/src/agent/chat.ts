@@ -3,9 +3,10 @@
 // Outside Jira (vite dev, the self-test) the same agent code runs in this tab on the map's sample requests.
 import { inForge } from '../forge'
 import { useStore } from '../store'
-// plain JS shared with the backend: the very code behind the Rovo actions
+// plain JS shared with the backend: the very code behind the Rovo actions. Inside Jira the resolver runs it, so
+// the browser fetches it (14 KB) only outside Jira
 // @ts-expect-error no types for the backend module
-import { ask as localAsk, officeAgent, run as localRun } from '../../../../src/rovo.js'
+const rovoCode = () => import('../../../../src/rovo.js')
 
 export type Verb = 'GET' | 'CREATE' | 'UPDATE'
 export interface ReqCard { key: string; summary: string; status: string; room: string; kind: string; raised: string }
@@ -22,7 +23,8 @@ export interface Reply { text: string; actions: { key: string; verb: Verb }[]; c
 const bridge = () => import('@forge/bridge')
 
 /** A Jira that answers the agent's search from the requests on the map (outside Jira only). */
-function localAgent() {
+async function localAgent() {
+  const { officeAgent } = await rovoCode()
   const tickets = useStore.getState().tickets
   const now = Date.now()
   const cat = { open: 'new', progress: 'indeterminate', done: 'done' } as const
@@ -39,12 +41,12 @@ function localAgent() {
 
 export async function askAgent(text: string): Promise<Reply> {
   if (inForge()) return (await (await bridge()).invoke('agentAsk', { text })) as Reply
-  return localAsk(localAgent(), text)
+  return (await rovoCode()).ask(await localAgent(), text)
 }
 
 export async function runAction(action: string, inputs: Record<string, unknown>): Promise<{ answer: string; key?: string }> {
   if (inForge()) return (await (await bridge()).invoke('agentRun', { action, inputs })) as { answer: string; key?: string }
-  return localRun(localAgent(), action, inputs)
+  return (await rovoCode()).run(await localAgent(), action, inputs)
 }
 
 /** Rovo chat with the Office Map agent, where the site has Rovo. False anywhere else. */

@@ -34,6 +34,7 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `addme` | **yes** | After `kind:`: clicks "Add me to FAC-n" on the duplicate (sample requests only), checks the participant with the REST API |
 | `automation` | no | Opens FAC's Automation list, finds "Office Map agent: note on new requests", prints draft / enabled / disabled |
 | `shot:<file.png>` | no | 1440x900 screenshot |
+| `perf:<file.json>` | no | Queue page: measures the map and writes the numbers (frames drawn at rest, floor-switch and room-click stalls, orbit fps, click to settled, hidden tab). Run with `--chrome --dpr 2`: real Chrome on the Mac's GPU, as a Retina screen draws it. About 2 minutes |
 | `wait:<ms>` | no | Waits |
 | `nav` | no | Presses `[`: folds (or unfolds) Jira's own sidebar so the app gets the width. Jira remembers it, so press it again before you finish |
 | `top` | no | Scrolls the page so the Office Map frame sits near the top (help center form) |
@@ -131,6 +132,29 @@ It writes `app/proof/22-<round-name>/`: `full-*.png` (1440x900), `map-*.png` (th
 **Local, no deploy:** `node app/proof/22-local.mjs <outDir> [--only level1,level2,both,pipe,selected,portal] [--uncapped]` runs its own vite server and shoots the same views on the invented sample office at 1040x684, 2x. `22-film.mjs` films the load and a floor switch and tiles frame strips. `22-sw-fps.mjs <app dir>` reads the fps on the software renderer.
 
 **Gotchas:** after "Load sample office" Jira's search can take minutes to return the new requests, so the list (and the pins) lag the load. Judge a load by the sample panel's own `data-sample-count`, not by the list's `data-sample`. The walls nearest the camera fade above their sill, so a shot taken while the camera is still moving can catch a wall half open: wait 1.5 s after a camera move.
+
+## Drawing on demand, and measuring it (brief 24)
+
+**Purpose:** the map draws a frame only when something moves. At rest it draws nothing, so the GPU and the fan are quiet; nothing is drawn while the tab is hidden or the map is scrolled out of sight.
+
+**How it works (`app/static/office-map/src/scene/motion.ts`, bottom):** the canvas is `frameloop="demand"`. Anything still moving calls `stir()` inside its `useFrame`. Anything that changes from outside the frame loop (the store, the pointer, a texture arriving) calls `wake(ms)`. Motion that never ends (the repeat rooms' slow pulse, the draft pin) calls `ambient(fps)` and rests 20 s after the last pointer or key event. A shadow caster that moved calls `cast()`; the shadow map is redrawn only on those frames. `Pacer` in `Scene.tsx` owns the rest: the hidden-tab and off-screen stop, the shader warm-up, the time-step clamp.
+
+**If you add something that moves:** call `stir()` from its `useFrame` until it lands (snap it onto its target when it is within a hair, or it never lands). If it casts a shadow, call `cast()` while it moves. If it starts from a click handler or an effect and not from the store, call `wake()`. Without these it will not move at all: nothing draws by itself any more.
+
+**Measure:**
+```
+cd app && npm run build
+node e2e/perf.mjs --dist static/office-map/build --out /tmp/perf.json --shots /tmp/perf-shots   # local stand-in, sample office loaded
+node e2e/perf.mjs --dist static/office-map/build --only switch,room,insight                    # just the click stalls
+node e2e/perf.mjs --dist static/office-map/build --uncapped --only orbit                       # frame cost with vsync off
+node e2e/drive.mjs --site demo --chrome --dpr 2 queue sample:load perf:/tmp/site.json sample:remove   # the real site (writes: the sample office)
+node proof/24-diff.mjs <before shots> <after shots> <out dir>                                  # pixel diff and side-by-sides
+```
+The script counts frames itself (it wraps the WebGL draw calls and `requestAnimationFrame` before the page loads), so it reads any build the same way. `--only` takes `load,idle,rested,switch,room,insight,hover,settle,orbit,hidden`.
+
+**Evidence:** `app/proof/24-REPORT.md`, `app/proof/24-local-*.json`, `app/proof/24-site-*.json`, `app/proof/24-shots/`.
+
+**Gotchas:** other lanes use the same GPU, so one run can be 20% off the next: compare builds back to back, and repeat. With vsync off (`--uncapped`) the "longest task" numbers mean nothing (the main thread never rests); read only the frame rates there. Headless Chrome draws at 60 Hz; the owner's screen is 120 Hz, so the "before" idle number is twice as bad for a person as the script shows.
 
 ## Place on map
 

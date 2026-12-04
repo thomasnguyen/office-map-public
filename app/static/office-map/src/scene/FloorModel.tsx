@@ -12,7 +12,7 @@ import { isFresh } from './Notes'
 import { SLAB } from './Ground'
 import { crisp, useLabelLayer } from './labels'
 import { FLOOR_SURFACE, GLASS_OPACITY, finishMaterial, floorGeometry, surfaceMap, surfaceRoughness, surfaceSize, tintFor } from './materials'
-import { HOVER_LIFT, damp, hover, lift, perf, presence, reducedMotion, roomRise, setTransparent, standing, xray } from './motion'
+import { HOVER_LIFT, ambient, castSoon, damp, hover, lift, pace, perf, presence, reducedMotion, roomRise, setTransparent, standing, stir, wake, xray } from './motion'
 import { FINISHES, mergeParts, type Finish, type Part } from './parts'
 
 /** what a hovered room's floor leans towards: Jira's soft blue, so it reads as "you can open this" and not as heat */
@@ -75,7 +75,11 @@ function Piece({ geo, finish, ghost, kept, fine, facing, inColumn, paired }: Pie
       const over = Math.min(1, Math.max(0, (toCamera.x * facing.nx + toCamera.z * facing.nz - 0.16) / 0.2))
       // outside walls always; in the two-floor x-ray, the pair's own inside walls too
       const want = over * (facing.outside ? 1 : paired ? xray.v : 0)
-      open.current = reducedMotion ? want : damp(open.current, want, 7, dt)
+      if (reducedMotion || Math.abs(open.current - want) < 0.003) open.current = want
+      else {
+        open.current = damp(open.current, want, 7, dt)
+        stir()
+      }
       o *= 1 - OPEN * open.current
     }
     if (glass) mat.opacity = GLASS_OPACITY * o
@@ -84,9 +88,12 @@ function Piece({ geo, finish, ghost, kept, fine, facing, inColumn, paired }: Pie
       setTransparent(mat, o < 0.995)
       mat.depthWrite = o > 0.6
     }
-    mesh.current.visible = o > 0.01
+    const show = o > 0.01
     // glass does not throw a shadow, real or ghosted: only what is solid keeps its weight
-    mesh.current.castShadow = !glass && o > 0.5 && !(fine && perf.low)
+    const throws = !glass && o > 0.5 && !(fine && perf.low)
+    if (mesh.current.visible !== show || mesh.current.castShadow !== throws) castSoon()
+    mesh.current.visible = show
+    mesh.current.castShadow = throws
   })
   return <mesh ref={mesh} geometry={geo} material={mat} castShadow={!glass} receiveShadow={!glass} renderOrder={glass ? 3 : facing ? 2 : 0} />
 }
@@ -217,10 +224,13 @@ function Patch({ room, color, base, pulse, inColumn }: { room: Room; color: stri
   const mesh = useRef<THREE.Mesh>(null)
   const area = (room.x1 - room.x0) * (room.z1 - room.z0)
   const wash = Math.min(1, Math.max(0.42, Math.sqrt(20 / area)))
-  useFrame(({ clock }) => {
+  useFrame(() => {
     if (!mat.current || !mesh.current) return
-    // a repeat problem breathes: one slow swell every 3.2 s, never a flash
-    const breath = pulse && !reducedMotion ? 1 + 0.14 * Math.sin((clock.elapsedTime * Math.PI * 2) / 3.2) : 1
+    // a repeat problem breathes: one slow swell every 3.2 s, never a flash. So slow that 15 frames a second draw it
+    // as smoothly as 120 (under one step of colour a frame), and it comes to rest when the page is left alone
+    const live = pulse && mesh.current.parent?.visible ? pace.lively : 0
+    if (live > 0) ambient(15)
+    const breath = 1 + 0.14 * live * Math.sin((performance.now() * Math.PI * 2) / 3200)
     mat.current.opacity = Math.min(1, base * breath * wash * (inColumn ? 1 : 1 - 0.9 * xray.v))
     mesh.current.position.y = HEAT_Y + roomRise(room.id) * HOVER_LIFT
   })
@@ -273,6 +283,7 @@ function Outline({ room }: { room: Room }) {
     g.current.position.y = roomRise(room.id) * HOVER_LIFT
     // the line draws on in 160 ms
     const p = reducedMotion ? 1 : Math.min(1, (performance.now() - born) / 160)
+    if (p < 1) stir()
     for (const m of g.current.children) ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = p
   })
   return (
@@ -331,10 +342,12 @@ function RoomSlab({ room, visible, inColumn }: { room: Room; visible: boolean; i
         if (!visible) return
         e.stopPropagation()
         hover.room = room.id
+        wake()
         document.body.style.cursor = mode === 'browse' ? 'pointer' : 'crosshair'
       }}
       onPointerOut={() => {
         if (hover.room === room.id) hover.room = null
+        wake()
         document.body.style.cursor = ''
       }}
     >

@@ -6,7 +6,7 @@ import type * as THREE from 'three'
 import { roomById, toWorldX, toWorldZ } from '../data/office'
 import { isApproved, type RoomNote } from '../data/notes'
 import { isVisible, useStore } from '../store'
-import { HOVER_LIFT, clamp01, lift, presence, reducedMotion, roomRise, xray } from './motion'
+import { HOVER_LIFT, clamp01, lift, presence, reducedMotion, roomRise, stir, xray } from './motion'
 
 export const NOTE_GREEN = '#1f845a'
 
@@ -41,6 +41,7 @@ function Mark({ n, visible, inColumn }: { n: RoomNote; visible: boolean; inColum
     g.visible = visible && presence[room.floor].v > 0.5
     const t0 = born.get(room.id)
     const arrive = t0 && !reducedMotion ? clamp01((performance.now() - t0) / 420) : 1
+    if (arrive < 1) stir()
     const o = 0.95 * arrive * (inColumn ? 1 : 1 - 0.85 * xray.v)
     for (const m of g.children) ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = o
   })

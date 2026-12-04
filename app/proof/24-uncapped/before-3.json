@@ -1,0 +1,43 @@
+{
+  "label": "before-uncapped-3",
+  "url": "/var/folders/cx/6qm51v7d30n25l7rgvgncbwc0000gn/T/24-perf/before-dist ?standin",
+  "at": "2026-12-04T16:30:52.038Z",
+  "chrome": "158.0.8127.108",
+  "viewport": "1440x900@2x",
+  "uncapped": true,
+  "bundle": {
+    "entryJsKb": 1744.4,
+    "allJsKb": 2269.2,
+    "jsChunks": 6,
+    "cssKb": 52.4,
+    "texturesKb": 154.5,
+    "totalKb": 3931.9
+  },
+  "where": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+    "canvas": "2240x1280",
+    "css": "1120x640",
+    "dpr": 2,
+    "model": "maquette-7"
+  },
+  "switches": [],
+  "hover": {
+    "fps": 150.1,
+    "maxFrameGapMs": 12.8,
+    "longTasks": [],
+    "cpuMsPerFrame": 13.01
+  },
+  "settle": [],
+  "orbit": {
+    "fps": 149.3,
+    "interval": {
+      "p50": 6.8,
+      "p95": 7.7,
+      "max": 13.2
+    },
+    "drawsPerFrame": 410,
+    "trisPerFrame": 259003,
+    "cpuMsPerFrame": 12.84,
+    "longTasks": []
+  }
+}

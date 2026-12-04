@@ -1,0 +1,310 @@
+{
+  "where": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+    "canvas": "1080x960",
+    "css": "720x640",
+    "dpr": 1,
+    "model": "maquette-7"
+  },
+  "idle": {
+    "fps": 12.1,
+    "frames": 121,
+    "rafHz": 60,
+    "drawsPerFrame": 264,
+    "trisPerFrame": 140677,
+    "cpuMsPerFrame": 3.06,
+    "gpuProcessCpuPct": 0,
+    "rendererCpuPct": 4.9
+  },
+  "idleRested": {
+    "fps": 0,
+    "frames": 0,
+    "rendererCpuPct": 1.5
+  },
+  "switches": [
+    {
+      "name": "Level 1 to Level 2 (first time)",
+      "longestTaskMs": 43.1,
+      "busyMs": 155.2,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 33.3,
+      "frames": 56,
+      "top": [
+        "42.7 ms (program)",
+        "6.6 ms Et index-BQI9_vcJ.js:4232",
+        "6.4 ms p index-BQI9_vcJ.js:3830",
+        "6.4 ms (anonymous) index-BQI9_vcJ.js:4280",
+        "6.3 ms (anonymous)",
+        "4.6 ms updateMatrixWorld index-BQI9_vcJ.js:8",
+        "4 ms ht index-BQI9_vcJ.js:4232",
+        "3.7 ms renderBufferDirect index-BQI9_vcJ.js:4232"
+      ]
+    },
+    {
+      "name": "Level 2 to Both floors (first time)",
+      "longestTaskMs": 5,
+      "busyMs": 223.4,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 75,
+      "top": [
+        "31.1 ms (program)",
+        "15.9 ms p index-BQI9_vcJ.js:3830",
+        "10.6 ms renderBufferDirect index-BQI9_vcJ.js:4232",
+        "9.8 ms (anonymous) index-BQI9_vcJ.js:4280",
+        "8.5 ms s index-BQI9_vcJ.js:3830",
+        "8.1 ms m index-BQI9_vcJ.js:4181",
+        "7.5 ms Et index-BQI9_vcJ.js:4232",
+        "7.3 ms ht index-BQI9_vcJ.js:4232"
+      ]
+    },
+    {
+      "name": "Both floors to Level 1",
+      "longestTaskMs": 4.5,
+      "busyMs": 151.6,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 72,
+      "top": [
+        "31.2 ms (program)",
+        "9.2 ms p index-BQI9_vcJ.js:3830",
+        "7.3 ms (anonymous) index-BQI9_vcJ.js:4280",
+        "5.3 ms updateMatrixWorld index-BQI9_vcJ.js:8",
+        "5.2 ms renderBufferDirect index-BQI9_vcJ.js:4232",
+        "5.1 ms Et index-BQI9_vcJ.js:4232",
+        "4.3 ms (anonymous) Effects-MF2gQ_qD.js:1272",
+        "4 ms s index-BQI9_vcJ.js:3830"
+      ]
+    },
+    {
+      "name": "Level 1 to Level 2",
+      "longestTaskMs": 6.8,
+      "busyMs": 115.7,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 55,
+      "top": [
+        "27.3 ms (program)",
+        "6.2 ms p index-BQI9_vcJ.js:3830",
+        "5.9 ms updateMatrixWorld index-BQI9_vcJ.js:8",
+        "5.3 ms (garbage collector)",
+        "4.7 ms ht index-BQI9_vcJ.js:4232",
+        "4.1 ms (anonymous) index-BQI9_vcJ.js:4280",
+        "4.1 ms s index-BQI9_vcJ.js:3830",
+        "3.9 ms renderBufferDirect index-BQI9_vcJ.js:4232"
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1",
+      "longestTaskMs": 4.1,
+      "busyMs": 115.5,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 59,
+      "top": [
+        "25.2 ms (program)",
+        "6.1 ms p index-BQI9_vcJ.js:3830",
+        "5.4 ms Et index-BQI9_vcJ.js:4232",
+        "4.6 ms (anonymous) index-BQI9_vcJ.js:4280",
+        "4.5 ms renderBufferDirect index-BQI9_vcJ.js:4232",
+        "3.9 ms s index-BQI9_vcJ.js:3830",
+        "3.9 ms ht index-BQI9_vcJ.js:4232",
+        "3.8 ms updateMatrixWorld index-BQI9_vcJ.js:8"
+      ]
+    },
+    {
+      "name": "Level 1 to Both floors",
+      "longestTaskMs": 7.4,
+      "busyMs": 202.1,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 74,
+      "top": [
+        "30.8 ms (program)",
+        "14.5 ms p index-BQI9_vcJ.js:3830",
+        "10.5 ms renderBufferDirect index-BQI9_vcJ.js:4232",
+        "9.6 ms Et index-BQI9_vcJ.js:4232",
+        "8.8 ms (anonymous) index-BQI9_vcJ.js:4280",
+        "7.4 ms (garbage collector)",
+        "7 ms s index-BQI9_vcJ.js:3830",
+        "6.6 ms m index-BQI9_vcJ.js:4181"
+      ]
+    },
+    {
+      "name": "Both floors to Level 2",
+      "longestTaskMs": 5,
+      "busyMs": 140.8,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 73,
+      "top": [
+        "32.1 ms (program)",
+        "8 ms p index-BQI9_vcJ.js:3830",
+        "7.2 ms (anonymous) index-BQI9_vcJ.js:4280",
+        "6.1 ms updateMatrixWorld index-BQI9_vcJ.js:8",
+        "4.8 ms Et index-BQI9_vcJ.js:4232",
+        "4.1 ms m index-BQI9_vcJ.js:4181",
+        "4 ms ht index-BQI9_vcJ.js:4232",
+        "3.8 ms renderBufferDirect index-BQI9_vcJ.js:4232"
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1 (again)",
+      "longestTaskMs": 4.7,
+      "busyMs": 123.3,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 59,
+      "top": [
+        "26.1 ms (program)",
+        "6.9 ms p index-BQI9_vcJ.js:3830",
+        "6.3 ms updateMatrixWorld index-BQI9_vcJ.js:8",
+        "5.6 ms (anonymous) index-BQI9_vcJ.js:4280",
+        "4.9 ms (garbage collector)",
+        "4.8 ms renderBufferDirect index-BQI9_vcJ.js:4232",
+        "3.8 ms ht index-BQI9_vcJ.js:4232",
+        "3 ms (anonymous)"
+      ]
+    }
+  ],
+  "switchWorst": {
+    "longestTaskMs": 43.1,
+    "maxFrameGapMs": 33.3
+  },
+  "switchWarm": {
+    "longestTaskMs": 7.4,
+    "maxFrameGapMs": 16.8
+  },
+  "roomClick": {
+    "name": "Click a room (Harbour)",
+    "longestTaskMs": 21,
+    "busyMs": 172.5,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 33.3,
+    "frames": 86,
+    "top": [
+      "32 ms (program)",
+      "9.3 ms p index-BQI9_vcJ.js:3830",
+      "7.4 ms (anonymous) index-BQI9_vcJ.js:4280",
+      "7.1 ms updateMatrixWorld index-BQI9_vcJ.js:8",
+      "6 ms Et index-BQI9_vcJ.js:4232",
+      "5.9 ms renderBufferDirect index-BQI9_vcJ.js:4232",
+      "5.9 ms (garbage collector)",
+      "4.8 ms multiplyMatrices index-BQI9_vcJ.js:8"
+    ]
+  },
+  "roomClose": {
+    "name": "Close the room (Escape)",
+    "longestTaskMs": 8.6,
+    "busyMs": 146.4,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 81,
+    "top": [
+      "35.7 ms (program)",
+      "7 ms p index-BQI9_vcJ.js:3830",
+      "5.7 ms (anonymous) index-BQI9_vcJ.js:4280",
+      "5.7 ms updateMatrixWorld index-BQI9_vcJ.js:8",
+      "3.8 ms Et index-BQI9_vcJ.js:4232",
+      "3.7 ms traverse index-BQI9_vcJ.js:8",
+      "3.5 ms renderBufferDirect index-BQI9_vcJ.js:4232",
+      "3.3 ms s index-BQI9_vcJ.js:3830"
+    ]
+  },
+  "insightOpen": {
+    "name": "Open a repeat problem (first time)",
+    "longestTaskMs": 12,
+    "busyMs": 315,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 93,
+    "top": [
+      "42.5 ms (program)",
+      "23.1 ms p index-BQI9_vcJ.js:3830",
+      "15.4 ms Et index-BQI9_vcJ.js:4232",
+      "14.6 ms renderBufferDirect index-BQI9_vcJ.js:4232",
+      "14 ms s index-BQI9_vcJ.js:3830",
+      "12.7 ms (anonymous) index-BQI9_vcJ.js:4280",
+      "10 ms m index-BQI9_vcJ.js:4181",
+      "9.3 ms updateMatrixWorld index-BQI9_vcJ.js:8"
+    ]
+  },
+  "insightClose": {
+    "name": "Back to Level 1",
+    "longestTaskMs": 6,
+    "busyMs": 167.5,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 77,
+    "top": [
+      "26.1 ms (program)",
+      "12.2 ms p index-BQI9_vcJ.js:3830",
+      "7.5 ms renderBufferDirect index-BQI9_vcJ.js:4232",
+      "7.3 ms updateMatrixWorld index-BQI9_vcJ.js:8",
+      "6.5 ms Et index-BQI9_vcJ.js:4232",
+      "6.5 ms ht index-BQI9_vcJ.js:4232",
+      "6.3 ms (anonymous) index-BQI9_vcJ.js:4280",
+      "5.9 ms xt index-BQI9_vcJ.js:4232"
+    ]
+  },
+  "insightAgain": {
+    "name": "Open a repeat problem (again)",
+    "longestTaskMs": 9.7,
+    "busyMs": 297.1,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 92,
+    "top": [
+      "37.3 ms (program)",
+      "21.7 ms p index-BQI9_vcJ.js:3830",
+      "14 ms Et index-BQI9_vcJ.js:4232",
+      "12.7 ms renderBufferDirect index-BQI9_vcJ.js:4232",
+      "11.6 ms s index-BQI9_vcJ.js:3830",
+      "11.3 ms bindVertexArray",
+      "10.7 ms (anonymous) index-BQI9_vcJ.js:4280",
+      "9.9 ms ht index-BQI9_vcJ.js:4232"
+    ]
+  },
+  "hover": {
+    "fps": 54.5,
+    "maxFrameGapMs": 16.8,
+    "longTasks": [],
+    "cpuMsPerFrame": 2.68
+  },
+  "settle": [
+    {
+      "name": "Level 1 to Level 2",
+      "settledMs": 763,
+      "lastFrameMs": 3179
+    },
+    {
+      "name": "Level 2 to Both floors",
+      "settledMs": 1029,
+      "lastFrameMs": 3196
+    },
+    {
+      "name": "Both floors to Level 1",
+      "settledMs": 1013,
+      "lastFrameMs": 3163
+    }
+  ],
+  "orbit": {
+    "fps": 60,
+    "interval": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "max": 16.8
+    },
+    "drawsPerFrame": 358,
+    "trisPerFrame": 221023,
+    "cpuMsPerFrame": 3.35,
+    "longTasks": []
+  },
+  "hidden": {
+    "fps": 0,
+    "frames": 0
+  },
+  "at": "2026-12-04T16:40:11.645Z",
+  "page": "https://<site>/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449",
+  "chrome": "158.0.8127.108"
+}

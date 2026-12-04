@@ -1,0 +1,82 @@
+[
+  {
+    "name": "live-1-level1.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 2.86,
+    "meanDiff": 1.18,
+    "maxDiff": 147
+  },
+  {
+    "name": "live-2-level2.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 2.81,
+    "meanDiff": 1.17,
+    "maxDiff": 113
+  },
+  {
+    "name": "live-3-both.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 2.28,
+    "meanDiff": 0.86,
+    "maxDiff": 116
+  },
+  {
+    "name": "live-4-pipe.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0.59,
+    "meanDiff": 0.39,
+    "maxDiff": 116
+  },
+  {
+    "name": "live-5-room.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 2.31,
+    "meanDiff": 0.99,
+    "maxDiff": 121
+  },
+  {
+    "name": "still-1-level1.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 2.86,
+    "meanDiff": 1.18,
+    "maxDiff": 147
+  },
+  {
+    "name": "still-2-level2.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 2.81,
+    "meanDiff": 1.17,
+    "maxDiff": 113
+  },
+  {
+    "name": "still-3-both.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 2.28,
+    "meanDiff": 0.86,
+    "maxDiff": 116
+  },
+  {
+    "name": "still-4-pipe.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 0.59,
+    "meanDiff": 0.37,
+    "maxDiff": 116
+  },
+  {
+    "name": "still-5-room.png",
+    "w": 2880,
+    "h": 1800,
+    "differPct": 2.3,
+    "meanDiff": 0.98,
+    "maxDiff": 109
+  }
+]

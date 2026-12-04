@@ -17,6 +17,8 @@
 //                           (leaves the new spot there, with a warning)
 //   sample:load             WRITES: "Load sample office" (labelled Sample: / office-map-sample)
 //   sample:remove           WRITES: "Remove sample requests", confirm (deletes only the app's sample requests)
+//   perf:<file.json>        queue page: measure the map (frames drawn at rest, floor-switch stalls, orbit fps, click to
+//                           settled) and write the numbers. Reads only. Use --chrome --dpr 2 (real Chrome, the Mac's GPU)
 //   portal                  open the help center's "Report a maintenance issue" form, wait for the map panel
 //   room:<roomId>           click that room on the map: the room panel on the queue page, the pin on the portal panel
 //   note:make               WRITES: resolve the open sample request in Harbour (or the first placed one), approve the drafted
@@ -51,6 +53,7 @@ import { chromium, request } from 'playwright'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { queuePageUrl, DEFAULT_AUTH, readLocation, restoreLocation, LOCATION_PROP } from './lib.mjs'
+import { GPU_ARGS, PROBE, measure } from './perf.mjs'
 
 const CATEGORY_LABELS = { hvac: 'Heating & cooling', plumbing: 'Plumbing', electrical: 'Electrical', cleaning: 'Cleaning', av: 'AV & screens', furniture: 'Furniture', other: 'Other' }
 export const AUTOMATION_RULE = 'Office Map agent: note on new requests'
@@ -84,11 +87,12 @@ export function parseCli(argv) {
     const a = argv[i]
     if (a === '--headed') flags.headed = true
     else if (a === '--gpu') flags.gpu = true
+    else if (a === '--chrome') flags.chrome = true
     else if (a === '--restore') flags.restore = true
     else if (a === '--force') flags.force = true
     else if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=', 2)
-      if (!['site', 'project', 'timeout', 'auth', 'url', 'width'].includes(k)) throw new Error(`unknown flag ${a}`)
+      if (!['site', 'project', 'timeout', 'auth', 'url', 'width', 'dpr'].includes(k)) throw new Error(`unknown flag ${a}`)
       flags[k] = inline ?? argv[++i]
     } else actions.push(parseAction(a))
   }
@@ -135,6 +139,9 @@ export function parseAction(s) {
     case 'shot':
       if (!arg) throw new Error('shot:<file.png>')
       return { name, file: resolve(arg) }
+    case 'perf':
+      if (!arg) throw new Error('perf:<file.json>')
+      return { name, file: resolve(arg) }
     case 'wait':
       if (!/^\d+$/.test(arg)) throw new Error(`wait:<ms>, got ${s}`)
       return { name, ms: Number(arg) }
@@ -151,10 +158,14 @@ async function main() {
   const timeout = flags.timeout
 
   // --gpu: headless Chromium on the Mac's GPU (Metal), for shots and fps as a person's browser draws them
-  const browser = await chromium.launch(flags.gpu
+  // --chrome: the same in real Chrome (what perf: is measured in)
+  const browser = await chromium.launch(flags.chrome
+    ? { headless: !flags.headed, channel: 'chrome', args: GPU_ARGS }
+    : flags.gpu
     ? { headless: !flags.headed, channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }
     : { headless: !flags.headed, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
-  const context = await browser.newContext({ storageState: flags.auth, viewport: { width: Number(flags.width ?? 1440), height: 900 } })
+  const context = await browser.newContext({ storageState: flags.auth, viewport: { width: Number(flags.width ?? 1440), height: 900 }, ...(flags.dpr ? { deviceScaleFactor: Number(flags.dpr) } : {}) })
+  if (actions.some((a) => a.name === 'perf')) await context.addInitScript(PROBE) // counts draw calls and frames, in every frame
   await context.addInitScript(() => { window.__officeMapE2E = true }) // the map's screen probe, for room clicks
   const page = await context.newPage()
   let api = null
@@ -642,6 +653,18 @@ async function main() {
         mkdirSync(dirname(a.file), { recursive: true })
         await page.screenshot({ path: a.file })
         return `shot: ${a.file}`
+      case 'perf': {
+        // idle frames, floor-switch stalls, orbit fps, click to settled: see e2e/perf.mjs. Reads only.
+        await needQueue()
+        const lines = []
+        const out = await measure(page, app, { browser, log: (l) => { lines.push(l); console.log(l) } })
+        out.at = new Date().toISOString()
+        out.page = page.url().replace(/\/\/[^/]+/, '//<site>')
+        out.chrome = browser.version()
+        mkdirSync(dirname(a.file), { recursive: true })
+        writeFileSync(a.file, JSON.stringify(out, null, 2))
+        return `perf: wrote ${a.file}`
+      }
       case 'nav':
         await page.locator('body').click({ position: { x: 700, y: 95 } }).catch(() => {}) // focus the page, not the frame
         await page.keyboard.press('[')

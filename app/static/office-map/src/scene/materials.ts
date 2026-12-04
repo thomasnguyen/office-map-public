@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { RoomKind } from '../data/office'
+import { wake } from './motion'
 import type { Finish } from './parts'
 import birchUrl from './textures/birch-top.webp'
 import carpetUrl from './textures/carpet.webp'
@@ -32,7 +33,8 @@ const loader = new THREE.TextureLoader()
 export function surfaceMap(s: Surface): THREE.Texture {
   let t = loaded.get(s)
   if (!t) {
-    t = loader.load(SURFACES[s].url)
+    // the map draws only when asked: a texture that arrives after the first frame asks for one
+    t = loader.load(SURFACES[s].url, () => wake())
     t.wrapS = t.wrapT = THREE.RepeatWrapping
     t.colorSpace = THREE.SRGBColorSpace
     t.anisotropy = 8
