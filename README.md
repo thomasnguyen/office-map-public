@@ -20,7 +20,7 @@ DRAFT: install link · video link · Devpost link
 
 ## Why
 
-I don't work in facilities. I researched how offices report problems and what facilities teams use to see them, and found a real problem I think I can solve inside Jira Service Management. Here's what I found.
+Facilities teams get requests that don't say where, and they can't see when the same room keeps breaking. Office Map puts every request on a 3D map of the office, inside the Jira Service Management queue they already use. Big platforms solve this at a high price, and teams on JSM have had nothing. The evidence:
 
 - **Requests say what broke, not where.** "The tap is broken." Which tap? University facilities pages tell people to give the building, floor and room ([Georgetown](https://facilities.georgetown.edu/request/), [Bates](https://www.bates.edu/facility/customer-services/work-orders/), [Montana GSD](https://gsd.mt.gov/CFM/work-orders)), which I read as a sign people often leave them out. A facilities software vendor puts it plainly: requests "that simply state that a tap is broken, but don't specify a location... will require follow up with the facility user, or investigation by the facilities team" ([FMI Works](https://www.fmiworks.com/articles/common-maintenance-request-challenges); a vendor, not a study). I didn't find an independent study that measures the time lost, so I won't quote one.
 - **Repeat problems hide in a list.** Maintenance teams already hunt for "bad actor" assets that keep failing, by going through their work-order history ([Allied Reliability](https://www.alliedreliability.com/services/reliability-consulting/root-cause-analysis)). One technician at a large tech office noticed about ten broken-toilet-seat work orders over six years, all in the women's restrooms, from memory, not from a tool ([r/maintenance](https://www.reddit.com/r/maintenance/comments/1hx3ebp/all_my_broken_toilet_seat_work_orders_are_in)).
@@ -106,7 +106,7 @@ An overnight factory builds Office Map one brief at a time (`factory/FACTORY.md`
 
 ## What's next
 
-I want Office Map to be a real product, and the research has a hole: **demand isn't proven.** Every map or booking app for JSM I found has a small install count, 5 to 227 ([Marketplace](https://marketplace.atlassian.com/apps/1231234/maps-locations-and-territories-for-service-desks), checked 2026-12-03). That could mean the gap is real, or that few teams want a map. I found no figure for how many JSM customers run a facilities project, and a one-floor office may be fine with a room dropdown. So the next step is talking to facilities managers who run their requests in JSM, and finding out whether they'd use this every day.
+**Demand is the open question.** Every map or booking app for JSM I found has a small install count, 5 to 227 ([Marketplace](https://marketplace.atlassian.com/apps/1231234/maps-locations-and-territories-for-service-desks), checked 2026-12-03). That could mean the gap is real, or that few teams want a map. I found no figure for how many JSM customers run a facilities project, and a one-floor office may be fine with a room dropdown. So the next step is talking to facilities managers who run their requests in JSM, and finding out whether they'd use this every day.
 
 ## Run it
 

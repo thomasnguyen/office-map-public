@@ -14,7 +14,7 @@ DRAFT: install link · video link
 
 ## Inspiration
 
-I don't work in facilities. I wanted to build something that could become a real product, so I researched how offices report problems, and found one I think I can solve.
+Facilities teams get requests that don't say where, and they can't see when the same room keeps breaking. Office Map puts every request on a 3D map of the office, inside the Jira Service Management queue they already use.
 
 **Requests say what broke, not where.** "The tap is broken." Someone writes back to ask which tap, or walks the floor. University facilities pages tell people to give the building, floor and room ([Georgetown](https://facilities.georgetown.edu/request/), [Bates](https://www.bates.edu/facility/customer-services/work-orders/)), which I read as a sign people often leave them out. A facilities software vendor says a request that doesn't say where "will require follow up with the facility user, or investigation by the facilities team" ([FMI Works](https://www.fmiworks.com/articles/common-maintenance-request-challenges); a vendor, not a study). I looked for an independent study that measures the time this costs and didn't find one.
 
@@ -109,7 +109,7 @@ The **Office Map guide** macro puts the live map on a Confluence page, with Know
 
 ## What's next for Office Map
 
-I want this to be a real product, and my research has a hole: **demand isn't proven.** Every map or booking app for JSM I found has a small install count, 5 to 227 on 2026-12-03. That could mean the gap is real, or that few teams want a map, and a one-floor office may be fine with a room dropdown. So the first step is talking to facilities managers who run their requests in JSM.
+**Demand is the open question.** Every map or booking app for JSM I found has a small install count, 5 to 227 on 2026-12-03. That could mean the gap is real, or that few teams want a map, and a one-floor office may be fine with a room dropdown. So the first step is talking to facilities managers who run their requests in JSM.
 
 - **Turn on the Automation note,** once the site owner connects Automation to Rovo.
 - **Run it as a real help center customer,** with two customer accounts and an organization.
