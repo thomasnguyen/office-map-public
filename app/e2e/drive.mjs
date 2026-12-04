@@ -24,6 +24,9 @@
 //   guide                   open the Confluence office guide page (app/proof/10-page-url.txt) and wait for the macro
 //   repeat[:<n>]            queue page: open "Repeat problems"; with n, pick the nth one (a stacked pair opens Both floors)
 //   kind:<category>         portal: pick a category chip (plumbing, hvac, electrical, ...) and wait for the duplicate check
+//   addme                   WRITES: portal, after kind: click "Add me to <KEY>" on the duplicate (sample requests only),
+//                           wait for "You're now a request participant", check with the REST API. sample:remove
+//                           deletes the request, and the participant with it.
 //   automation              open the space's Automation list, find "Office Map agent: note on new requests", print its state
 //   shot:<file.png>         screenshot the page
 //   wait:<ms>               wait
@@ -65,7 +68,7 @@ export function parseAction(s) {
   const name = i === -1 ? s : s.slice(0, i)
   const arg = i === -1 ? '' : s.slice(i + 1)
   switch (name) {
-    case 'queue': case 'portal': case 'list': case 'automation': case 'nav': case 'top': return { name }
+    case 'queue': case 'portal': case 'list': case 'automation': case 'nav': case 'top': case 'addme': return { name }
     case 'floor':
       if (!(arg in FLOOR_TABS)) throw new Error(`floor:<1|2|both>, got ${s}`)
       return { name, floor: arg }
@@ -382,6 +385,27 @@ async function main() {
         if (dup) await app.locator('[data-testid="portal-dup"]').scrollIntoViewIfNeeded()
         await sleep(800)
         return `kind: ${CATEGORY_LABELS[a.kind]}; duplicate check: ${dup || 'none shown'}`
+      }
+      case 'addme': {
+        if (where !== 'portal') throw new Error('addme: needs portal, room: and kind: first')
+        const panel = app.locator('[data-testid="portal-panel"]')
+        const key = await panel.getAttribute('data-dup')
+        if (!key) throw new Error('addme: the panel shows no open request to join')
+        // only ever join a sample request: read it back first
+        const issue = await getJson(`/rest/api/3/issue/${encodeURIComponent(key)}?fields=summary,labels`)
+        if (!issue.fields.summary?.startsWith('Sample: ') || !issue.fields.labels?.includes('office-map-sample')) throw new Error(`addme: ${key} isn't a sample request; not joining it`)
+        const btn = app.getByRole('button', { name: `Add me to ${key}`, exact: true })
+        if (!(await btn.count())) throw new Error(`addme: no "Add me to ${key}" button (the panel says: ${(await app.locator('[data-testid="portal-dup"] .dup-why').textContent().catch(() => '?')).trim()})`)
+        await btn.click({ timeout: 10_000 })
+        await app.locator('[data-testid="portal-joined"], [data-testid="portal-panel"] .dup-err').first().waitFor({ timeout: 30_000 })
+        const err = app.locator('[data-testid="portal-panel"] .dup-err')
+        if (await err.count()) throw new Error(`addme: the panel says: ${(await err.textContent()).trim()}`)
+        const me = (await getJson('/rest/api/3/myself')).accountId
+        const parts = await getJson(`/rest/servicedeskapi/request/${encodeURIComponent(key)}/participant?limit=50`)
+        if (!(parts.values ?? []).some((u) => u.accountId === me)) throw new Error(`addme: Jira doesn't list you as a request participant on ${key}`)
+        await app.locator('[data-testid="portal-joined"]').scrollIntoViewIfNeeded()
+        await sleep(800)
+        return `WROTE addme: ${(await app.locator('[data-testid="portal-joined"] .dup-h').textContent()).trim()} (checked: Jira lists you among ${parts.values.length} participant(s))`
       }
       case 'automation': {
         await page.goto(`${origin}/jira/servicedesk/projects/${flags.project}/settings/automate#/rule-list?systemLabelId=project&sortKey=name&sortOrder=ASC`, { waitUntil: 'domcontentloaded', timeout })
