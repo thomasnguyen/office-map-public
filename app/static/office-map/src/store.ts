@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { FLOOR_GAP, roomById, stackedRooms, toWorldX, toWorldZ, type FloorId, type Room } from './data/office'
+import { FLOORS, FLOOR_GAP, findRoom, roomById, stackedRooms, toWorldX, toWorldZ, type FloorId, type Room } from './data/office'
 import { SEED_NOTES, fromStored, isApproved, type RoomNote } from './data/notes'
 import { SEED_TICKETS, type Category, type Ticket } from './data/tickets'
 import { computeInsights } from './insights'
@@ -136,7 +136,12 @@ interface State {
   /** add a request created elsewhere (Rovo chat); returns its key */
   addTicket: (t: Omit<Ticket, 'key'>) => string
   reset: () => void
+  /** the office plan changed (room builder, or a saved plan read at startup): forget what pointed at rooms that are gone, then read again */
+  officeChanged: (reload?: boolean) => void
 }
+
+/** A request whose room isn't on the plan any more shows as "No location yet". Only in memory: Jira keeps its property. */
+export const placedInPlan = (tickets: Ticket[]): Ticket[] => tickets.map((t) => (t.roomId && !findRoom(t.roomId) ? { ...t, roomId: null, x: null, z: null } : t))
 
 const STORE_KEY = 'office-map-poc.tickets.v2'
 const NOTES_KEY = 'office-map-poc.notes.v1'
@@ -354,7 +359,8 @@ export const useStore = create<State>((set, get) => ({
     if (!forge) return
     try {
       const stored = await notesApi.list()
-      set({ notes: stored.map((n) => fromStored(n)), notesError: null })
+      // a deleted room's notes stay in storage, hidden until a plan has that room again
+      set({ notes: stored.map((n) => fromStored(n)).filter((n) => findRoom(n.roomId)), notesError: null })
     } catch (e) {
       console.error('[office-map] could not read room notes:', e)
       set({ notesError: `Couldn't read room notes. ${message(e)}` })
@@ -626,5 +632,27 @@ export const useStore = create<State>((set, get) => ({
       focus: null,
       focusN: s.focusN + 1,
     }))
+  },
+
+  officeChanged: (reload = true) => {
+    set((s) => ({
+      tickets: placedInPlan(s.tickets),
+      notes: s.notes.filter((n) => findRoom(n.roomId)),
+      view: s.view === 'all' ? (FLOORS.length > 1 ? 'all' : 1) : FLOORS.includes(s.view) ? s.view : 1,
+      mode: 'browse',
+      placingKey: null,
+      selectedRoom: null,
+      selectedTicket: null,
+      draft: null,
+      activeInsight: null,
+      merge: null,
+      resolving: null,
+      focus: null,
+      focusN: s.focusN + 1,
+    }))
+    if (forge && reload) {
+      void get().loadRequests()
+      void get().loadNotes()
+    }
   },
 }))

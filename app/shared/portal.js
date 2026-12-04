@@ -18,10 +18,11 @@ export const CATEGORY_IDS = ['hvac', 'plumbing', 'electrical', 'cleaning', 'av',
 const CATEGORY_SET = new Set(CATEGORY_IDS)
 export const isCategory = (c) => typeof c === 'string' && CATEGORY_SET.has(c)
 
-/** Room ids on the plan look like "l1-kitchen". Checked before a room goes into JQL. */
-export const ROOM_ID = /^l[12]-[a-z]{2,20}$/
-/** The plan is 20 m by 12 m. */
-const inPlan = (x, z) => Number.isFinite(x) && Number.isFinite(z) && x >= 0 && x <= 20 && z >= 0 && z <= 12
+/** Room ids on the plan look like "l1-kitchen" (shared/plan.js). Checked before a room goes into JQL. */
+export { ROOM_ID } from './plan.js'
+import { LIMITS, ROOM_ID } from './plan.js'
+/** Inside the largest footprint a plan can have; whether the room exists is checked where it's shown. */
+const inPlan = (x, z) => Number.isFinite(x) && Number.isFinite(z) && x >= 0 && x <= LIMITS.maxSide && z >= 0 && z <= LIMITS.maxSide
 
 /**
  * Map colour from the words in the request. JSM requests don't carry the map's six kinds, so this is
@@ -38,9 +39,10 @@ export function guessCategory(text) {
   return 'other'
 }
 
-/** What the panel submits, rounded to centimetres. Null when the spot isn't on the plan. */
-export function panelValue(spot, category) {
+/** What the panel submits, rounded to centimetres. Null when the spot isn't on the plan (`size`: the plan's footprint). */
+export function panelValue(spot, category, size) {
   if (!spot || !ROOM_ID.test(String(spot.roomId)) || !inPlan(spot.x, spot.z)) return null
+  if (size && (spot.x > size.planW || spot.z > size.planD)) return null
   const r = (n) => Math.round(n * 100) / 100
   return { v: 1, roomId: spot.roomId, x: r(spot.x), z: r(spot.z), ...(isCategory(category) ? { category } : {}) }
 }

@@ -7,6 +7,8 @@ import { DEFAULT_PROJECT_KEY, isProjectKey, type JiraFetch } from './data/jira'
 import { parseBatch, type BeginResult, type SampleStore } from './data/sample'
 import { standIn, standInFetch, standInStore } from './standin'
 import type { StoredNote } from './data/notes'
+import type { OfficePlan } from './data/office'
+import { checkPlan } from '../../../shared/plan.js'
 
 /** True inside a Forge Custom UI iframe. */
 export function inForge(): boolean {
@@ -87,5 +89,49 @@ export const notesApi: NotesApi = STAND_IN
       approve: async (roomId, id) => (await (await bridge()).invoke('approveRoomNote', { roomId, id })) as StoredNote,
       remove: async (roomId, id) => {
         await (await bridge()).invoke('deleteRoomNote', { roomId, id })
+      },
+    }
+
+/** The company's own office plan (src/officePlan.js). Outside Forge (vite dev, the stand-in) it lives in this browser. */
+export interface PlanApi {
+  get: () => Promise<{ plan: OfficePlan | null; savedAt: string | null }>
+  /** admin: sees "Set up your office"; canEdit: may save (admins and the project's agents) */
+  access: () => Promise<{ admin: boolean; agent: boolean; canEdit: boolean }>
+  save: (plan: OfficePlan) => Promise<{ plan: OfficePlan; savedAt: string }>
+  reset: () => Promise<void>
+}
+
+const LOCAL_PLAN = 'office-map.plan.v1'
+const localPlan: PlanApi = {
+  get: async () => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LOCAL_PLAN) ?? 'null') as (OfficePlan & { savedAt?: string }) | null
+      const checked = raw ? checkPlan(raw) : null
+      return checked?.plan ? { plan: checked.plan, savedAt: raw?.savedAt ?? null } : { plan: null, savedAt: null }
+    } catch {
+      return { plan: null, savedAt: null }
+    }
+  },
+  // `?viewer` on the URL previews what someone who may not edit sees
+  access: async () => (new URLSearchParams(location.search).has('viewer') ? { admin: false, agent: false, canEdit: false } : { admin: true, agent: false, canEdit: true }),
+  save: async (plan) => {
+    await new Promise((r) => setTimeout(r, 300))
+    const checked = checkPlan(plan)
+    if (!checked.plan) throw new Error(checked.error)
+    const savedAt = new Date().toISOString()
+    localStorage.setItem(LOCAL_PLAN, JSON.stringify({ ...checked.plan, savedAt }))
+    return { plan: checked.plan, savedAt }
+  },
+  reset: async () => localStorage.removeItem(LOCAL_PLAN),
+}
+
+export const planApi: PlanApi = !inForge()
+  ? localPlan
+  : {
+      get: async () => (await (await bridge()).invoke('getOfficePlan', {})) as { plan: OfficePlan | null; savedAt: string | null },
+      access: async () => (await (await bridge()).invoke('officePlanAccess', {})) as { admin: boolean; agent: boolean; canEdit: boolean },
+      save: async (plan) => (await (await bridge()).invoke('saveOfficePlan', { plan })) as { plan: OfficePlan; savedAt: string },
+      reset: async () => {
+        await (await bridge()).invoke('resetOfficePlan', {})
       },
     }

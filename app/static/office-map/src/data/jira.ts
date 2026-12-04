@@ -7,7 +7,7 @@
 //
 // Nothing here touches @forge/bridge: every call goes through the `JiraFetch` it's given, so unit
 // tests run it against a fake Jira (app/test/jira.test.mjs) and the app passes the bridge's requestJira.
-import { ROOMS } from './office.ts'
+import { findRoom } from './office.ts'
 import type { Category, Channel, Status, Ticket } from './tickets.ts'
 import { APP_PROPERTY_KEY, guessCategory, parsePanelProperty } from '../../../../shared/portal.js'
 
@@ -75,8 +75,6 @@ export function propertyPath(issueKey: string): string {
   return `/rest/api/3/issue/${encodeURIComponent(issueKey)}/properties/${encodeURIComponent(LOCATION_PROPERTY)}`
 }
 
-const roomIds = new Set(ROOMS.map((r) => r.id))
-
 /**
  * A stored spot, checked: a known room and finite coordinates. Anything else (a room deleted from the
  * plan, a hand-edited property) counts as "no spot", so the request shows "Place on map" again.
@@ -84,7 +82,7 @@ const roomIds = new Set(ROOMS.map((r) => r.id))
 export function parseLocation(raw: unknown): PinLocation | null {
   if (!raw || typeof raw !== 'object') return null
   const { roomId, x, z } = raw as Record<string, unknown>
-  if (typeof roomId !== 'string' || !roomIds.has(roomId)) return null
+  if (typeof roomId !== 'string' || !findRoom(roomId)) return null
   if (typeof x !== 'number' || typeof z !== 'number' || !Number.isFinite(x) || !Number.isFinite(z)) return null
   return { roomId, x, z }
 }

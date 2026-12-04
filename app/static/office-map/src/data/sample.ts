@@ -17,7 +17,7 @@
 // Like jira.ts, nothing here touches @forge/bridge: the Jira calls go through a `JiraFetch` and storage
 // through a `SampleStore`, so app/test/sample.test.mjs runs it against a fake Jira.
 import { SEED_TICKETS, type Ticket } from './tickets.ts'
-import { ROOMS } from './office.ts'
+import { SAMPLE } from './office.ts'
 import {
   JSON_HEADERS, LOCATION_PROPERTY, SAMPLE_PROPERTY, fail, isProjectKey, locationValue, parseSampleMarker,
   type JiraFetch, type JiraResponse, type PinLocation,
@@ -102,7 +102,8 @@ export function sampleTickets(): Ticket[] {
 export function sampleSpot(t: Ticket): PinLocation | null {
   if (!t.roomId) return null
   if (t.x != null && t.z != null) return locationValue({ roomId: t.roomId, x: t.x, z: t.z })
-  const room = ROOMS.find((r) => r.id === t.roomId)
+  // always the sample office's rooms: under a company's own plan these show as "No location yet"
+  const room = SAMPLE.rooms.find((r) => r.id === t.roomId)
   return room ? locationValue({ roomId: room.id, x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 }) : null
 }
 

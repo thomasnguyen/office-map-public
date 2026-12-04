@@ -1,7 +1,9 @@
 import '@fontsource-variable/inter'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { inForge } from './forge'
+import { inForge, planApi } from './forge'
+import { setOffice } from './data/office'
+import { useStore } from './store'
 import { PortalPanel } from './portal/PortalPanel'
 import { Guide } from './ui/Guide'
 import './styles.css'
@@ -26,9 +28,25 @@ async function where(): Promise<Where> {
 
 const root = createRoot(document.getElementById('root')!)
 
+/**
+ * The company's own office, if the room builder saved one (src/officePlan.js); else the sample office stays.
+ * Read before the first render, so the map never shows the sample first. A slow or failed read keeps the sample.
+ */
+async function loadOffice() {
+  try {
+    const got = await Promise.race([planApi.get(), new Promise<null>((r) => setTimeout(() => r(null), 8000))])
+    if (got?.plan) {
+      setOffice(got.plan, 'saved')
+      useStore.getState().officeChanged(false)
+    }
+  } catch (e) {
+    console.error('[office-map] could not read the office plan; showing the sample office:', e)
+  }
+}
+
 // No StrictMode: its double mount makes drei's <Html> labels warn about unmounting during render (dev-only noise).
-where().then(
-  (w) => {
+Promise.all([where(), loadOffice()]).then(
+  ([w]) => {
     // the help center frame and the macro frame size themselves to the content, so the page can't be 100% tall there
     if (w === 'portal') document.documentElement.classList.add('in-portal')
     if (w === 'guide') document.documentElement.classList.add('in-guide')

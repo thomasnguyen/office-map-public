@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Scene } from '../scene/Scene'
 import { useStore, type View } from '../store'
-import { BUILDING, FLOOR_NAMES, ROOMS, roomById } from '../data/office'
+import { BUILDING, FLOORS, FLOOR_NAMES, OFFICE_SOURCE, ROOMS, roomById } from '../data/office'
 import { STATUS_LABEL, type Ticket } from '../data/tickets'
 import { inForge } from '../forge'
 import { AppIcon } from './AppIcon'
@@ -22,21 +22,28 @@ export interface StoredNote {
   createdAt: string | null
 }
 
-const PLACES = ['l1-kitchen', 'l1-reception', 'l1-bath', 'l2-bath', 'l2-lounge', 'l2-library', 'l2-wellness', 'l1-harbour', 'l1-summit', 'l2-board']
+const SAMPLE_PLACES = ['l1-kitchen', 'l1-reception', 'l1-bath', 'l2-bath', 'l2-lounge', 'l2-library', 'l2-wellness', 'l1-harbour', 'l1-summit', 'l2-board']
 
-const VIEWS: { id: View; label: string }[] = [
-  { id: 1, label: 'Level 1' },
-  { id: 2, label: 'Level 2' },
-  { id: 'all', label: 'Both floors' },
-]
+/** the rooms people look for: a hand-picked list on the sample office, every room but halls and stairs on a company's own */
+const places = () => (OFFICE_SOURCE === 'sample' ? SAMPLE_PLACES : ROOMS.filter((r) => r.kind !== 'hall').slice(0, 14).map((r) => r.id))
+
+/** the plan's floors by name, and both together when there are two */
+const views = (): { id: View; label: string }[] =>
+  FLOORS.length > 1
+    ? [
+        { id: 1, label: FLOOR_NAMES[1] },
+        { id: 2, label: FLOOR_NAMES[2] },
+        { id: 'all', label: 'Both floors' },
+      ]
+    : []
 
 function FloorBar() {
   const view = useStore((s) => s.view)
   const setView = useStore((s) => s.setView)
   return (
     <div className="floorbar compact guide-floorbar">
-      <div className="seg" role="tablist">
-        {VIEWS.map((v) => (
+      <div className="seg" role="tablist" hidden={FLOORS.length < 2}>
+        {views().map((v) => (
           <button key={String(v.id)} role="tab" aria-selected={view === v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
             {v.label}
           </button>
@@ -189,7 +196,7 @@ export function Guide() {
         <section>
           <h3>Where things are</h3>
           <ul className="plain links">
-            {PLACES.map((id) => (
+            {places().map((id) => (
               <li key={id}>
                 <button className="link" onClick={() => selectRoom(id)}>
                   {roomById(id).name}
