@@ -10,3 +10,7 @@ Done when:
 
 ### Coordinator note (2026-12-04T03:15)
 The 'with a session it writes at least 2 screenshots of the real site' half of Done when depends on brief 02 (the owner's one login, a human row that doesn't hold up the queue). Reviewers judge it by the local self-test (built app in a cross-origin iframe) and the no-session path. The real-site run is owed after 02: node app/e2e/judge-path.mjs --site demo --out /tmp/jp. The dev-site project key FAC is unverified.
+
+
+### Coordinator note (2026-12-04T03:22)
+Review round 1: opus PASS; astra FAIL (host-page console errors ignored by default); fable tie-break FAIL: keep the app-scoped default and --strict, but two app-frame errors exit 0 (non-Error throw or rejection; a failed request on another origin from the app frame). Worker sent back once with the fable fix. For the lead: after 02 the scripted judge-path check runs with the default --site dev and project FAC (unverified); if the login is saved on the demo site, factory/checks.mjs may need --site demo.
