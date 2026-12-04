@@ -10,6 +10,9 @@ import { review } from './review.mjs'
 const dry = process.argv.includes('--dry')
 const LOCK = join(STATE, 'tick.lock')
 
+// the Paseo coordinator runs the queue now; this headless tick only runs if re-enabled
+if (existsSync(join(STATE, 'tick-disabled'))) process.exit(0)
+
 // ---- one tick at a time; a lock older than 3 hours is a crashed run
 if (existsSync(LOCK) && Date.now() - statSync(LOCK).mtimeMs < 3 * 3600e3) process.exit(0)
 writeFileSync(LOCK, String(process.pid))

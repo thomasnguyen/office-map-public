@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+// The coordinator's one command for the queue. Workers build; this keeps state, lanes, checks and merges honest.
+//   node factory/loop.mjs next                      → pauses, next brief (promotes queued rows in order), counts
+//   node factory/loop.mjs lane <id>                 → create (or reuse) the brief's worktree; prints its path
+//   node factory/loop.mjs set <id> <status>         → ready | doing | blocked | done | skipped (commits the roadmap)
+//   node factory/loop.mjs checks <id>               → scripted gate in the lane; writes a run folder; prints the summary
+//   node factory/loop.mjs merge <id> "<title>"      → commit the lane, merge to main, push, remove the lane
+//   node factory/loop.mjs note <id> "<text>"        → append a "Coordinator note" to the brief
+//   node factory/loop.mjs pause <claude|codex> [hours] → after a usage-limit error
+import { appendFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { runChecks } from './checks.mjs'
+import { REPO, STATE, briefPath, log, pause, pausedUntil, readRoadmap, run, setStatus } from './lib.mjs'
+
+const [cmd, id, ...rest] = process.argv.slice(2)
+const laneOf = (i) => join(STATE, 'lanes', i)
+const runsOf = (i) => (existsSync(join(STATE, 'runs')) ? readdirSync(join(STATE, 'runs')).filter((d) => d.endsWith(`-${i}`)).sort() : [])
+
+async function commitFactory(msg) {
+  await run('git', ['add', 'factory/roadmap.md', 'factory/briefs'])
+  await run('git', ['commit', '-q', '-m', `factory: ${msg}`])
+  await run('git', ['push', '-q'])
+}
+
+if (cmd === 'next') {
+  let rows = readRoadmap()
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].status !== 'queued') continue
+    if (rows.slice(0, i).every((r) => ['done', 'skipped', 'human'].includes(r.status))) {
+      setStatus(rows[i].id, 'ready')
+      await commitFactory(`${rows[i].id} ready`)
+    }
+    break
+  }
+  rows = readRoadmap()
+  const counts = rows.reduce((m, r) => ((m[r.status] = (m[r.status] ?? 0) + 1), m), {})
+  const doing = rows.filter((r) => ['doing', 'running'].includes(r.status))
+  const next = rows.find((r) => r.status === 'ready')
+  console.log(`usage: claude ${pausedUntil('claude') ? `paused until ${pausedUntil('claude')}` : 'ok'} · astra ${pausedUntil('codex') ? `paused until ${pausedUntil('codex')}` : 'ok'}`)
+  console.log(`counts: ${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')}`)
+  console.log(`in progress: ${doing.map((r) => r.id).join(', ') || 'none'}`)
+  console.log(next ? `next: ${next.id} [${next.tags.join(' ') || 'build'}] ${next.title}\nbrief: ${briefPath(next.id)}\nruns so far: ${runsOf(next.id).length}` : 'next: none (queue empty or waiting on a human row)')
+  const human = rows.filter((r) => ['human', 'gate', 'blocked'].includes(r.status)).map((r) => `${r.id} (${r.status})`)
+  if (human.length) console.log(`needs a person or a decision: ${human.join(', ')}`)
+} else if (cmd === 'lane') {
+  const lane = laneOf(id)
+  if (!existsSync(lane)) await run('git', ['worktree', 'add', '-B', `factory/${id}`, lane, 'main'])
+  console.log(lane)
+} else if (cmd === 'set') {
+  const status = rest[0] === 'doing' ? 'running' : rest[0]
+  setStatus(id, status)
+  await commitFactory(`${id} ${status}`)
+  log({ kind: status === 'running' ? 'start' : status, id })
+  console.log(`${id} → ${status}`)
+} else if (cmd === 'checks') {
+  const lane = laneOf(id)
+  const runDir = join(STATE, 'runs', `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-${id}`)
+  mkdirSync(runDir, { recursive: true })
+  await run('git', ['add', '-A'], { cwd: lane })
+  await run('git', ['commit', '-q', '-m', `${id}: work in progress`], { cwd: lane })
+  // proof screenshots the worker saved travel with the run, so reviewers see them
+  await run('/bin/zsh', ['-c', `cp ${lane}/app/proof/*.png ${runDir}/ 2>/dev/null; true`])
+  const r = await runChecks(lane, runDir)
+  console.log(`run: ${runDir}\nchecks: ${r.pass ? 'PASS' : 'FAIL'}`)
+  for (const c of r.results) console.log(`- ${c.name}: ${c.skipped ? 'skipped' : c.ok ? 'ok' : 'FAILED'}${!c.ok && !c.skipped ? `\n${c.tail}` : ''}`)
+  log({ kind: 'checks', id, pass: r.pass, runDir })
+} else if (cmd === 'merge') {
+  const lane = laneOf(id)
+  await run('git', ['add', '-A'], { cwd: lane })
+  await run('git', ['commit', '-q', '-m', `${id}: ${rest[0] ?? 'done'}`], { cwd: lane })
+  const m = await run('git', ['merge', '--no-ff', '-q', '-m', `merge ${id}: ${rest[0] ?? ''}`, `factory/${id}`], { cwd: REPO })
+  if (m.code !== 0) {
+    await run('git', ['merge', '--abort'])
+    console.log(`merge conflict: ${m.err.slice(0, 400)}`)
+    process.exit(1)
+  }
+  setStatus(id, 'done')
+  await commitFactory(`${id} done`)
+  await run('git', ['worktree', 'remove', '--force', lane])
+  log({ kind: 'merged', id, title: rest[0] ?? '', runDir: join(STATE, 'runs', runsOf(id).at(-1) ?? '') })
+  console.log(`${id} merged and pushed`)
+} else if (cmd === 'pause') {
+  // `pause claude` after a usage-limit error: workers on that provider wait 5 hours (or the given hours)
+  const hours = Number(rest[0] ?? 5)
+  const until = pause(id, `manual pause ${hours}h|${Math.round(Date.now() / 1000 + hours * 3600)}`)
+  console.log(`${id} paused until ${until}`)
+} else if (cmd === 'note') {
+  appendFileSync(briefPath(id), `\n\n### Coordinator note (${new Date().toISOString().slice(0, 16)})\n${rest.join(' ')}\n`)
+  await commitFactory(`${id} note`)
+  console.log('noted')
+} else {
+  console.log('usage: loop.mjs next | lane <id> | set <id> <status> | checks <id> | merge <id> "<title>" | note <id> "<text>"')
+}
