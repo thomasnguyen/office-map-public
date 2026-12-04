@@ -1,0 +1,13 @@
+# 19-room-builder: Your own office, drawn in two minutes
+
+Today every customer sees the same built-in sample office (`app/static/office-map/src/data/office.ts`: `ROOMS`, `OPENINGS`, `PLAN_W`, `PLAN_D`, `BUILDING`, `FLOOR_NAMES`, imported by 14 files). A company needs its own building. Build an in-app room builder for the facilities admin.
+
+- **Storage:** the office plan lives in Forge KVS (key `office:plan`, shape `{ building, planW, planD, floors: [{id, name}], rooms: Room[], openings: Opening[] }`, same `Room`/`Opening` types as office.ts). A resolver returns it; only Jira admins or the project's agents can save it (check permissions in the resolver).
+- **Loading without a rewrite:** keep office.ts's exports, but make them live (`export let ROOMS = SAMPLE_ROOMS` etc.) plus `setOffice(plan)`. At startup (queue page, help center panel, Confluence guide, Rovo actions on the backend) load the saved plan and call `setOffice` before the first render. With no saved plan, the sample office stays, so nothing changes for the demo. Don't touch `src/scene/` beyond what's unavoidable: lane 15 is polishing it right now, and the scene already derives everything from these exports.
+- **The builder UI** (a "Set up your office" entry on the queue page, admins only): name the building and floors (1 or 2 floors for now; FloorId stays 1 | 2), set the footprint in metres, then per floor draw rectangular rooms on a snapping grid (drag to create, drag edges to resize, delete), name each one and pick its kind from the existing RoomKind list. Doors: click a wall to add an opening. A live 3D preview beside the grid, using the existing scene. Save writes `office:plan`. "Start from the sample office" copies the sample in so they can edit it. "Reset to sample" deletes the saved plan.
+- **Existing data:** requests store `officeMap.location` with a room id. If a saved plan removes a room that requests point at, warn before saving and list those requests ("3 requests are placed in Kitchen; they'll show as 'No location yet'"). Never rewrite request properties automatically.
+- **The look:** calm and Jira-native like the rest (the prototype's DESIGN.md); grid, handles and labels crisp. No toy.
+- Room notes are keyed by room id; deleting a room keeps its notes in storage but hides them.
+
+Done when:
+- On the demo site: an admin draws a small one-floor office (at least four rooms, one door), saves, and the queue page, the help center map and the Confluence guide all show it in 3D (shots). Placing a sample request in one of the new rooms works (judge-path step or drive.mjs). "Reset to sample" brings the sample office back, and the demo site is left on the sample office at the end of the run.
