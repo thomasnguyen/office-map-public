@@ -1,0 +1,23 @@
+Judge path, Office Map agent (chat panel and Rovo): https://one-atlas-mxlo.atlassian.net
+  sample office loaded: FAC requests from Jira · 25 sample
+  chat: What keeps breaking in the office?
+    get-repeat-problems | GET | 3 repeat problems in the last 90 days (3 or more requests of one kind in one room). The biggest: 8 plumbing requests in Level 2 Bathrooms and Level 1 Bathrooms directly below. Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack. The requests show where and how often, not why: treat these as places worth 
+  01-agent-chat-what-keeps-breaking.png  In-app chat: "What keeps breaking in the office?"
+  chat: The aircon in Harbour is freezing
+    find-matching-request | GET | That looks already reported: FAC-521 "Sample: Harbour is freezing again" (Waiting for support, raised today). I can add you as a request participant so you get the same updates, instead of a second request. | FAC-521 Sample: Harbour is freezing again | Waiting for support · Level 1 Harbour · today | UPDATE Add you as a request participant on FAC-521 | Add me | Not now
+  02-agent-chat-harbour.png  In-app chat: "The aircon in Harbour is freezing" offers Add me
+  03-agent-chat-added.png  Confirmed: added as a request participant (UPDATE add-participant)
+  chat: Sample: the chair in the Boardroom wobbles
+    find-matching-request | GET | Nothing like that is open in Level 2 Boardroom. I can raise a furniture request there. | CREATE Raise "Sample: the chair in the Boardroom wobbles" in Level 2 Boardroom | Raise request | Not now
+  04-agent-chat-raised.png  Confirmed: raised FAC-527 (CREATE create-request), labelled sample
+  deleted FAC-527 (labelled office-map-sample, created by this run)
+  05-rovo-agent-picked.png  Rovo chat with Office Map agent selected
+  06-rovo-answer-1.png  Rovo: "What keeps breaking in the office?"
+  07-rovo-answer-2.png  Rovo: "The aircon in Harbour is freezing"
+  rovo: What keeps breaking in the office?
+    There are 3 repeat problems in the office from the last 90 days. | Level 2 Bathrooms (Plumbing): 8 requests (6 on Level 2 and 2 directly below on Level 1). Bathrooms are usually stacked on the same pipes, so it is worth a plumber checking the drain stack. | Level 1 Harbour (Heating & cooling): 4 requests. It is worth checking the room's air supply and thermostat zone. | Level 1 Kitchen (Plumbing): 3 requests. It is worth a plumber checking the drain line rather than just clearing individual blockages.
+  rovo: The aircon in Harbour is freezing
+    That looks already reported: FAC-521 "Sample: Harbour is freezing again" (Waiting for support, raised today). I can add you as a request participant so you get the same updates, instead of a second request.
+  sample office removed; 21 other open requests, same as before
+(14 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+PASS: 7 screenshots in factory/state/lanes/08-rovo-agent/app/proof/08-judge-path-rovo, 0 failed steps, 0 failing console errors

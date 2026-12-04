@@ -7,6 +7,8 @@
 //   can't reach the sample-office storage calls.
 // - room notes (notes.js): written, approved and deleted from the queue page; approved ones read by the
 //   help center too.
+// - agentAsk / agentRun and the rovo* exports: the Office Map agent (rovo.js), in Rovo and in the
+//   queue page's chat panel.
 // - copySpotHandler: trigger that copies a help center request's spot to officeMap.location (portal.js).
 // Named imports only: @forge/resolver is CommonJS, and a default import of it from this ES module
 // gives the module object, not the class ("Resolver is not a constructor" on the demo site, 4.3.0).
@@ -16,6 +18,7 @@ import { asApp, asUser, assumeTrustedRoute } from '@forge/api'
 import { sampleStorage } from './sampleStorage.js'
 import { copySpot, portalResolvers } from './portal.js'
 import { notesStore } from './notes.js'
+import { ask, officeAgent, run } from './rovo.js'
 
 // every path portal.js builds encodes its variable parts (keys, ids) itself
 const jiraAsApp = (path, init) => asApp().requestJira(assumeTrustedRoute(path), init)
@@ -23,7 +26,50 @@ const jiraAsApp = (path, init) => asApp().requestJira(assumeTrustedRoute(path), 
 const jiraAsUser = (path, init) => asUser().requestJira(assumeTrustedRoute(path), init)
 
 const notes = notesStore(kvs, WhereConditions)
-export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes })
+const confluenceAsUser = (path, init) => asUser().requestConfluence(assumeTrustedRoute(path), init)
+
+/** The Office Map agent for one caller: every Jira and Confluence call as that person (src/rovo.js). */
+function agentFor(accountId, projectKey) {
+  return officeAgent({
+    jira: jiraAsUser,
+    confluence: confluenceAsUser,
+    notes: { list: () => notes.listNotes({ payload: {} }), addDraft: notes.addDraft },
+    accountId,
+    projectKey: typeof projectKey === 'string' && /^[A-Z][A-Z0-9_]{0,49}$/.test(projectKey) ? projectKey : undefined,
+  })
+}
+
+// the in-app chat panel on the queue page: the same actions as the Rovo agent, for sites without Rovo
+const chat = {
+  agentAsk: async (req) => ask(agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.text),
+  agentRun: async (req) => run(agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.action, req.payload?.inputs),
+}
+
+export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes, ...chat })
 // the help center reads approved room notes only (getRoomNotes, listNotes); it can't write them
 export const portalHandler = makeResolver({ ...portalResolvers(jiraAsApp, jiraAsUser), getRoomNotes: notes.getRoomNotes, listNotes: notes.listNotes })
 export const copySpotHandler = copySpot(jiraAsApp)
+
+// Rovo `action` modules (manifest.yml), one function each. Rovo passes the inputs as the payload; who is
+// asking comes from the invocation context, never from an input the model filled in.
+const callerOf = (payload, context) => context?.principal?.accountId ?? payload?.context?.accountId ?? null
+const rovoAction = (key) => async (payload, context) => {
+  const inputs = { ...(payload ?? {}) }
+  delete inputs.context
+  try {
+    return await agentFor(callerOf(payload, context)).actions[key](inputs)
+  } catch (e) {
+    console.error(`[office-map] rovo ${key} failed: ${e?.message ?? e}`)
+    return { answer: `Office Map couldn't do that: ${String(e?.message ?? e).slice(0, 200)}` }
+  }
+}
+export const rovoGetRepeatProblems = rovoAction('get-repeat-problems')
+export const rovoGetOpenRequests = rovoAction('get-open-requests')
+export const rovoFindMatchingRequest = rovoAction('find-matching-request')
+export const rovoGetRoomNotes = rovoAction('get-room-notes')
+export const rovoDraftRoomNote = rovoAction('draft-room-note')
+export const rovoDraftContractorBrief = rovoAction('draft-contractor-brief')
+export const rovoCreateRequest = rovoAction('create-request')
+export const rovoAddParticipant = rovoAction('add-participant')
+export const rovoSaveRoomNote = rovoAction('save-room-note')
+export const rovoSaveConfluencePage = rovoAction('save-confluence-page')

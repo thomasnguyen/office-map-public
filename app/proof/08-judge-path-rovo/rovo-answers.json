@@ -1,0 +1,12 @@
+[
+  {
+    "question": "What keeps breaking in the office?",
+    "screenshot": "rovo-answer-1",
+    "panelText": "Go back to Rovo chat\nMenu\nOffice Map agent\nNew chat with Office Map agent\nSwitch to\nMore options\nClose\nResponse complete.\nCopy\nShare chat up to this point\nSent by user\n\nWhat keeps breaking in the office?\n\nSent by Rovo\n\nThere are 3 repeat problems in the office from the last 90 days.\n\nLevel 2 Bathrooms (Plumbing): 8 requests (6 on Level 2 and 2 directly below on Level 1). Bathrooms are usually stacked on the same pipes, so it is worth a plumber checking the drain stack.\n\nLevel 1 Harbour (Heating & cooling): 4 requests. It is worth checking the room's air supply and thermostat zone.\n\nLevel 1 Kitchen (Plumbing): 3 requests. It is worth a plumber checking the drain line rather than just clearing individual blockages.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat caused the bathroom plumbing issues?\nCan you show the recent requests?\nWhat should we fix first?\n\nDescribe what you want to know or do next\n\n\nAdd\n+4\nAuto\nStart dictation\nSubmit\nUses AI. Verify results.﻿\n, (opens new window)\nResize panel"
+  },
+  {
+    "question": "The aircon in Harbour is freezing",
+    "screenshot": "rovo-answer-2",
+    "panelText": "Go back to Rovo chat\nMenu\nOffice Map agent\nNew chat with Office Map agent\nSwitch to\nMore options\nClose\nResponse complete.\nCopy\nShare chat up to this point\nSent by user\n\nThe aircon in Harbour is freezing\n\nSent by Rovo\n\nThat looks already reported: FAC-521 \"Sample: Harbour is freezing again\" (Waiting for support, raised today). I can add you as a request participant so you get the same updates, instead of a second request.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nCan you add me to the request?\nWhen will support respond?\nCan you check the request status?\n\nDescribe what you want to know or do next\n\n\nAdd\n+4\nAuto\nStart dictation\nSubmit\nUses AI. Verify results.﻿\n, (opens new window)\nResize panel"
+  }
+]

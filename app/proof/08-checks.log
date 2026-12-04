@@ -1,0 +1,7 @@
+> tsc -p static/office-map/tsconfig.json
+
+✓ built in 233ms
+ℹ pass 79
+ℹ fail 0
+The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
+No issues found.

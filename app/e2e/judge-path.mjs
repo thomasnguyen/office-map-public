@@ -9,6 +9,9 @@
 // With --notes it walks room notes (e2e/notes-path.mjs): loads the sample office, resolves a sample
 // request, saves and approves a room note, checks it on the room and on the help center form, then
 // deletes that note and removes the sample office.
+// With --rovo it walks the Office Map agent (e2e/agent-path.mjs): loads the sample office, asks the in-app
+// chat panel the two judge questions, confirms "Add me" and raises one Sample: request (deleted by key after),
+// asks the same two questions in Rovo chat (demo site only), then removes the sample office.
 // With --portal it walks the help center instead (e2e/portal-path.mjs): raises a request through the
 // map panel on the raise-request form, checks its spot is saved on the issue, and "Add me" on a
 // duplicate it made for the purpose. Every request it raises says "Sample:" and is labelled
@@ -18,7 +21,7 @@
 // Exits 0 with no shots if there's no saved login yet (run save-session.mjs first).
 //
 //   node app/e2e/judge-path.mjs --out <dir> [--site dev|demo] [--project FAC] [--url <page>]
-//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes]
+//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo]
 //
 // --strict also fails on console errors from Jira's own page, not only from the Office Map frame.
 import { chromium } from 'playwright'
@@ -27,9 +30,10 @@ import { resolve } from 'node:path'
 import { parseArgs, queuePageUrl, appId, DEFAULT_AUTH } from './lib.mjs'
 import { runPortal } from './portal-path.mjs'
 import { runNotes } from './notes-path.mjs'
+import { runAgent } from './agent-path.mjs'
 
 const args = parseArgs(process.argv.slice(2), {
-  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool',
+  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool',
 })
 if (!args.out) { console.error('usage: judge-path.mjs --out <dir> [--site dev|demo]'); process.exit(2) }
 const outDir = resolve(args.out)
@@ -113,6 +117,7 @@ let sampleOffice = null
 let portal = null
 let portalOrigin = null
 let notes = null
+let agent = null
 
 /** The first frame with `selector` in it (the Forge iframes load late). */
 async function findFrameWith(selector) {
@@ -129,7 +134,13 @@ async function findFrameWith(selector) {
   throw new Error(`nothing matching ${selector} in any frame after ${timeout} ms`)
 }
 
-if (args.notes) {
+if (args.rovo) {
+  console.log(`Judge path, Office Map agent (chat panel and Rovo): ${new URL(target).origin}`)
+  agent = await runAgent({
+    page, context, step, shot, timeout, authFile, queueUrl: target, findFrame: findFrameWith, log: (m) => console.log(m),
+    origin: new URL(target).origin, outDir,
+  })
+} else if (args.notes) {
   console.log(`Judge path, room notes: ${new URL(target).origin}`)
   await context.addInitScript(() => { window.__officeMapE2E = true })
   notes = await runNotes({
@@ -315,7 +326,7 @@ const blocking = errors.filter((e) => args.strict || fromApp(e) || (app && app =
 const hostNoise = errors.filter((e) => !blocking.includes(e))
 
 const summary = {
-  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes,
+  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes, agent,
   shots, failures, appConsoleErrors: blocking, hostPageConsoleErrors: hostNoise.length,
 }
 writeFileSync(resolve(outDir, 'summary.json'), JSON.stringify(summary, null, 2))

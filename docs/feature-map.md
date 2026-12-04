@@ -139,4 +139,28 @@ _Stub, for brief 10 to fill in._
 
 ## Rovo agent (brief 08)
 
-_Stub, for brief 08 to fill in._
+One agent, "Office Map agent" (`rovo:agent` key `office-map-agent`), with ten `action` modules. All of them are in `app/src/rovo.js` and run as the person asking. The in-app chat panel on the queue page calls the same code through the `agentAsk` / `agentRun` resolvers.
+
+| Action | Verb | What it does |
+|---|---|---|
+| `get-repeat-problems` | GET | Rooms with 3+ requests of one kind in 90 days, stacked rooms, a hedged "worth checking" line |
+| `get-open-requests` | GET | Open requests in a room, on a floor or across the office |
+| `find-matching-request` | GET | An open request of the same kind in the room, plus the room's approved note |
+| `get-room-notes` | GET | Approved room notes only |
+| `draft-room-note` / `draft-contractor-brief` | GET | Drafts only, nothing saved |
+| `create-request` | CREATE | Raises a request pinned to the room centre. A summary starting "Sample:" also gets the `office-map-sample` label |
+| `add-participant` | UPDATE | Adds the caller only. Tries the servicedesk API first, then the "Request participants" field (needed for issues created outside the help center, which includes sample requests) |
+| `save-room-note` | CREATE | Always saved as a draft (`approved: false`). Facilities approve it on the queue page |
+| `save-confluence-page` | CREATE | v2 pages API, into a space named like Workplace/Facilities, else the first non-personal space |
+
+**Rovo chat (demo site only):** Jira › "Ask Rovo" (top bar) › "Change agent" › type "Office Map" in "Search agents" › "Office Map agent". If the panel is already open, clicking "Ask Rovo" again closes it.
+**Chat panel:** queue page › "Ask Office Map" (top right of the map). It also shows "Open in Rovo" where `rovo.isEnabled()` is true.
+
+**Prove it:** `node app/e2e/judge-path.mjs --site demo --rovo --out <dir>` loads the sample office, asks the chat panel both judge questions, clicks "Add me" and raises one Sample: request (then deletes it by key), asks the same two questions in Rovo chat, and removes the sample office. Rovo alone, read-only: `node app/e2e/rovo-path.mjs --out <dir>`.
+
+**Evidence:** `app/proof/08-judge-path-rovo/`, `app/proof/08-REPORT.md`.
+
+**Gotchas:**
+- With no sample office loaded, the demo's FAC has no pinned repeat problems, so both answers come back as "nothing" (true, but empty).
+- Forge function keys max out at 23 characters and can't reuse an action's key, so the functions are `fn-<action>` (two are shortened).
+- Adding the Confluence scopes made a major version: deploy with `--approve MAJOR_VERSION_RULE`, then `forge install --upgrade`.
