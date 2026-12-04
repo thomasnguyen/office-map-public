@@ -14,11 +14,17 @@ DRAFT: install link · video link
 
 ## Inspiration
 
-DRAFT: the owner's own moment. Something that happened in a real office: a leak reported three times by three people, a request that sent someone to the wrong floor. One short paragraph, first person.
+I don't work in facilities. I wanted to build something that could become a real product, so I researched how offices report problems, and found one I think I can solve.
 
-A facilities request says what broke, and often not where. "The tap is broken." Someone writes back to ask which tap, or walks the floor. One facilities software vendor puts it like this: a request that doesn't say where "will require follow up with the facility user, or investigation by the facilities team" ([FMI Works](https://www.fmiworks.com/articles/common-maintenance-request-challenges); a vendor, not a study). I looked for an independent study that measures the time this costs and didn't find one.
+**Requests say what broke, not where.** "The tap is broken." Someone writes back to ask which tap, or walks the floor. University facilities pages tell people to give the building, floor and room ([Georgetown](https://facilities.georgetown.edu/request/), [Bates](https://www.bates.edu/facility/customer-services/work-orders/)), which I read as a sign people often leave them out. A facilities software vendor says a request that doesn't say where "will require follow up with the facility user, or investigation by the facilities team" ([FMI Works](https://www.fmiworks.com/articles/common-maintenance-request-challenges); a vendor, not a study). I looked for an independent study that measures the time this costs and didn't find one.
 
-The second problem is the list. Three plumbing requests in one bathroom over a month look like three small jobs. In the sample office, six plumbing requests in the Level 2 bathrooms and two in the Level 1 bathrooms directly below look like eight separate jobs. On a map they sit on top of each other.
+**Repeat problems hide in a list.** Maintenance teams already go through their work-order history for the "bad actor" that keeps failing ([Allied Reliability](https://www.alliedreliability.com/services/reliability-consulting/root-cause-analysis)). One technician at a large tech office spotted about ten broken-toilet-seat work orders over six years, all in the women's restrooms, from memory ([r/maintenance](https://www.reddit.com/r/maintenance/comments/1hx3ebp/all_my_broken_toilet_seat_work_orders_are_in)). In the sample office, six plumbing requests in the Level 2 bathrooms and two in the Level 1 bathrooms directly below look like eight separate jobs. On a map they sit on top of each other.
+
+**Big platforms already do it, at a high price.** ServiceNow Workplace Service Delivery lets employees "report a workplace issue using the floor map" ([ServiceNow Store](https://store.servicenow.com/store/app/e1e8e72e1be06a50a85b16db234bcb12)), and a ServiceNow partner says it needs fulfiller licences, "the priciest seats ServiceNow sells", plus a CAD file per floor ([Elia](https://www.elia.io/blog/servicenow-workplace-service-delivery-overview)). ServiceChannel puts work orders on a map of each location and charges per location ([ServiceChannel](https://servicechannel.com/blog/see-your-facilities-in-a-whole-new-way-with-servicechannel-spaces), [Facilio](https://facilio.com/blog/servicechannel-pricing)). Planon and Archibus are enterprise workplace systems priced by quote. Each is a separate platform.
+
+**Nothing on the Atlassian Marketplace does it.** On 2026-12-03 I searched the Marketplace for "floor plan", "office map", "indoor map", "facilities", "3D" and more. I found street maps and desk booking, but no app that puts JSM requests on an indoor floor plan. And people have asked: a JSM user on the Atlassian Community wanted "a map view of each floor and able to drop a little pin of where the issue is", and the reply was "I don't know any solutions on the Atlassian Marketplace" ([thread](https://community.atlassian.com/forums/Jira-Service-Management/Has-anyone-tried-to-add-a-quot-interactive-map-quot-as-a-field/qaq-p/1114580)).
+
+So the problem is real and common, and today only separate, expensive platforms solve it. Office Map tries it inside the JSM a team already has.
 
 ## What it does
 
@@ -102,6 +108,8 @@ The **Office Map guide** macro puts the live map on a Confluence page, with Know
 - **Proven as an admin isn't proven as a customer.** An admin can open every request, so the real site only showed the allowed path. The refused path is proven by unit tests and a labelled local preview, not by a real customer.
 
 ## What's next for Office Map
+
+I want this to be a real product, and my research has a hole: **demand isn't proven.** Every map or booking app for JSM I found has a small install count, 5 to 227 on 2026-12-03. That could mean the gap is real, or that few teams want a map, and a one-floor office may be fine with a room dropdown. So the first step is talking to facilities managers who run their requests in JSM.
 
 - **Turn on the Automation note,** once the site owner connects Automation to Rovo.
 - **Run it as a real help center customer,** with two customer accounts and an organization.
