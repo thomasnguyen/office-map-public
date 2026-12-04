@@ -11,4 +11,4 @@
 
 # Brief 03 proof: judge-path test
 
-See `JUDGE-PATH-REPORT.md` and `judge-path-selftest/`. Short version: scripts built, local self-test passes 4/4, no-session path exits 0. The real-site run waits on the owner's login: `node app/e2e/save-session.mjs --site demo`, then `node app/e2e/judge-path.mjs --site demo --out /tmp/jp`.
+See `JUDGE-PATH-REPORT.md` and `judge-path-selftest/`. Short version: scripts built, local self-test passes 7/7, no-session path exits 0. The real-site run waits on the owner's login: `node app/e2e/save-session.mjs --site demo`, then `node app/e2e/judge-path.mjs --site demo --out /tmp/jp`.
