@@ -1,0 +1,139 @@
+✔ repeat opens the list; repeat:<n> picks one (0.677917ms)
+✔ room takes a room id and nothing else (0.145541ms)
+✔ note takes make or remove; guide takes nothing (0.053833ms)
+✔ a chain keeps its order (0.101125ms)
+✔ automation is a known read-only drive action (0.631625ms)
+✔ the rule name matches docs/setup.md (0.287375ms)
+✔ place: takes --restore and --force, both off by default (0.163292ms)
+node:internal/modules/package_json_reader:378
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@forge/kvs' imported from app/src/guide.js
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:378:9)
+    at packageResolve (node:internal/modules/esm/resolve:751:25)
+    at moduleResolve (node:internal/modules/esm/resolve:840:18)
+    at defaultResolve (node:internal/modules/esm/resolve:973:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)
+    at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+    at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v26.14.0
+✖ test/guide.test.mjs (84.188625ms)
+✔ JQL reads one project, newest first, and refuses anything that is not a project key (0.888958ms)
+✔ property path is the issue property endpoint, key escaped (0.068417ms)
+✔ JSM status categories map to the three map states; the pill keeps Jira's own name (0.265959ms)
+✔ a stored spot is used only if the room exists and x, z are numbers (0.070167ms)
+✔ pin colour guess from the words; unknown words are Other (0.411625ms)
+✔ requests from the search become tickets with their spots; no spot means "Place on map" (0.280708ms)
+✔ pages through the search with nextPageToken (0.781ms)
+✔ if Jira ignores `properties` in the search, each spot is read from the issue (0.195375ms)
+✔ placing writes officeMap.location, and the next load (a reload) shows the pin (0.142625ms)
+✔ a spot outside the plan is refused before any call (0.179125ms)
+✔ Jira errors come back in words, with the HTTP status (0.131542ms)
+✔ scopes: read and write Jira work, app storage, read and write service desk requests, Confluence space read and page write, nothing else (0.806125ms)
+✔ officeMap.location is indexed for JQL: room, x, z (0.184125ms)
+✔ a saved note is stored under notes:<roomId> in the shared shape (1.786666ms)
+✔ drafts reach only the queue page; approving makes them public (0.397834ms)
+✔ the help center cannot write, approve or delete (0.161416ms)
+✔ delete removes only that note, and the key when the room has none left (0.135791ms)
+✔ bad room ids and empty text are refused (0.048666ms)
+[office-map] couldn't check whether the caller can see FAC-7: socket hang up
+[office-map] couldn't check whether the caller can see FAC-7: timeout
+[office-map] adding a participant to FAC-7 failed: HTTP 403 {"errorMessage":"nope"}
+✔ the panel property key is the app id from manifest.yml (1.02525ms)
+✔ panelValue rounds to centimetres and refuses spots off the plan or in unknown rooms (0.434375ms)
+✔ the panel property as JSM stored it on the demo site (FAC-307) reads back as the spot (0.106667ms)
+✔ the panel property is read back in every shape JSM might store it (0.083792ms)
+✔ kind of problem: sample mark, then the panel, then the words (0.21925ms)
+✔ the JQL takes only a project key and a room id from the plan (0.142708ms)
+✔ the queue page shows a help center request at its panel spot before the trigger copies it (0.289833ms)
+✔ a request the caller can already open: key, summary, status, room and "Add me"; nothing about anyone else (0.953958ms)
+✔ refused: a request the caller cannot open gets only the hedged line, no key, no summary, no join (0.112417ms)
+✔ refused: the caller can open it, but in another service desk (0.105625ms)
+✔ refused: a request from another project that the search handed back is never used (0.0675ms)
+✔ refused: closed requests, whether the search or the caller's own view says Done (0.095375ms)
+✔ refused by default: the permission lookup fails, errors, or the caller is logged out (0.360333ms)
+✔ Forge asking the user for consent is passed on, not read as "no" (0.176292ms)
+✔ the check tells the caller about themselves only: reporter or participant (0.085916ms)
+✔ the check refuses a room or kind that is not on the plan, and needs the portal from the context (0.056625ms)
+✔ Add me adds the caller, and only the caller, when they can already open the request; Jira must list them after (0.145167ms)
+✔ Add me: Jira answers but does not list the caller -> not a success (0.089292ms)
+✔ Add me refused: not visible to the caller, another service desk, closed, lookup failing; no POST in any case (0.122167ms)
+✔ Add me refused: a request the check would not return for that room and kind, even one the caller can see (0.039917ms)
+✔ Add me: logged out is refused, already on it sends nothing, a Jira refusal is reported (0.097459ms)
+✔ the map shows on a Facilities help center, or one with requests on the map; not on others (0.094417ms)
+[office-map] copied the help center spot of FAC-500 to officeMap.location: l1-kitchen
+✔ the trigger copies the panel spot to officeMap.location, waiting for the property to land (3.492375ms)
+✔ the trigger never overwrites a spot, skips other project types, and gives up quietly without a panel property (2.555958ms)
+✔ manifest: the help center panel has its own resolver, customers but not anonymous visitors, and the trigger (0.346875ms)
+✖ src/index.js loads and exports a resolver handler (2.333583ms)
+✔ the backend room list and repeat-problem rule match the page (0.896666ms)
+✔ get-repeat-problems: stacked bathrooms first, hedged, no cause (2.243125ms)
+✔ find-matching-request: the aircon in Harbour finds the open request and the approved note only (1.471ms)
+✔ rooms on both floors are asked about, not guessed (0.351084ms)
+✔ write actions: create labels a Sample: request, add-participant adds only the caller, notes are drafts, pages go to Workplace (0.900708ms)
+✔ chat panel: the two judge questions (0.864083ms)
+✔ loads the prototype office: 25 requests, labelled, "Sample:" summaries, spots, the same statuses (48.739208ms)
+✔ FAC-137 (room only in the prototype) lands in the Kitchen at its centre, so Kitchen plumbing stays a cluster of 3 (6.884833ms)
+✔ undo deletes exactly the 25 it created; real requests survive, including look-alikes (18.862666ms)
+✔ a stale key (deleted by hand already) is skipped, not an error, and nothing else is touched (10.476917ms)
+✔ being listed is not enough: lost label, lost mark, mark from another load, lost "Sample: " prefix or moved project means kept (11.574417ms)
+✔ a tampered list naming real requests deletes nothing, even one that says labelled:false (6.217084ms)
+✔ a batch for another project, or a malformed one, counts as no batch (0.14625ms)
+✔ a failed delete stays on the list so the next undo tries again (19.635417ms)
+✔ loading twice is refused while sample requests exist (9.167125ms)
+✔ two loads at once: never two batches of 25, and undo leaves nothing behind (308.211333ms)
+✔ the pending marker: the batch is written before the first request is created (6.546791ms)
+✔ transitions come from the workflow: a resolution screen is filled, a two-step workflow is walked (19.284083ms)
+✔ a workflow with no Done status: the requests are still created and the ones to resolve stay open, named (6.429375ms)
+✔ no Labels field on the create screen: the label is added with an edit, and undo works as usual (11.874584ms)
+✔ a project that will not take the label at all: load refused, everything it made deleted, nothing left listed (9.066792ms)
+✔ label refused AND some deletes refused: says how many remain and that Remove will not delete them (17.394ms)
+✔ one label edit refused plus a refused delete elsewhere: the labelled leftover is removed by undo, the unlabelled one never deleted (18.799417ms)
+✔ a field the sample cannot fill: refused before anything is created (3.805958ms)
+✔ partly failed bulk create: the ones made are listed and mapped to the right sample request (7.610083ms)
+✔ storage fails after create: every request just created is deleted again, and the message says so (7.748875ms)
+✔ storage fails AND some deletes are refused (403): the message counts what remains and says it is not listed (5.210625ms)
+✔ storage fails once, deletes refused: what remains stays listed and a later undo removes it (13.436ms)
+✔ issue type: Service request first, never a sub-task (0.181417ms)
+✔ the lock: two loads begun at once, exactly one gets it; it is written with FAIL_IF_EXISTS and a TTL (51.79925ms)
+✔ a load is refused while any batch exists; an undo is not (10.0055ms)
+✔ batches live under their own keys: a second batch never overwrites the first (63.222458ms)
+✔ only the lock holder releases it (10.830875ms)
+✔ refuses bad input: another project than the page, malformed batches, no labelled flag kept (1.666542ms)
+ℹ tests 86
+ℹ suites 0
+ℹ pass 84
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 691.835333
+
+✖ failing tests:
+
+test at test/guide.test.mjs:1:1
+✖ test/guide.test.mjs (84.188625ms)
+  'test failed'
+
+test at test/resolver.test.mjs:7:1
+✖ src/index.js loads and exports a resolver handler (2.333583ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@forge/kvs' imported from app/src/index.js
+      at Object.getPackageJSONURL (node:internal/modules/package_json_reader:378:9)
+      at packageResolve (node:internal/modules/esm/resolve:751:25)
+      at moduleResolve (node:internal/modules/esm/resolve:840:18)
+      at defaultResolve (node:internal/modules/esm/resolve:973:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:756:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:776:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:814:56)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:655:27)
+      at ModuleJobSync.syncLink (node:internal/modules/esm/module_job:328:33)
+      at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {
+    code: 'ERR_MODULE_NOT_FOUND'
+  }
