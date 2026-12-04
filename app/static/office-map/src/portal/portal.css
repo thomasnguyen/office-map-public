@@ -114,3 +114,7 @@ html.in-portal .room-label {
   line-height: 1.4;
   color: var(--ink-2);
 }
+
+.portal-room-note {
+  margin-top: 14px;
+}

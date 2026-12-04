@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Scene } from './scene/Scene'
 import { useStore, type View } from './store'
 import { PlaceBanner, Queue } from './ui/Queue'
+import { ResolveDialog, RoomPanel } from './ui/RoomNotes'
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 1, label: 'Level 1' },
@@ -92,6 +93,8 @@ export function App() {
         <main className="stage">
           <Scene />
           <PlaceBanner />
+          <RoomPanel />
+          <ResolveDialog />
           <div className="map-foot">
             <FloorBar />
             <FpsProbe />
