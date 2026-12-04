@@ -13,5 +13,4 @@ permissions:
 app:
   runtime:
     name: nodejs24.x
-  # placeholder until `forge register` runs (needs a Developer Space, created by a human); register rewrites this line
-  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  id: ari:cloud:ecosystem::app/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df
