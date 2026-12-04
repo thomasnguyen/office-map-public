@@ -1,5 +1,6 @@
 /* The help center panel: a block in JSM's raise-request form, not a full page.
-   The frame sizes itself to the content, so nothing here is 100% tall. */
+   The frame sizes itself to the content, so nothing here is 100% tall.
+   It reads as two more fields of that form: a small bold label, a line of help, the control. */
 html.in-portal,
 html.in-portal body,
 html.in-portal #root {
@@ -10,100 +11,263 @@ html.in-portal #root {
 .portal {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 20px;
   padding: 2px 2px 8px;
   color: var(--ink);
-}
-.portal-head h3 {
-  margin: 0;
   font-size: 14px;
-  font-weight: 650;
 }
-.portal-head p {
-  margin: 4px 0 0;
+.portal-field {
+  min-width: 0;
+}
+/* JSM's own field labels: 12px, semibold, the second ink */
+.portal-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
   color: var(--ink-2);
-  font-size: 13px;
-  line-height: 1.4;
+}
+.portal-help {
+  margin: 2px 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
 }
 .portal-tag {
-  display: inline-block;
-  margin-top: 6px;
+  align-self: flex-start;
   font-size: 12px;
   color: var(--ink-3);
-  background: #f1f2f4;
-  border-radius: 4px;
-  padding: 2px 6px;
 }
 
-.portal-map {
-  /* .stage is flex: 1, which would collapse it in this column */
-  flex: none;
-  height: 340px;
+/* ---------- the map: one frame, the picked spot and the floor tabs in its foot ---------- */
+.portal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 820px) {
+  .portal-row:has(.portal-room-note) {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+.portal-frame {
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
+  background: var(--panel);
+}
+.portal-map {
+  /* .stage is flex: 1, which would collapse it here */
+  flex: none;
+  height: 340px;
   cursor: crosshair;
 }
-.portal-map-foot {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  z-index: 60;
+.portal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 6px 6px 12px;
+  border-top: 1px solid var(--line);
 }
-.portal-map-foot .seg {
-  background: rgb(255 255 255 / 0.95);
-  box-shadow: var(--shadow-float);
-}
-
 .portal-where {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   font-size: 13px;
-  color: var(--ink-2);
+  line-height: 18px;
+  color: var(--ink-3);
 }
 .portal-where b {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  flex: none;
   color: var(--ink);
   font-weight: 600;
 }
 .portal-where b svg {
   color: var(--blue);
 }
-
-.portal-label {
-  font-size: 13px;
-  font-weight: 600;
+.portal-move {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.portal-clear {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--blue);
+}
+.portal-clear:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.portal-floors {
+  flex: none;
+}
+.portal-floors button {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+@media (max-width: 560px) {
+  .portal-move {
+    display: none;
+  }
+}
+
+/* the tabs name the floor already, and the map is small here: no floor name on the mat, smaller room labels */
+.portal .floor-tag {
+  display: none !important;
+}
+html.in-portal .room-label {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+/* ---------- what kind of problem ---------- */
 .portal-kind .chips {
   margin: 6px 0 0;
+  gap: 6px;
 }
-.portal-quiet {
-  margin: 0;
+.portal .chip {
+  border-radius: 999px;
+  padding: 4px 11px 4px 8px;
   font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-2);
+  border-color: var(--line);
+}
+/* one calm row: the kind's own colour belongs to its pin on the queue page, not to seven chips in a form */
+.portal .chip .category-icon {
+  display: inline-flex;
+  color: var(--ink-3) !important;
+}
+.portal .chip:hover {
+  background: #f7f8f9;
+  border-color: #c1c7d0;
+  color: var(--ink);
+}
+.portal .chip.on {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-weight: 550;
+}
+.portal .chip.on .category-icon {
+  color: var(--blue) !important;
+}
+
+.portal-quiet {
+  margin: -8px 0 0;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--ink-3);
 }
 
+/* ---------- an open request that may be the same problem ---------- */
+.portal .dup,
+.portal-nearby {
+  margin: -4px 0 0;
+  padding: 14px 16px 16px;
+  border-radius: 8px;
+  background: var(--blue-soft);
+}
+.portal-nearby {
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.portal .dup-h {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 20px;
+  color: var(--ink);
+}
+.portal .dup-t {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink);
+}
+.portal .dup-t b {
+  margin-right: 8px;
+  font-weight: 600;
+}
 .portal .dup-meta {
-  margin-top: 2px;
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+.portal .dup-why {
+  max-width: 72ch;
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--ink-2);
 }
 .portal .dup-err {
-  margin-bottom: 10px;
-  font-size: 12.5px;
+  margin: 10px 0 0;
+  font-size: 13px;
   color: var(--alarm);
+}
+.portal .dup .actions {
+  margin-top: 14px;
+  gap: 4px;
+  align-items: center;
+}
+.portal .dup .primary,
+.portal .dup .secondary,
+.portal .dup .ghost {
+  padding: 6px 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+/* the way out is a quiet text button beside the one that matters */
+.portal .dup .ghost {
+  border-color: transparent;
+  color: var(--ink-2);
+}
+.portal .dup .ghost:hover {
+  background: rgb(9 30 66 / 0.06);
+  color: var(--ink);
 }
 .portal .dup.joined {
   background: #dcfff1;
 }
+.portal .dup.joined .dup-why {
+  margin-top: 4px;
+}
+.portal .dup.joined .secondary {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgb(9 30 66 / 0.14);
+}
+.portal .dup.joined .secondary:hover {
+  background: #f7f8f9;
+}
 
-/* the map is small here: smaller room labels */
-html.in-portal .room-label {
-  font-size: 11px;
-  padding: 1px 6px;
+/* ---------- beside the map: what facilities already know about the room that was clicked ---------- */
+.portal-room-note {
+  animation: arrive var(--dur-arrive) var(--ease-glide) both;
+}
+.portal-room-note .rnote-h {
+  white-space: nowrap;
+}
+.portal-room-note .rnote-m {
+  line-height: 1.45;
 }
 
 .portal-hidden {
@@ -111,37 +275,8 @@ html.in-portal .room-label {
   overflow: hidden;
 }
 
-.portal-nearby {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--blue-soft);
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--ink-2);
-}
-
-/* the map, and beside it what facilities already know about the room that was clicked */
-.portal-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-}
-.portal-row .portal-map {
-  min-width: 0;
-}
-@media (min-width: 820px) {
-  .portal-row:has(.portal-room-note) {
-    grid-template-columns: minmax(0, 1fr) 330px;
+@media (prefers-reduced-motion: reduce) {
+  .portal-room-note {
+    animation: none;
   }
-}
-.portal-room-note h4 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--ink);
-}
-.portal-room-note {
-  animation: arrive var(--dur-arrive) var(--ease-glide) both;
 }
