@@ -19,4 +19,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 11-design-pass | running | ui | Design pass on the real app against the prototype |
 | 15-scene-polish | running | ui | The 3D office, ten times more appealing and still professional |
 | 12-readme-devpost | running | docs | README and Devpost story drafts in the owner's voice |
-| 13-video-script | queued | docs | Three-minute video script from the tour, for the owner to rewrite aloud |
+| 13-video-script | running | docs | Three-minute video script from the tour, for the owner to rewrite aloud |
