@@ -1,0 +1,123 @@
+{
+  "target": "https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449",
+  "finishedAt": "2026-12-04T06:39:00.136Z",
+  "appFrame": null,
+  "fps": null,
+  "source": null,
+  "sourceText": null,
+  "placed": null,
+  "sampleOffice": null,
+  "portal": null,
+  "notes": null,
+  "agent": {
+    "site": "https://one-atlas-mxlo.atlassian.net",
+    "chat": [
+      {
+        "question": "What keeps breaking in the office?",
+        "answer": "get-repeat-problems\nGET\n\n3 repeat problems in the last 90 days (3 or more requests of one kind in one room). The biggest: 8 plumbing requests in Level 2 Bathrooms and Level 1 Bathrooms directly below. Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack. The requests show where and how often, not why: treat these as places worth checking.\n\nLevel 2 Bathrooms and Level 1 Bathrooms directly below\n6 plumbing tickets in 90 days · 2 more directly below\nBathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack.\nLevel 1 Harbour\n4 heating & cooling tickets in 90 days\nWorth checking the room's air supply and thermostat zone.\nLevel 1 Kitchen\n3 plumbing tickets in 90 days\nWorth a plumber checking the drain line, not just clearing each blockage."
+      },
+      {
+        "question": "The aircon in Harbour is freezing",
+        "answer": "find-matching-request\nGET\n\nThat looks already reported: FAC-521 \"Sample: Harbour is freezing again\" (Waiting for support, raised today). I can add you as a request participant so you get the same updates, instead of a second request.\n\nFAC-521 Sample: Harbour is freezing again\nWaiting for support · Level 1 Harbour · today\nUPDATE Add you as a request participant on FAC-521\nAdd me\nNot now"
+      },
+      {
+        "question": "Sample: the chair in the Boardroom wobbles",
+        "answer": "find-matching-request\nGET\n\nNothing like that is open in Level 2 Boardroom. I can raise a furniture request there.\n\nCREATE Raise \"Sample: the chair in the Boardroom wobbles\" in Level 2 Boardroom\nRaise request\nNot now"
+      }
+    ],
+    "created": "FAC-527",
+    "realBefore": [
+      "FAC-163",
+      "FAC-165",
+      "FAC-167",
+      "FAC-169",
+      "FAC-172",
+      "FAC-177",
+      "FAC-179",
+      "FAC-180",
+      "FAC-183",
+      "FAC-185",
+      "FAC-186",
+      "FAC-187",
+      "FAC-188",
+      "FAC-242",
+      "FAC-247",
+      "FAC-265",
+      "FAC-266",
+      "FAC-267",
+      "FAC-268",
+      "FAC-271",
+      "FAC-272"
+    ],
+    "addMe": "add-participant\nUPDATE\n\nAdded you as a request participant on FAC-521. You'll get the same updates as the reporter.",
+    "createdDeleted": true,
+    "rovo": [
+      {
+        "question": "What keeps breaking in the office?",
+        "screenshot": "rovo-answer-1",
+        "panelText": "Go back to Rovo chat\nMenu\nOffice Map agent\nNew chat with Office Map agent\nSwitch to\nMore options\nClose\nResponse complete.\nCopy\nShare chat up to this point\nSent by user\n\nWhat keeps breaking in the office?\n\nSent by Rovo\n\nThere are 3 repeat problems in the office from the last 90 days.\n\nLevel 2 Bathrooms (Plumbing): 8 requests (6 on Level 2 and 2 directly below on Level 1). Bathrooms are usually stacked on the same pipes, so it is worth a plumber checking the drain stack.\n\nLevel 1 Harbour (Heating & cooling): 4 requests. It is worth checking the room's air supply and thermostat zone.\n\nLevel 1 Kitchen (Plumbing): 3 requests. It is worth a plumber checking the drain line rather than just clearing individual blockages.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat caused the bathroom plumbing issues?\nCan you show the recent requests?\nWhat should we fix first?\n\nDescribe what you want to know or do next\n\n\nAdd\n+4\nAuto\nStart dictation\nSubmit\nUses AI. Verify results.﻿\n, (opens new window)\nResize panel"
+      },
+      {
+        "question": "The aircon in Harbour is freezing",
+        "screenshot": "rovo-answer-2",
+        "panelText": "Go back to Rovo chat\nMenu\nOffice Map agent\nNew chat with Office Map agent\nSwitch to\nMore options\nClose\nResponse complete.\nCopy\nShare chat up to this point\nSent by user\n\nThe aircon in Harbour is freezing\n\nSent by Rovo\n\nThat looks already reported: FAC-521 \"Sample: Harbour is freezing again\" (Waiting for support, raised today). I can add you as a request participant so you get the same updates, instead of a second request.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nCan you add me to the request?\nWhen will support respond?\nCan you check the request status?\n\nDescribe what you want to know or do next\n\n\nAdd\n+4\nAuto\nStart dictation\nSubmit\nUses AI. Verify results.﻿\n, (opens new window)\nResize panel"
+      }
+    ],
+    "realAfter": [
+      "FAC-163",
+      "FAC-165",
+      "FAC-167",
+      "FAC-169",
+      "FAC-172",
+      "FAC-177",
+      "FAC-179",
+      "FAC-180",
+      "FAC-183",
+      "FAC-185",
+      "FAC-186",
+      "FAC-187",
+      "FAC-188",
+      "FAC-242",
+      "FAC-247",
+      "FAC-265",
+      "FAC-266",
+      "FAC-267",
+      "FAC-268",
+      "FAC-271",
+      "FAC-272"
+    ]
+  },
+  "shots": [
+    {
+      "file": "01-agent-chat-what-keeps-breaking.png",
+      "note": "In-app chat: \"What keeps breaking in the office?\""
+    },
+    {
+      "file": "02-agent-chat-harbour.png",
+      "note": "In-app chat: \"The aircon in Harbour is freezing\" offers Add me"
+    },
+    {
+      "file": "03-agent-chat-added.png",
+      "note": "Confirmed: added as a request participant (UPDATE add-participant)"
+    },
+    {
+      "file": "04-agent-chat-raised.png",
+      "note": "Confirmed: raised FAC-527 (CREATE create-request), labelled sample"
+    },
+    {
+      "file": "05-rovo-agent-picked.png",
+      "note": "Rovo chat with Office Map agent selected"
+    },
+    {
+      "file": "06-rovo-answer-1.png",
+      "note": "Rovo: \"What keeps breaking in the office?\""
+    },
+    {
+      "file": "07-rovo-answer-2.png",
+      "note": "Rovo: \"The aircon in Harbour is freezing\""
+    }
+  ],
+  "failures": [],
+  "appConsoleErrors": [],
+  "hostPageConsoleErrors": 14
+}

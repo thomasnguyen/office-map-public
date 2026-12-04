@@ -7,6 +7,7 @@ import { AppIcon } from './ui/AppIcon'
 import { Insights } from './ui/Insights'
 import { CategoryIcon, PlaceBanner, Queue } from './ui/Queue'
 import { ResolveDialog, RoomPanel } from './ui/RoomNotes'
+import { AgentChat } from './ui/AgentChat'
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 1, label: 'Level 1' },
@@ -135,6 +136,7 @@ export function App() {
           <PlaceBanner />
           <RoomPanel />
           <ResolveDialog />
+          <AgentChat />
           <div className="map-foot">
             <FloorBar />
             <HeatKey />

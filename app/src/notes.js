@@ -94,6 +94,28 @@ export function notesStore(kvs, WhereConditions) {
       return note
     },
 
+    /**
+     * A draft from the Office Map agent (Rovo or the in-app chat). Always unapproved: nobody but facilities
+     * on the queue page sees it until they approve it there.
+     */
+    addDraft: async ({ roomId: rawRoom, text: rawText, fromKey: rawKey, author, category }) => {
+      const roomId = roomIdOf(rawRoom)
+      const text = typeof rawText === 'string' ? rawText.trim().replace(/\s+/g, ' ') : ''
+      if (!text || text.length > MAX_TEXT) throw new Error('a note needs some text, up to 1200 characters')
+      const note = {
+        id: newId(),
+        roomId,
+        text,
+        author: typeof author === 'string' && author.trim() ? author.trim().slice(0, 80) : 'Office Map agent',
+        fromKey: typeof rawKey === 'string' && ISSUE_KEY.test(rawKey) ? rawKey : null,
+        createdAt: new Date().toISOString(),
+        approved: false,
+        ...(CATEGORIES.has(category) ? { category } : {}),
+      }
+      await write(roomId, [note, ...(await read(roomId))].slice(0, MAX_PER_ROOM))
+      return note
+    },
+
     approveRoomNote: async (req) => {
       if (!onQueuePage(req)) throw new Error('room notes are approved from the queue page')
       const roomId = roomIdOf(req.payload?.roomId)

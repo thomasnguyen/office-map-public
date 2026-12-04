@@ -1,0 +1,12 @@
+[
+  {
+    "question": "What keeps breaking in the office?",
+    "screenshot": "rovo-answer-1",
+    "panelText": "Go back to Rovo chat\nMenu\nOffice Map agent\nNew chat with Office Map agent\nSwitch to\nMore options\nClose\nResponse complete.\nCopy\nShare chat up to this point\nSent by user\n\nWhat keeps breaking in the office?\n\nSent by Rovo\n\nThere are three repeat problems in the office from the last 90 days. These locations have had multiple requests of the same kind and are worth checking for underlying issues.\n\nLevel 2 Bathrooms (and Level 1 Bathrooms below): 8 plumbing requests. Bathrooms are usually stacked on the same pipes, so these may be one problem; it's worth a plumber checking the drain stack.\n\nLevel 1 Harbour: 4 heating & cooling requests. It is worth checking the room's air supply and thermostat zone.\n\nLevel 1 Kitchen: 3 plumbing requests. It is worth a plumber checking the drain line, not just clearing each blockage.\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nWhat caused the bathroom plumbing issues?\nHow serious are the heating problems?\nWhat should we fix first?\n\nDescribe what you want to know or do next\n\n\nAdd\n+4\nAuto\nStart dictation\nSubmit\nUses AI. Verify results.﻿\n, (opens new window)\nResize panel"
+  },
+  {
+    "question": "The aircon in Harbour is freezing",
+    "screenshot": "rovo-answer-2",
+    "panelText": "Go back to Rovo chat\nMenu\nOffice Map agent\nNew chat with Office Map agent\nSwitch to\nMore options\nClose\nResponse complete.\nCopy\nShare chat up to this point\nSent by user\n\nThe aircon in Harbour is freezing\n\nSent by Rovo\n\nThat looks already reported: FAC-471 \"Sample: Harbour is freezing again\" (Waiting for support, raised today). I can add you as a request participant so you get the same updates, instead of a second request. Would you like me to do that?\n\nGood response\nBad response\nCopy\nShare chat up to this point\nDebug response\nCan you add me to it?\nWhat’s the ticket number?\nHow long until it’s fixed?\n\nDescribe what you want to know or do next\n\n\nAdd\n+4\nAuto\nStart dictation\nSubmit\nUses AI. Verify results.﻿\n, (opens new window)\nResize panel"
+  }
+]

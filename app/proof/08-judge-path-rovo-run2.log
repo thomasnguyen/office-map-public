@@ -1,0 +1,15 @@
+Judge path, Office Map agent (chat panel and Rovo): https://one-atlas-mxlo.atlassian.net
+  sample office loaded: FAC requests from Jira · 25 sample
+  chat: What keeps breaking in the office?
+    get-repeat-problems | GET | 3 repeat problems in the last 90 days (3 or more requests of one kind in one room). The biggest: 8 plumbing requests in Level 2 Bathrooms and Level 1 Bathrooms directly below. Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack. The requests show where and how often, not why: treat these as places worth 
+  01-agent-chat-what-keeps-breaking.png  In-app chat: "What keeps breaking in the office?"
+  chat: The aircon in Harbour is freezing
+    find-matching-request | GET | That looks already reported: FAC-496 "Sample: Harbour is freezing again" (Waiting for support, raised today). I can add you as a request participant so you get the same updates, instead of a second request. | FAC-496 Sample: Harbour is freezing again | Waiting for support · Level 1 Harbour · today | UPDATE Add you as a request participant on FAC-496 | Add me | Not now
+  02-agent-chat-harbour.png  In-app chat: "The aircon in Harbour is freezing" offers Add me
+FAIL agent-chat-harbour: add-participant: add-participant
+  03-rovo-agent-picked.png  Rovo chat with Office Map agent selected
+  04-rovo-answer-1.png  Rovo: "What keeps breaking in the office?"
+FAIL agent-rovo-chat: locator.click: Timeout 30000ms exceeded.
+  sample office removed; 21 other open requests, same as before
+(14 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+FAIL: 4 screenshots in factory/state/lanes/08-rovo-agent/app/proof/08-judge-path-rovo, 2 failed steps, 0 failing console errors

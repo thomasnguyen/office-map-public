@@ -23,7 +23,7 @@
       "name": "forge lint",
       "when": "app/manifest.yml",
       "cwd": "app",
-      "run": "forge lint"
+      "run": "out=$(forge lint 2>&1); echo \"$out\"; echo \"$out\" | grep -qE \"No issues found|\\(0 errors, 0 warnings\""
     },
     {
       "name": "unit tests",
@@ -35,9 +35,17 @@
       "name": "deploy to dev",
       "when": "app/manifest.yml",
       "cwd": "app",
-      "run": "forge deploy --non-interactive -e development",
+      "run": "forge deploy --non-interactive -e development --approve MAJOR_VERSION_RULE",
       "timeoutMin": 10,
       "retries": 2
+    },
+    {
+      "name": "upgrade demo install",
+      "when": "app/manifest.yml",
+      "cwd": "app",
+      "run": "forge install --upgrade --non-interactive --site one-atlas-mxlo.atlassian.net --product jira -e development; forge install --upgrade --non-interactive --site one-atlas-mxlo.atlassian.net --product confluence -e development; true",
+      "timeoutMin": 5,
+      "blocking": false
     },
     {
       "name": "judge path + screenshots",
