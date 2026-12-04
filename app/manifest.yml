@@ -64,6 +64,12 @@ permissions:
     styles:
       - unsafe-inline
 app:
+  # Jira stays the required app (it holds the requests); Confluence is optional, for the office guide macro
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
   runtime:
     name: nodejs24.x
   id: ari:cloud:ecosystem::app/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df

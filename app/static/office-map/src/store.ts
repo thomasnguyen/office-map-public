@@ -1,11 +1,11 @@
 import { create } from 'zustand'
 import { FLOOR_GAP, roomById, stackedRooms, toWorldX, toWorldZ, type FloorId, type Room } from './data/office'
-import { SEED_NOTES, type RoomNote } from './data/notes'
+import { SEED_NOTES, fromStored, isApproved, type RoomNote } from './data/notes'
 import { SEED_TICKETS, type Category, type Ticket } from './data/tickets'
 import { computeInsights } from './insights'
 import { fetchRequests, saveLocation } from './data/jira'
-import { SampleLoadError, loadSampleOffice, removeSampleOffice } from './data/sample'
-import { STAND_IN, inJira, jiraFetch, projectKey, sampleStore } from './forge'
+import { SampleLoadError, loadSampleOffice, moveTo, removeSampleOffice } from './data/sample'
+import { STAND_IN, inJira, jiraFetch, notesApi, projectKey, sampleStore } from './forge'
 
 export type View = FloorId | 'all'
 
@@ -33,6 +33,10 @@ export interface Resolving {
   step: 'resolve' | 'note'
   resolution: string
   draft: string
+  /** writing to Jira or app storage right now */
+  busy?: boolean
+  /** why the last step failed, in words */
+  error?: string | null
 }
 
 export interface Focus {
@@ -103,8 +107,14 @@ interface State {
   notes: RoomNote[]
   resolving: Resolving | null
   startResolve: (key: string, resolution?: string) => void
-  submitResolution: (resolution: string, draft: string) => void
-  saveNote: (text: string) => string
+  submitResolution: (resolution: string, draft: string) => Promise<void>
+  /** approved: false keeps it as a draft, seen only on the queue page */
+  saveNote: (text: string, approved?: boolean) => Promise<string>
+  approveNote: (id: string) => Promise<void>
+  deleteNote: (id: string) => Promise<void>
+  /** why the last note change failed, in words */
+  notesError: string | null
+  loadNotes: () => Promise<void>
   skipNote: () => void
   retireNote: (id: string) => void
   confirmNote: (id: string) => void
@@ -148,10 +158,24 @@ function saveNotes(notes: RoomNote[]) {
   }
 }
 
-/** the active note for a room and kind of problem, if any */
+/** the active approved note for a room and kind of problem, if any (newest first in the list) */
 export function noteFor(notes: RoomNote[], roomId: string | null, category: Category): RoomNote | undefined {
-  return roomId ? notes.find((n) => n.status === 'active' && n.roomId === roomId && n.category === category) : undefined
+  return roomId ? notes.find((n) => n.status === 'active' && isApproved(n) && n.roomId === roomId && n.category === category) : undefined
 }
+
+/** who is saving a note: the signed-in Jira user's display name */
+async function myName(): Promise<string> {
+  try {
+    const res = await jiraFetch('/rest/api/3/myself', { headers: { Accept: 'application/json' } })
+    if (res.ok) return String(((await res.json()) as { displayName?: string }).displayName ?? 'Facilities')
+  } catch {
+    // fall through
+  }
+  return 'Facilities'
+}
+
+/** the resolution as a Jira comment (ADF) */
+const commentBody = (text: string) => ({ body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } })
 
 function load(): Ticket[] {
   try {
@@ -257,6 +281,7 @@ export const useStore = create<State>((set, get) => ({
         sampleBatches: status?.batches.length ?? 0,
         samplePending: !!status?.pending,
       })
+      void get().loadNotes()
     } catch (e) {
       console.error('[office-map] could not read requests:', e)
       set({ tickets: [], source: 'jira', projectKey: key, jiraError: `Couldn't read ${key ?? 'the'} requests. ${message(e)}` })
@@ -323,25 +348,87 @@ export const useStore = create<State>((set, get) => ({
   resolving: null,
 
   startResolve: (key, resolution = '') => set({ resolving: { key, step: 'resolve', resolution, draft: '' }, mode: 'browse', draft: null }),
-  submitResolution: (resolution, draft) => {
+  notesError: null,
+  loadNotes: async () => {
+    if (!forge) return
+    try {
+      const stored = await notesApi.list()
+      set({ notes: stored.map((n) => fromStored(n)), notesError: null })
+    } catch (e) {
+      console.error('[office-map] could not read room notes:', e)
+      set({ notesError: `Couldn't read room notes. ${message(e)}` })
+    }
+  },
+
+  submitResolution: async (resolution, draft) => {
     const r = get().resolving
     if (!r) return
+    if (get().source === 'jira') {
+      // resolve the real request through its own workflow, with what fixed it as a comment
+      set({ resolving: { ...r, busy: true, error: null } })
+      const moved = await moveTo(jiraFetch, r.key, 'done').catch((e) => ({ ok: false as const, why: message(e) }))
+      if (!moved.ok) return set({ resolving: { ...r, busy: false, error: `${r.key} wasn't resolved: ${moved.why}.` } })
+      if (resolution.trim()) {
+        await jiraFetch(`/rest/api/3/issue/${encodeURIComponent(r.key)}/comment`, {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify(commentBody(resolution.trim())),
+        }).catch((e) => console.error(`[office-map] the resolution comment on ${r.key} failed:`, e))
+      }
+      const all = get().tickets.map((t) => (t.key === r.key ? { ...t, status: 'done' as const, statusName: moved.status, daysAgo: 0 } : t))
+      set((s) => ({ tickets: all, history: true, resolving: { ...r, resolution, draft, step: 'note', busy: false, error: null }, pulses: { ...s.pulses, [r.key]: performance.now() } }))
+      return
+    }
     const all = get().tickets.map((t) => (t.key === r.key ? { ...t, status: 'done' as const, daysAgo: 0 } : t))
     save(all)
     set((s) => ({ tickets: all, history: true, resolving: { ...r, resolution, draft, step: 'note' }, pulses: { ...s.pulses, [r.key]: performance.now() } }))
   },
-  saveNote: (text) => {
+  saveNote: async (text, approved = true) => {
     const r = get().resolving
     const t = r && get().tickets.find((x) => x.key === r.key)
     if (!r || !t?.roomId) return ''
+    if (forge) {
+      set({ resolving: { ...r, busy: true, error: null } })
+      try {
+        const saved = await notesApi.save({ roomId: t.roomId, text, fromKey: t.key, category: t.category, author: await myName(), approved })
+        set((s) => ({ notes: [fromStored(saved), ...s.notes], resolving: null, selectedRoom: t.roomId }))
+        return saved.id
+      } catch (e) {
+        console.error('[office-map] could not save the room note:', e)
+        set({ resolving: { ...r, busy: false, error: `The note wasn't saved. ${message(e)}` } })
+        return ''
+      }
+    }
     const id = `note-${Date.now()}`
     // a newer note on the same room and kind replaces the old one
     const notes = get()
       .notes.map((n) => (n.status === 'active' && n.roomId === t.roomId && n.category === t.category ? { ...n, status: 'retired' as const } : n))
-      .concat({ id, roomId: t.roomId, category: t.category, text, fromKey: t.key, approvedBy: 'You', daysAgo: 0, status: 'active' })
+      .concat({ id, roomId: t.roomId, category: t.category, text, fromKey: t.key, approvedBy: 'You', daysAgo: 0, status: 'active', approved })
     saveNotes(notes)
     set({ notes, resolving: null })
     return id
+  },
+  approveNote: async (id) => {
+    const n = get().notes.find((x) => x.id === id)
+    if (!n) return
+    try {
+      const saved = forge ? fromStored(await notesApi.approve(n.roomId, id)) : { ...n, approved: true }
+      set((s) => ({ notes: s.notes.map((x) => (x.id === id ? saved : x)), notesError: null }))
+    } catch (e) {
+      set({ notesError: `The note wasn't approved. ${message(e)}` })
+    }
+  },
+  deleteNote: async (id) => {
+    const n = get().notes.find((x) => x.id === id)
+    if (!n) return
+    try {
+      if (forge) await notesApi.remove(n.roomId, id)
+      const notes = get().notes.filter((x) => x.id !== id)
+      if (!forge) saveNotes(notes)
+      set({ notes, notesError: null })
+    } catch (e) {
+      set({ notesError: `The note wasn't deleted. ${message(e)}` })
+    }
   },
   skipNote: () => set({ resolving: null }),
   retireNote: (id) => {

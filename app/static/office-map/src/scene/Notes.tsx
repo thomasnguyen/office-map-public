@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type * as THREE from 'three'
 import { roomById, toWorldX, toWorldZ } from '../data/office'
-import type { RoomNote } from '../data/notes'
+import { isApproved, type RoomNote } from '../data/notes'
 import { isVisible, useStore } from '../store'
 import { clamp01, lift, reducedMotion, xray } from './motion'
 
@@ -56,7 +56,7 @@ function Mark({ n, visible, inColumn }: { n: RoomNote; visible: boolean; inColum
 export function NoteMarks({ column }: { column: Set<string> | null }) {
   const notes = useStore((s) => s.notes)
   const view = useStore((s) => s.view)
-  const active = notes.filter((n) => n.status === 'active')
+  const active = notes.filter((n) => n.status === 'active' && isApproved(n))
   if (!primed) {
     primed = true
     for (const n of active) seen.add(n.id)

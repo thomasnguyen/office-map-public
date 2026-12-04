@@ -1,0 +1,111 @@
+{
+  "target": "https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449",
+  "finishedAt": "2026-12-04T06:12:21.073Z",
+  "appFrame": null,
+  "fps": null,
+  "source": null,
+  "sourceText": null,
+  "placed": null,
+  "sampleOffice": null,
+  "portal": null,
+  "notes": {
+    "site": "https://one-atlas-mxlo.atlassian.net",
+    "realBefore": [
+      "FAC-163",
+      "FAC-165",
+      "FAC-167",
+      "FAC-169",
+      "FAC-172",
+      "FAC-177",
+      "FAC-179",
+      "FAC-180",
+      "FAC-183",
+      "FAC-185",
+      "FAC-186",
+      "FAC-187",
+      "FAC-188",
+      "FAC-242",
+      "FAC-247",
+      "FAC-265",
+      "FAC-266",
+      "FAC-267",
+      "FAC-268",
+      "FAC-271",
+      "FAC-272"
+    ],
+    "request": {
+      "key": "FAC-373",
+      "summary": "Sample: Toilet 2 blocked again",
+      "status": "Resolved",
+      "jiraStatus": "Resolved",
+      "jiraStatusCategory": "done"
+    },
+    "roomId": "l2-bath",
+    "roomName": "Bathrooms",
+    "draft": "Sample: reset the unit and checked it again an hour later.",
+    "noteId": "note-mx8l5jjl-3brkkp",
+    "category": "Plumbing",
+    "helpCenter": {
+      "portal": "5",
+      "requestType": "Report a maintenance issue",
+      "shown": "Room note · Level 2 Bathrooms Sample: reset the unit and checked it again an hour later. Repeat problem: 6 plumbing requests here in 90 days, plus 2 in Level 1 Bathrooms directly below. From the facilities team, after an earlier fix here"
+    },
+    "noteDeleted": true,
+    "realAfter": [
+      "FAC-163",
+      "FAC-165",
+      "FAC-167",
+      "FAC-169",
+      "FAC-172",
+      "FAC-177",
+      "FAC-179",
+      "FAC-180",
+      "FAC-183",
+      "FAC-185",
+      "FAC-186",
+      "FAC-187",
+      "FAC-188",
+      "FAC-242",
+      "FAC-247",
+      "FAC-265",
+      "FAC-266",
+      "FAC-267",
+      "FAC-268",
+      "FAC-271",
+      "FAC-272"
+    ]
+  },
+  "shots": [
+    {
+      "file": "01-notes-resolve.png",
+      "note": "Resolve FAC-373 in Bathrooms: \"What fixed it?\""
+    },
+    {
+      "file": "02-notes-drafted.png",
+      "note": "FAC-373 is Resolved: the room note is drafted from the fix"
+    },
+    {
+      "file": "03-notes-draft-saved.png",
+      "note": "draft room note on Bathrooms, not shown to reporters yet"
+    },
+    {
+      "file": "04-notes-approved.png",
+      "note": "approved: the room note on Bathrooms"
+    },
+    {
+      "file": "05-notes-room-after-reload.png",
+      "note": "reloaded: the note is still on Bathrooms (app storage)"
+    },
+    {
+      "file": "06-notes-help-center.png",
+      "note": "help center: reporting Plumbing in Bathrooms shows the approved room note"
+    },
+    {
+      "file": "07-notes-cleaned-up.png",
+      "note": "clean-up: note deleted, sample office removed"
+    }
+  ],
+  "failures": [],
+  "appConsoleErrors": [],
+  "hostPageConsoleErrors": 23
+}

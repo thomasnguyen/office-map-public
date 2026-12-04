@@ -9,6 +9,7 @@ import { roomLabel } from '../insights'
 import { Scene } from '../scene/Scene'
 import { useStore } from '../store'
 import { CategoryIcon } from '../ui/Queue'
+import { PortalRoomNote } from './PortalRoomNote'
 import { LOCAL_PREVIEW, checkRoom, joinRequest, openRequest, shouldShow, submitSpot, type RoomCheck } from './api'
 
 type Check = { state: 'idle' } | { state: 'checking' } | ({ state: 'done' } & RoomCheck) | { state: 'error'; why: string }
@@ -141,6 +142,8 @@ function MapPanel() {
           ))}
         </div>
       </div>
+
+      <PortalRoomNote roomId={room} category={category} />
 
       {check.state === 'checking' && <p className="portal-quiet">Checking for open requests in this room…</p>}
       {check.state === 'error' && <p className="portal-quiet">Couldn't check for open requests here. You can still send yours.</p>}
