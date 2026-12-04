@@ -41,6 +41,7 @@ Categories: `hvac` (Heating & cooling), `plumbing`, `electrical`, `cleaning`, `a
 - **Other lanes deploy to the same development environment.** What you see is whatever the last lane deployed. If a selector here stops matching, check `forge deploy` history before blaming your change.
 - **Login.** `factory/state/auth.json` holds the owner's session. Never print or copy it. If a run lands on `id.atlassian.com`, the session expired. A human runs `node app/e2e/save-session.mjs --site demo` again.
 - **Real data is sacred.** Only write to requests you created and labelled. Check with `node app/e2e/census.mjs --site demo --out <after.json> --compare <before.json>` (read-only), which should print `SAME`.
+- **The request list steps aside inside Jira.** The app's frame is about 1040px wide there. While a room panel, "Repeat problems", the both-floors view or the agent's chat is open, the list collapses to its chevron and `.queue li` rows are not in the DOM. Click `.queue .queue-head` to bring it back (`drive.mjs` does this before `list`, `place`, `sample:` and `note:make`), or close the panel.
 - **Selectors.** Use roles and accessible names, our `data-testid` / `data-*` attributes, and `.queue li[data-key]`. Never hashed classes or DOM position. Jira's own classes change without notice.
 
 ## Queue page and floor switcher
@@ -53,7 +54,7 @@ Categories: `hvac` (Heating & cooling), `plumbing`, `electrical`, `cleaning`, `a
 ```
 node app/e2e/drive.mjs --site demo queue floor:both shot:/tmp/both.png floor:2 shot:/tmp/l2.png
 ```
-You should see `ok queue page: FAC requests from Jira`. In the shot: "Open requests" with a count, rows with WAITING FOR SUPPORT / IN PROGRESS pills, and the office with "Level 1", "Level 2", "Both floors" tabs at the bottom left of the map.
+You should see `ok queue page: FAC requests from Jira`. In the shot: "Open requests" with a count, rows with Waiting for support / In progress lozenges (JSM's own names), and the office with "Level 1", "Level 2", "Both floors" tabs at the bottom left of the map.
 
 **Selectors (inside the app frame):**
 - Data tag: `[data-testid="data-source"]`, with `data-source="jira|sample|loading"`, `data-count`, `data-sample`.
@@ -67,7 +68,7 @@ You should see `ok queue page: FAC requests from Jira`. In the shot: "Open reque
 
 **Gotchas:** wait about 1.5 s after a tab click for the floor animation. The list is open requests only, until "Show resolved" (beside the floor tabs) is ticked.
 
-**The app's bar and the keys (brief 11):** the bar at the top of the frame has the app icon, "Office Map", the data tag (`[data-testid="data-source"]`, same attributes as before) and the kinds of request with their icons (`.kind-key`, hidden under 940px). The floor colour key (`.heat-key`: 1, 2, 3+ open in a room) sits beside the floor tabs. There's no fps chip any more: the number is still in `window.__officeMapFps` and the console. "Place on map" is at the end of a row's last line (`button.place`, same names).
+**The app's bar and the keys (brief 11):** the bar at the top of the frame has the app icon, "Office Map", the data tag (`[data-testid="data-source"]`, same attributes as before) and the kinds of request with their icons (`.kind-key`, hidden under 940px). The floor colour key (`.heat-key`: 1 open, 2 open, 3+ open) sits beside the floor tabs, except in the both-floors view of a repeat problem. There's no fps chip any more: the number is still in `window.__officeMapFps` and the console. "Place on map" is at the end of a row's last line (`button.place`, same names).
 
 ## Repeat problems and the both-floors view (brief 11)
 

@@ -1,0 +1,52 @@
+**1. First read**
+
+“A Jira queue beside a small office model.” The model is distinctive, but frames 1 and 2 spend too much attention on controls and empty mat before revealing why the map matters.
+
+Frame 3 is the memorable image: **eight requests, two vertically aligned rooms.** It communicates a relationship that a ticket list cannot. Frame 4’s room note is readable, but the green mark that should connect the knowledge to the building barely registers.
+
+**2. What works**
+
+- The white model, birch furniture and blue drafting mat give this a specific identity. It avoids the generic AI dashboard look.
+- The x-ray’s teal rooms and large **8** establish a clear focal point. This is your strongest demo frame.
+- The same room note appearing in Jira, Confluence and the help center makes the integration tangible.
+- The note’s lead sentence gives viewers something useful to read immediately. The calm launcher fits; it needs no extra emphasis.
+
+**3. Faults, ranked by viewer impact**
+
+1. **The camera framing loses control when panels open.**  
+   Frame 2 pushes the model almost against the right edge while leaving a large empty mat foreground. Frame 4 cuts off substantial parts of the office on the left and bottom, making the selected room feel incidentally framed.  
+   **Fix:** Fit the camera to the actual unobstructed rectangle, with a 32px inset. In frame 4, center Harbour and Summit in that rectangle and pull back roughly 15%. In frame 2, move the model about 40px left and 25px up.
+
+2. **The two colour systems compete without enough explanation.**  
+   Blue, teal and orange pin heads dominate, but the nearby legend explains amber, orange and red *room washes*. In two seconds, viewers will apply that legend to the pins.  
+   **Fix:** Label the bottom legend **“Open requests per room”**, and use miniature tinted floor squares instead of solid swatches. Reduce pin-head diameter about 20% in ordinary views; retain the larger pins for the x-ray reveal.
+
+3. **The repeat-problem entry point undersells the payoff.**  
+   “3 repeat problems” looks like a modest filter chip. Frame 2 then gives three findings nearly equal visual weight, although the stacked bathrooms are the exceptional discovery.  
+   **Fix:** In the first list item, set **“6 upstairs · 2 directly below”** at 18px/650, with **“Bathrooms · Levels 1 + 2”** above it. Keep the other findings at their existing scale. Let the numbers carry the hierarchy.
+
+4. **The x-ray is memorable but unnecessarily foggy.**  
+   In frame 3, ghost furniture, grid lines and overlapping floor outlines create a pale tangle. The white count card also hides part of the lower room’s context.  
+   **Fix:** Fade nonselected furniture to 5–8% opacity, retain wall-top outlines around 20%, and halve grid opacity during this state. Move the count card into clear space to the right with at least 24px separation from the selected room silhouette. Add **“last 90 days”** beneath the count so it cannot be mistaken for eight currently open requests.
+
+5. **Room memory reads as a sidebar card, not a change to the place.**  
+   In frame 4, the blue selection outline dominates the thin green interior line. In frames 5 and 6, the repeated card is stronger than its visual connection to Harbour.  
+   **Fix:** Give the room-label note icon a consistent 16px green treatment and make the interior green line hold a minimum apparent thickness of 2px at these camera distances. Preserve the blue selection outline. The two marks should remain visibly separate.
+
+6. **The note’s presentation is more consistent than its meaning.**  
+   Confluence calls this “Known issues,” while Jira says Harbour has nothing open. The recommendation can look like an active fault despite being retained knowledge from resolved requests.  
+   **Fix:** Rename the Confluence section **“Room notes”** and its supporting line **“What Facilities learned from earlier requests.”** Keep the existing note component and sample labels.
+
+7. **The sample bookkeeping competes with the product story.**  
+   Frame 1 shows “35” open requests, “25 sample,” and a persistent sample-removal footer. Frame 5 ends with “20 more,” requiring viewers to reconcile several different totals.  
+   **Fix:** Make scope explicit: **“35 open · 25 sample”** in the queue header. Keep individual SAMPLE badges, but move sample removal into a compact overflow action. Use the recovered footer space for another request.
+
+**4. One idea that would add wow**
+
+Make **the approved note visibly become part of Harbour**. On approval, carry a small green note mark from the card to Harbour’s label over 500ms; draw the interior green line over 360ms, then ring the label icon once. Match-cut to the same room and card in Confluence, then the help center.
+
+That gives the second craft moment a visible payoff: the building remembers. No extra ornament or idle animation needed.
+
+**5. Camera-readiness: 7/10**
+
+The x-ray is an 8.5/10 frame. The ordinary views need tighter camera composition and clearer visual hierarchy to earn the same attention. Motion quality cannot be judged from these stills.
