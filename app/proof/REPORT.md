@@ -4,4 +4,6 @@
 - Renders: yes. `demo-site-queue-page-120fps.png` shows the 3D office with sample pins inside the JSM queue page.
 - Frame rate on the real site: the in-app counter read **120 fps** (MacBook Pro, Paseo browser, measured by the lead 2026-12-04).
 - Dev site: installed; its Jira Service Management is still activating, so the queue page can't be opened there yet.
-- Known issue for this brief: the floor switcher (bottom right) sits under Atlassian's Rovo launcher button.
+- Dev site human step: once JSM finishes activating, run `forge install --non-interactive --site <devSite> --product jira` in `app/` if the install doesn't show up on the queue page.
+- Floor switcher fix (2026-12-04): it was at the bottom right, under Atlassian's Rovo launcher (about 64px round, 24px from the edges). It now sits at the bottom left in one row with the "Sample data" tag and the fps counter (`.map-foot` in `static/office-map/src/forge.css`). That row stops 104px short of the right edge, so nothing in it can reach the launcher's corner, and it wraps instead of overflowing. Rebuilt, `forge lint` clean, `forge deploy -e development` succeeded (app version 2.3.0).
+- Not yet proven: there's no screenshot of the moved switcher. This builder lane had no browser access. The next real-site screenshot of the queue page should confirm it.

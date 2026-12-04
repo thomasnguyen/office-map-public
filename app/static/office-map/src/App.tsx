@@ -63,8 +63,10 @@ export function App() {
     <div className="app">
       <main className="stage">
         <Scene />
-        <FpsProbe />
-        <FloorBar />
+        <div className="map-foot">
+          <FloorBar />
+          <FpsProbe />
+        </div>
       </main>
     </div>
   )

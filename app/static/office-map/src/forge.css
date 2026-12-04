@@ -4,11 +4,29 @@
   height: 640px;
 }
 
-.hello-meta {
+/* Bottom-left row: floor switcher, then the sample-data tag and fps.
+   Jira pins its Rovo launcher (about 64px round, 24px from the edges) over the bottom-right
+   of every page, so nothing interactive lives in that corner. */
+.map-foot {
   position: absolute;
   left: 14px;
   bottom: 14px;
+  right: 104px;
   z-index: 60;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  pointer-events: none;
+}
+.map-foot > * {
+  pointer-events: auto;
+}
+.map-foot .floorbar {
+  position: static;
+}
+
+.hello-meta {
   display: flex;
   gap: 8px;
   font-size: 12px;
