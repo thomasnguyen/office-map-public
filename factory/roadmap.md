@@ -36,3 +36,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 31-space-picker | done | hard | Works on any service space, picked by an admin |
 | 32-judges-doc | done | docs | The judges' setup doc |
 | 33-fresh-site | done | hard | Install from the link on a fresh site and walk a judge's first 15 minutes |
+| 34-fresh-rerun | doing | | Fresh site: re-run what failed; chat fills only what it should |
