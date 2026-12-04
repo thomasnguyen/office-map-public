@@ -14,6 +14,7 @@
 //   portal                  open the help center's "Report a maintenance issue" form, wait for the map panel
 //   room:<roomId>           portal: click that room on the panel's map
 //   kind:<category>         portal: pick a category chip (plumbing, hvac, electrical, ...) and wait for the duplicate check
+//   automation              open the space's Automation list, find "Office Map agent: note on new requests", print its state
 //   shot:<file.png>         screenshot the page
 //   wait:<ms>               wait
 //
@@ -24,6 +25,7 @@ import { dirname, resolve } from 'node:path'
 import { queuePageUrl, DEFAULT_AUTH } from './lib.mjs'
 
 const CATEGORY_LABELS = { hvac: 'Heating & cooling', plumbing: 'Plumbing', electrical: 'Electrical', cleaning: 'Cleaning', av: 'AV & screens', furniture: 'Furniture', other: 'Other' }
+export const AUTOMATION_RULE = 'Office Map agent: note on new requests'
 const FLOOR_TABS = { 1: 'Level 1', 2: 'Level 2', both: 'Both floors' }
 
 /** Split argv into flags and actions. Exported for the unit check. */
@@ -48,7 +50,7 @@ export function parseAction(s) {
   const name = i === -1 ? s : s.slice(0, i)
   const arg = i === -1 ? '' : s.slice(i + 1)
   switch (name) {
-    case 'queue': case 'portal': case 'list': return { name }
+    case 'queue': case 'portal': case 'list': case 'automation': return { name }
     case 'floor':
       if (!(arg in FLOOR_TABS)) throw new Error(`floor:<1|2|both>, got ${s}`)
       return { name, floor: arg }
@@ -236,6 +238,18 @@ async function main() {
         if (dup) await app.locator('[data-testid="portal-dup"]').scrollIntoViewIfNeeded()
         await sleep(800)
         return `kind: ${CATEGORY_LABELS[a.kind]}; duplicate check: ${dup || 'none shown'}`
+      }
+      case 'automation': {
+        await page.goto(`${origin}/jira/servicedesk/projects/${flags.project}/settings/automate#/rule-list?systemLabelId=project&sortKey=name&sortOrder=ASC`, { waitUntil: 'domcontentloaded', timeout })
+        checkLogin()
+        const row = page.getByText(AUTOMATION_RULE, { exact: true }).first()
+        await row.waitFor({ timeout })
+        await row.scrollIntoViewIfNeeded()
+        // the state sits in the same table row: Draft, or the Enabled toggle
+        const rowText = await row.locator('xpath=ancestor::tr[1]').innerText().catch(() => '')
+        const state = /Draft/.test(rowText) ? 'draft' : /DISABLED/.test(rowText) ? 'disabled' : 'enabled'
+        where = 'automation'
+        return `automation: "${AUTOMATION_RULE}" in ${flags.project}, ${state}`
       }
       case 'shot':
         mkdirSync(dirname(a.file), { recursive: true })
