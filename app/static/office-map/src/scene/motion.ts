@@ -1,4 +1,5 @@
 // Shared animation state for the 3D scene, read inside useFrame so nothing re-renders per frame.
+import { invalidate } from '@react-three/fiber'
 import { FLOOR_GAP } from '../data/office'
 
 /** a longer lens than three's default: the office reads as a model on a desk, not a room you stand in */
@@ -44,6 +45,8 @@ export const xray = { v: 0, target: 0 }
 export function stepXray(dt: number) {
   const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 6)
   xray.v += (xray.target - xray.v) * k
+  // it lands on its target instead of creeping towards it for ever, so the scene can come to rest
+  if (Math.abs(xray.target - xray.v) < 0.0015) xray.v = xray.target
 }
 
 export const LIFT_MAX = FLOOR_GAP
@@ -132,3 +135,114 @@ export function stepPresence(now: number) {
 
 /** set by the scene when it has dropped its extras (a software renderer, an old laptop): furniture then stops casting shadows too */
 export const perf = { low: false }
+
+// ---------- drawing only when something moves ----------
+//
+// The canvas runs with frameloop="demand": a frame is drawn when somebody asks for one, and never otherwise.
+// - `stir()`: "I am still moving", called from inside a useFrame by whatever has not reached its target yet.
+// - `wake(ms)`: something changed outside the frame loop (the store, the pointer, a texture arriving, a resize).
+//   Draws for at least `ms`, so a React commit that lands a frame late is still picked up.
+// - `ambient(fps)`: slow motion that never ends (the repeat-room breath, the draft pin's pulse) asks for frames
+//   at its own low rate, and only while somebody is using the page.
+// - `cast()`: a shadow caster moved. The shadow map is redrawn on those frames only; turning the camera reuses it.
+// Nothing is drawn while the tab is hidden or the map is scrolled out of sight (see Pacer in Scene.tsx).
+
+export const pace = {
+  /** keep drawing until this time (performance.now) */
+  awakeUntil: 0,
+  /** redraw the shadow map on the next frame, and on every frame until castUntil */
+  shadows: true,
+  castUntil: 0,
+  shadowsSoon: false,
+  /** frames since the shadow map was last drawn */
+  shadowAge: 0,
+  /** compile every material in the scene on the next frame, shown or not, so no floor switch waits for a shader */
+  compile: false,
+  /** the tab is showing and the map is on screen */
+  shown: true,
+  /** somebody asked for a full-rate frame during this frame / the one before (the governor times only those) */
+  hot: false,
+  wasHot: false,
+  /** the camera moved since the frame before */
+  eyeMoving: false,
+  /** the last time anybody touched the page */
+  lastInput: typeof performance === 'undefined' ? 0 : performance.now(),
+  /** the breath has come to rest and is waiting for somebody to come back */
+  resting: false,
+  /** frames drawn so far (the label tidy reads it to know the picture changed) */
+  frames: 0,
+  /** 1 while somebody is about, easing to 0 once the page has been left alone: what endless motion is scaled by */
+  lively: 1,
+}
+
+export function stir() {
+  pace.hot = true
+  if (pace.shown) invalidate()
+}
+
+export function cast(ms = 0) {
+  pace.shadows = true
+  if (ms) pace.castUntil = Math.max(pace.castUntil, performance.now() + ms)
+}
+
+/**
+ * A shadow changed in a way that can wait a few frames: a wall that stopped casting as the camera came round, a
+ * pin that changed size with the zoom. While the camera turns these arrive on most frames, one wall at a time;
+ * they are gathered up and drawn at most every sixth frame, and always once the camera has come to rest.
+ */
+export function castSoon() {
+  pace.shadowsSoon = true
+}
+
+export function wake(ms = 0) {
+  pace.awakeUntil = Math.max(pace.awakeUntil, performance.now() + ms)
+  if (pace.shown) invalidate()
+}
+
+let ambientTimer = 0
+export function ambient(fps: number) {
+  if (ambientTimer || !pace.shown) return
+  ambientTimer = window.setTimeout(() => {
+    ambientTimer = 0
+    if (pace.shown) invalidate()
+  }, 1000 / fps)
+}
+
+/** slow, endless motion runs while somebody is using the page and for this long after their last move */
+export const REST_AFTER_MS = 20_000
+let livelyAt = 0
+/** stepped once a frame (Drivers), on its own clock: its frames can be a fifteenth of a second apart */
+export function lively(now: number) {
+  const dt = Math.min(0.25, (now - livelyAt) / 1000)
+  livelyAt = now
+  const to = now - pace.lastInput < REST_AFTER_MS ? 1 : 0
+  pace.lively = reducedMotion ? 0 : Math.abs(pace.lively - to) < 0.004 ? to : damp(pace.lively, to, 2.2, dt)
+  pace.resting = pace.lively === 0
+}
+/** called on any pointer or key event in the page */
+export function touched() {
+  pace.lastInput = performance.now()
+  if (pace.resting) {
+    pace.resting = false
+    wake()
+  }
+}
+
+/** true while a floor is sinking or rising (the wave included), Level 2 is lifting, or the x-ray is fading */
+export function shellMoving(now: number): boolean {
+  if (reducedMotion) return false
+  if (now - lift.t0 < 400 + 34) return true
+  if (xray.v !== xray.target) return true
+  for (const f of [1, 2]) {
+    const p = presence[f]
+    if (p.v !== p.to) return true
+    if (now - p.t0 < (p.to > p.from ? (RISE_MS + WAVE_MS) * (risen ? 1 : HERO) : SINK_MS) + 34) return true
+  }
+  return false
+}
+
+/** true while a room is rising under the pointer or settling back */
+export function roomsMoving(): boolean {
+  for (const id in roomLifts) if (roomLifts[id] !== (id === hover.room ? 1 : 0)) return true
+  return false
+}

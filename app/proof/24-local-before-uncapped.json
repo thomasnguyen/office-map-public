@@ -1,0 +1,275 @@
+{
+  "label": "before-uncapped",
+  "url": "/var/folders/cx/6qm51v7d30n25l7rgvgncbwc0000gn/T/24-perf/before-dist ?standin",
+  "at": "2026-12-04T15:53:52.348Z",
+  "chrome": "158.0.8127.108",
+  "viewport": "1440x900@2x",
+  "uncapped": true,
+  "bundle": {
+    "entryJsKb": 1744.4,
+    "allJsKb": 2269.2,
+    "jsChunks": 6,
+    "cssKb": 52.4,
+    "texturesKb": 154.5,
+    "totalKb": 3931.9
+  },
+  "load": {
+    "firstMapMs": 538,
+    "domContentLoadedMs": 77,
+    "jsHeapMb": 55,
+    "requests": 9,
+    "transferredKb": 0
+  },
+  "where": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+    "canvas": "2240x1280",
+    "css": "1120x640",
+    "dpr": 2,
+    "model": "maquette-7"
+  },
+  "idle": {
+    "fps": 111.2,
+    "frames": 1114,
+    "rafHz": 111,
+    "drawsPerFrame": 410,
+    "trisPerFrame": 265045,
+    "cpuMsPerFrame": 17.63,
+    "gpuProcessCpuPct": 0,
+    "rendererCpuPct": 44
+  },
+  "switches": [
+    {
+      "name": "Level 1 to Level 2 (first time)",
+      "longestTaskMs": 464.6,
+      "busyMs": 1856.7,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 28.1,
+      "frames": 227,
+      "top": [
+        "794.5 ms uniformMatrix4fv",
+        "93.8 ms (program)",
+        "86.6 ms uniform1f",
+        "85.5 ms drawArrays",
+        "83.2 ms scissor",
+        "60.2 ms bindVertexArray",
+        "44.2 ms p index-BviJoTPx.js:3830",
+        "39.7 ms disable"
+      ]
+    },
+    {
+      "name": "Level 2 to Both floors (first time)",
+      "longestTaskMs": 1001.9,
+      "busyMs": 2040.5,
+      "longTasksOver50": [
+        220
+      ],
+      "maxFrameGapMs": 223.6,
+      "frames": 199,
+      "top": [
+        "561.1 ms uniformMatrix4fv",
+        "213.6 ms drawArrays",
+        "206.7 ms getProgramInfoLog",
+        "134.2 ms activeTexture",
+        "74.3 ms bindVertexArray",
+        "74.2 ms (program)",
+        "61.6 ms p index-BviJoTPx.js:3830",
+        "60.9 ms bindTexture"
+      ]
+    },
+    {
+      "name": "Both floors to Level 1",
+      "longestTaskMs": 507.7,
+      "busyMs": 1844.6,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 12.5,
+      "frames": 214,
+      "top": [
+        "807.7 ms uniformMatrix4fv",
+        "116.1 ms drawArrays",
+        "80.2 ms (program)",
+        "65.4 ms bindVertexArray",
+        "58.9 ms bindTexture",
+        "39 ms Et index-BviJoTPx.js:4232",
+        "35.7 ms updateMatrixWorld index-BviJoTPx.js:8",
+        "33.4 ms p index-BviJoTPx.js:3830"
+      ]
+    },
+    {
+      "name": "Level 1 to Level 2",
+      "longestTaskMs": 995.8,
+      "busyMs": 1841,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 27.1,
+      "frames": 223,
+      "top": [
+        "662 ms uniformMatrix4fv",
+        "376.4 ms bindVertexArray",
+        "82.1 ms (program)",
+        "44.7 ms drawArrays",
+        "33.7 ms updateMatrixWorld index-BviJoTPx.js:8",
+        "32.9 ms uniformMatrix3fv",
+        "31.8 ms Et index-BviJoTPx.js:4232",
+        "31.1 ms renderBufferDirect index-BviJoTPx.js:4232"
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1",
+      "longestTaskMs": 685.7,
+      "busyMs": 1834.6,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 183.8,
+      "frames": 202,
+      "top": [
+        "465.4 ms uniformMatrix4fv",
+        "319.9 ms scissor",
+        "248.6 ms (program)",
+        "115.9 ms bindVertexArray",
+        "47.4 ms drawArrays",
+        "38.4 ms bindFramebuffer",
+        "34.8 ms updateMatrixWorld index-BviJoTPx.js:8",
+        "33.8 ms Et index-BviJoTPx.js:4232"
+      ]
+    },
+    {
+      "name": "Level 1 to Both floors",
+      "longestTaskMs": 726.4,
+      "busyMs": 1854,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 33.4,
+      "frames": 186,
+      "top": [
+        "498.2 ms uniformMatrix4fv",
+        "163.2 ms activeTexture",
+        "87.1 ms useProgram",
+        "75.8 ms (program)",
+        "65.8 ms scissor",
+        "64.4 ms bindTexture",
+        "62.6 ms bindVertexArray",
+        "49.7 ms drawArrays"
+      ]
+    },
+    {
+      "name": "Both floors to Level 2",
+      "longestTaskMs": 550,
+      "busyMs": 1868.4,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 15.3,
+      "frames": 189,
+      "top": [
+        "602.1 ms uniformMatrix4fv",
+        "258.9 ms drawArrays",
+        "106.2 ms useProgram",
+        "105.3 ms bindVertexArray",
+        "73.9 ms (program)",
+        "44.5 ms uniform3f",
+        "40.2 ms uniform1f",
+        "34.2 ms uniformMatrix3fv"
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1 (again)",
+      "longestTaskMs": 1086.8,
+      "busyMs": 1855.1,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 29.8,
+      "frames": 173,
+      "top": [
+        "1096.1 ms uniformMatrix4fv",
+        "78.1 ms drawArrays",
+        "61.8 ms (program)",
+        "47.7 ms drawElements",
+        "42.7 ms uniform1f",
+        "34.2 ms bindVertexArray",
+        "31.6 ms updateMatrixWorld index-BviJoTPx.js:8",
+        "29.5 ms renderBufferDirect index-BviJoTPx.js:4232"
+      ]
+    }
+  ],
+  "switchWorst": {
+    "longestTaskMs": 1086.8,
+    "maxFrameGapMs": 223.6
+  },
+  "switchWarm": {
+    "longestTaskMs": 1086.8,
+    "maxFrameGapMs": 183.8
+  },
+  "roomClick": {
+    "name": "Click a room (Harbour)",
+    "longestTaskMs": 550.9,
+    "busyMs": 1676.4,
+    "longTasksOver50": [
+      248
+    ],
+    "maxFrameGapMs": 256.7,
+    "frames": 159,
+    "top": [
+      "506.9 ms uniformMatrix4fv",
+      "245.8 ms setSize index-BviJoTPx.js:4232",
+      "88.6 ms drawArrays",
+      "86.1 ms disable",
+      "75.9 ms bindVertexArray",
+      "75.3 ms uniformMatrix3fv",
+      "59.6 ms (program)",
+      "29.9 ms updateMatrixWorld index-BviJoTPx.js:8"
+    ]
+  },
+  "roomClose": {
+    "name": "Close the room (Escape)",
+    "longestTaskMs": 888.5,
+    "busyMs": 2121.4,
+    "longTasksOver50": [
+      252
+    ],
+    "maxFrameGapMs": 260,
+    "frames": 217,
+    "top": [
+      "460.4 ms uniformMatrix4fv",
+      "251.9 ms setSize index-BviJoTPx.js:4232",
+      "218.6 ms uniform1f",
+      "187.3 ms drawArrays",
+      "163.3 ms uniformMatrix3fv",
+      "93.8 ms activeTexture",
+      "92.7 ms (program)",
+      "58.3 ms bindVertexArray"
+    ]
+  },
+  "hover": {
+    "fps": 140.4,
+    "maxFrameGapMs": 12.4,
+    "longTasks": [],
+    "cpuMsPerFrame": 13.93
+  },
+  "settle": [
+    {
+      "name": "Level 1 to Level 2",
+      "settledMs": 1073,
+      "lastFrameMs": 3315
+    },
+    {
+      "name": "Level 2 to Both floors",
+      "settledMs": 1115,
+      "lastFrameMs": 3314
+    },
+    {
+      "name": "Both floors to Level 1",
+      "settledMs": 1109,
+      "lastFrameMs": 3310
+    }
+  ],
+  "orbit": {
+    "fps": 138,
+    "interval": {
+      "p50": 7.2,
+      "p95": 8.5,
+      "max": 11.7
+    },
+    "drawsPerFrame": 411,
+    "trisPerFrame": 259239,
+    "cpuMsPerFrame": 13.89,
+    "longTasks": []
+  },
+  "hidden": {
+    "fps": 147.3,
+    "frames": 590
+  }
+}

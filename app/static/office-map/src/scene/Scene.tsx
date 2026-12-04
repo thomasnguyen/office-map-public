@@ -1,7 +1,7 @@
 import { CameraControls, Html } from '@react-three/drei'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Canvas, addEffect, useFrame, useThree } from '@react-three/fiber'
 import { EffectComposer, N8AO, SMAA } from '@react-three/postprocessing'
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { FLOOR_GAP, FLOOR_NAMES, PLAN_D, PLAN_W, ROOMS, WALL_H, roomAt, toWorldX, toWorldZ, type Room } from '../data/office'
@@ -11,7 +11,7 @@ import { noteFor, useStore } from '../store'
 import { RoomNote } from '../ui/Note'
 import { FloorModel } from './FloorModel'
 import { BOARD, Ground } from './Ground'
-import { CAM_K, DROP_MS, FOV, clamp01, easeGlide, lift, perf, presence, reducedMotion, setLiftTarget, setPresence, stepLift, stepPresence, stepRooms, stepXray, xray } from './motion'
+import { CAM_K, DROP_MS, FOV, cast, clamp01, easeGlide, lift, lively, pace, perf, presence, reducedMotion, roomsMoving, setLiftTarget, setPresence, shellMoving, stepLift, stepPresence, stepRooms, stepXray, stir, touched, wake, xray } from './motion'
 import { NoteMarks } from './Notes'
 import { DraftPin, Pins } from './Pins'
 import { LabelLayer, useLabelLayer } from './labels'
@@ -117,6 +117,7 @@ function CameraDirector() {
     const free = size.width - left - right
     const extra = focus?.side ? Math.min(150, Math.max(0, (980 - free) * 0.4)) : 0
     void c.setFocalOffset((-(left - right) / 2 + extra) * perPx, 0, 0, anim)
+    wake()
   }
 
   /** an overview: the whole of `box`, seen from `dir`, fitted to the free rectangle with the inset all round */
@@ -187,14 +188,16 @@ function CameraDirector() {
 
   useEffect(() => {
     frame(!reducedMotion)
+    wake()
     // focusN is the trigger; focus and view are read at that moment
   }, [focusN])
 
-  // a panel opening or closing without a camera move still re-centres the model
+  // a panel opening or closing without a camera move still re-centres the model. Checked five times a second off a
+  // timer: the frame loop only runs while something moves, and a panel can open while the map is at rest
   const last = useRef('')
-  const tick = useRef(0)
-  useFrame(() => {
-    if (tick.current++ % 12) return
+  const check = useRef(() => {})
+  check.current = () => {
+    if (!pace.shown) return
     const { left, right, bottom } = inset()
     const key = `${Math.round(left)}:${Math.round(right)}:${Math.round(bottom)}:${size.width}:${size.height}`
     if (key === last.current) return
@@ -203,7 +206,13 @@ function CameraDirector() {
     // (the two-floor pair; a room close-up re-fits like an overview)
     if (useStore.getState().focus?.side) applyOffset(!reducedMotion)
     else frame(!reducedMotion)
-  })
+    wake()
+  }
+  useEffect(() => {
+    check.current()
+    const id = setInterval(() => check.current(), 200)
+    return () => clearInterval(id)
+  }, [])
 
   // moves ease out and are all but there in 400 ms
   return <CameraControls ref={ref} makeDefault minDistance={4} maxDistance={120} maxPolarAngle={Math.PI * 0.47} smoothTime={0.13} draggingSmoothTime={0.09} />
@@ -235,6 +244,7 @@ function ScreenProbe() {
 /** drives Level 2's lift, the floor switch, room hover and the x-ray amount every frame */
 function Drivers({ columnOn, sun }: { columnOn: boolean; sun: RefObject<THREE.DirectionalLight | null> }) {
   const view = useStore((s) => s.view)
+  const wasMoving = useRef(true)
   useEffect(() => {
     setLiftTarget(view === 'all' ? FLOOR_GAP : 0)
     const on1 = view === 1 || view === 'all'
@@ -242,9 +252,11 @@ function Drivers({ columnOn, sun }: { columnOn: boolean; sun: RefObject<THREE.Di
     // one floor replacing the other in the same place: the new one waits for the old one to sink
     setPresence(1, on1, presence[2].to === 1 && !on2)
     setPresence(2, on2, presence[1].to === 1 && !on1)
+    wake()
   }, [view])
   useEffect(() => {
     xray.target = columnOn ? 1 : 0
+    wake()
   }, [columnOn])
   useFrame((_, dt) => {
     const now = performance.now()
@@ -253,11 +265,152 @@ function Drivers({ columnOn, sun }: { columnOn: boolean; sun: RefObject<THREE.Di
     stepPresence(now)
     stepRooms(step)
     stepXray(step)
+    lively(now)
     // in the x-ray the ghosted building should not carry the pair's shadows across the picture
     if (sun.current) sun.current.shadow.intensity = LOOK.shadow * (1 - 0.7 * xray.v)
+    // floors, walls and furniture are moving: another frame, and the shadows with it. One frame more once they
+    // have landed, so everything that follows these values is drawn at rest
+    const shell = shellMoving(now)
+    // (a room rising 5 cm under the pointer moves its shadow by less than a pixel: the shadows are redrawn once,
+    // when it has landed, and not on every frame of every hover)
+    const moving = shell || roomsMoving()
+    if (moving || wasMoving.current) stir()
+    if (shell || wasMoving.current) cast()
+    wasMoving.current = moving
   })
   return null
 }
+
+/**
+ * Draws only when something moves. The canvas is on frameloop="demand"; this is the one place that knows why a
+ * frame is being drawn and what it can skip: the shadow map is redrawn only on frames where a caster moved,
+ * every material is compiled on the first frame (shown or not, so a floor switch never waits for a shader), and
+ * nothing at all is drawn while the tab is hidden or the map is scrolled out of sight.
+ */
+function Pacer() {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  const clock = useThree((s) => s.clock)
+  const setFrameloop = useThree((s) => s.setFrameloop)
+  useLayoutEffect(() => {
+    gl.shadowMap.autoUpdate = false
+    // the scene is still being put together: shadows on every frame for the first second and a half
+    cast(1500)
+    // once the model has stood up, and before anybody is likely to click: compile what is not showing yet
+    const warm = setTimeout(() => {
+      pace.compile = true
+      wake()
+    }, 1400)
+    // the first frame after a rest would otherwise get the whole rest as its time step, and every ease would jump
+    const real = clock.getDelta.bind(clock)
+    clock.getDelta = () => Math.min(real(), 0.05)
+    const before = scene.onBeforeRender
+    scene.onBeforeRender = (renderer, sc, cam) => {
+      pace.shadowAge++
+      if (pace.shadows || (pace.shadowsSoon && (!pace.eyeMoving || pace.shadowAge >= 6))) {
+        renderer.shadowMap.needsUpdate = true
+        pace.shadows = pace.shadowsSoon = false
+        pace.shadowAge = 0
+      }
+      if (pace.compile) {
+        pace.compile = false
+        ;(renderer as THREE.WebGLRenderer).compile(sc, cam)
+        // the two-floor x-ray turns solid materials see-through, and three keeps a separate shader for that: one
+        // see-through twin of each kind of solid material is compiled now, so the first x-ray does not wait for them
+        const kinds = new Set<string>()
+        const stand = new THREE.Group()
+        sc.traverse((o) => {
+          const mesh = o as THREE.Mesh
+          const m = mesh.material as THREE.MeshStandardMaterial | undefined
+          if (!mesh.isMesh || !m || Array.isArray(m) || m.transparent) return
+          const kind = [m.type, m.vertexColors, !!m.map, m.side, !!mesh.geometry.attributes.color, mesh.receiveShadow].join()
+          if (kinds.has(kind)) return
+          kinds.add(kind)
+          const twin = m.clone()
+          twin.transparent = true
+          twins.push(twin)
+          const t = new THREE.Mesh(mesh.geometry, twin)
+          t.receiveShadow = mesh.receiveShadow
+          stand.add(t)
+        })
+        ;(renderer as THREE.WebGLRenderer).compile(stand, cam, sc as THREE.Scene)
+      }
+    }
+    // (the twins stay alive for as long as the map does: a shader with no material left is thrown away)
+    const twins: THREE.Material[] = []
+    wake(1500)
+    return () => {
+      clearTimeout(warm)
+      for (const t of twins) t.dispose()
+      scene.onBeforeRender = before
+      clock.getDelta = real
+    }
+  }, [gl, scene, clock])
+  useEffect(() => {
+    let onscreen = true
+    let mine = true
+    const apply = () => {
+      const shown = !document.hidden && onscreen
+      if (shown === mine) return
+      mine = shown
+      shownMaps += shown ? 1 : -1
+      pace.shown = shownMaps > 0
+      setFrameloop(shown ? 'demand' : 'never')
+      if (shown) wake(300)
+    }
+    shownMaps++
+    pace.shown = true
+    const io = new IntersectionObserver((es) => {
+      onscreen = es[es.length - 1].isIntersecting
+      apply()
+    })
+    io.observe(gl.domElement)
+    document.addEventListener('visibilitychange', apply)
+    apply()
+    const events = ['pointermove', 'pointerdown', 'keydown', 'wheel'] as const
+    for (const e of events) window.addEventListener(e, touched, { passive: true, capture: true })
+    // anything the store changes can change the picture: draw, and keep drawing long enough for React to commit it.
+    // Pins and rooms can come and go with it, so the shadows are redrawn too (not for a pin hover: nothing moves a shadow)
+    const off = useStore.subscribe((now, was) => {
+      wake(250)
+      if (now.hoverTicket === was.hoverTicket) cast(250)
+    })
+    const offEffect = addEffect(() => {
+      pace.wasHot = pace.hot
+      pace.hot = false
+    })
+    return () => {
+      io.disconnect()
+      document.removeEventListener('visibilitychange', apply)
+      for (const e of events) window.removeEventListener(e, touched, { capture: true })
+      off()
+      offEffect()
+      if (mine) shownMaps--
+      pace.shown = shownMaps > 0
+    }
+  }, [gl, setFrameloop])
+  const eye = useRef({ p: new THREE.Vector3(), q: new THREE.Quaternion() })
+  useFrame(() => {
+    pace.frames++
+    const now = performance.now()
+    if (now < pace.awakeUntil) stir()
+    if (now < pace.castUntil) pace.shadows = true
+    // a shadow that was put off is drawn on the next frame the camera is still
+    if (pace.shadowsSoon) stir()
+    // the camera turning: one frame more after it stops, so whatever waits for it to rest (a pin's shadow) is drawn
+    const e = eye.current
+    pace.eyeMoving = !e.p.equals(camera.position) || !e.q.equals(camera.quaternion)
+    if (pace.eyeMoving) {
+      e.p.copy(camera.position)
+      e.q.copy(camera.quaternion)
+      stir()
+    }
+  })
+  return null
+}
+/** maps on the page that are showing right now (the builder's preview is a second one) */
+let shownMaps = 0
 
 /** soft daylight from all round (a studio room, built in code, no file to fetch): what gives pin heads and tiles their sheen */
 function Daylight() {
@@ -268,6 +421,7 @@ function Daylight() {
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
     scene.environment = env
     scene.environmentIntensity = LOOK.env
+    wake()
     return () => {
       scene.environment = null
       env.dispose()
@@ -320,17 +474,25 @@ function softwareRenderer(): boolean {
 /** if the machine can't hold 30 fps with the extras on (a software renderer, an old laptop), drop them */
 function Governor({ onLow }: { onLow: () => void }) {
   const t0 = useRef(0)
+  const last = useRef(0)
+  const busy = useRef(0)
   const frames = useRef(0)
   const slow = useRef(0)
   useFrame(() => {
     const now = performance.now()
     if (!t0.current) t0.current = now + 1200 // let the first frames compile shaders
-    if (now < t0.current) return
+    const before = last.current
+    last.current = now
+    if (now < t0.current || !before) return
+    // the map draws only while something moves, so frames are timed only when one follows straight on from another
+    // (a frame after a rest, or one of the slow breath's, says nothing about the machine)
+    if (!pace.wasHot || now - before > 250) return
     frames.current++
-    if (now - t0.current < 1500) return
-    const fps = (frames.current * 1000) / (now - t0.current)
+    busy.current += now - before
+    if (busy.current < 1500) return
+    const fps = (frames.current * 1000) / busy.current
     frames.current = 0
-    t0.current = now
+    busy.current = 0
     slow.current = fps < 30 ? slow.current + 1 : 0
     if (slow.current >= 2) onLow()
   })
@@ -426,6 +588,8 @@ function XrayPipe({ insight }: { insight: Insight }) {
     }
     const on = p > 0.6 ? '1' : '0'
     for (const el of [label.current, tagA.current, tagB.current]) if (el) el.style.opacity = on
+    // until the pipe is drawn and every counted pin has landed
+    if (p < 1 || n < landings.length) stir()
   })
 
   // the count hangs off the pair's right-hand front corner (the corner furthest right on screen), 24 px clear
@@ -493,7 +657,14 @@ function XrayPipe({ insight }: { insight: Insight }) {
 /** a room label that would show half-hidden under a floating panel steps away instead (see scene.css) */
 function useLabelTidy(layer: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
+    let seen = -1
+    let quiet = 0
     const tick = () => {
+      // labels move only when a frame is drawn: once the map has been at rest for a few ticks there is nothing to tidy
+      // (a panel that opens or closes moves the camera, which draws frames)
+      if (pace.frames === seen && ++quiet > 4) return
+      if (pace.frames !== seen) quiet = 0
+      seen = pace.frames
       const el = layer.current
       const stage = el?.closest('.stage')
       if (!el || !stage) return
@@ -530,6 +701,10 @@ export function Scene() {
   const ratio = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
   const dpr = quality === 'high' ? Math.min(2, Math.max(1.5, ratio)) : Math.min(1.25, ratio)
   perf.low = quality === 'low'
+  useEffect(() => {
+    wake(500)
+    cast(500)
+  }, [quality])
   const L = LOOK
   const sun = useRef<THREE.DirectionalLight>(null)
   // how far the sun's shadow has to reach: the plan's half diagonal, and Level 2 when it is lifted
@@ -541,6 +716,7 @@ export function Scene() {
         <Canvas
           shadows
           flat
+          frameloop="demand"
           dpr={dpr}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
           camera={{ position: [-0.2, 23 * CAM_K, 19.5 * CAM_K], fov: FOV, near: 0.5, far: 260 }}
@@ -567,6 +743,7 @@ export function Scene() {
           />
           <directionalLight position={[14, 10, -8]} intensity={0.2} color="#d6e4ff" />
           <Daylight />
+          <Pacer />
           {quality === 'high' && !pinned() && <Governor onLow={() => setQuality('low')} />}
           <Drivers columnOn={!!column} sun={sun} />
           <Ground />

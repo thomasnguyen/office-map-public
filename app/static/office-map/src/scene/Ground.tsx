@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { PLAN_D, PLAN_W, WALL_H } from '../data/office'
 import { useStore } from '../store'
-import { damp, lift, setTransparent, xray } from './motion'
+import { damp, lift, setTransparent, stir, xray } from './motion'
 
 /** how thick a floor plate is */
 export const SLAB = 0.2
@@ -67,7 +67,12 @@ function Sheet() {
   const quiet = useRef(0)
   useFrame((_, dt) => {
     // in a close-up the grid steps back by a third, and in the two-floor x-ray by more, so the model is what you read
-    quiet.current = damp(quiet.current, closeUp ? 1 : 0, 8, dt)
+    const to = closeUp ? 1 : 0
+    if (Math.abs(quiet.current - to) < 0.004) quiet.current = to
+    else {
+      quiet.current = damp(quiet.current, to, 8, dt)
+      stir()
+    }
     if (grid.current) grid.current.opacity = (1 - 0.45 * quiet.current) * (1 - 0.85 * xray.v)
   })
   const w = SHEET_W
@@ -174,7 +179,12 @@ function Dimension() {
   }, [PLAN_W, PLAN_D])
   useFrame((_, dt) => {
     if (!group.current) return
-    shown.current = damp(shown.current, closeUp ? 0 : 1, 9, dt)
+    const to = closeUp ? 0 : 1
+    if (Math.abs(shown.current - to) < 0.004) shown.current = to
+    else {
+      shown.current = damp(shown.current, to, 9, dt)
+      stir()
+    }
     const o = 0.62 * shown.current * (1 - xray.v)
     group.current.visible = o > 0.01
     for (const m of group.current.children) ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = o
