@@ -8,7 +8,7 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 01-forge-hello-3d | done | hard | Forge app: the prototype's 3D office on a JSM queue page, deployed to the dev site |
 | 03-judge-path | done |  | Judge-path test: install-to-demo click-through with screenshots on the dev site |
 | 02-browser-session | human | | Save a logged-in browser session for screenshots and judge-path tests |
-| 04-requests-and-pins | running |  | Real JSM requests on the map; pin spots stored as issue properties |
+| 04-requests-and-pins | done |  | Real JSM requests on the map; pin spots stored as issue properties |
 | 05-sample-office | queued |  | "Load sample office" button for an empty judge site |
 | 06-help-center-report | queued |  | Help center: report by clicking the map, with the already-reported check |
 | 07-room-notes | queued |  | Room notes: resolve, draft, approve, and show them everywhere |
