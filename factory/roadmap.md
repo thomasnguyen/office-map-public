@@ -21,4 +21,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 16-judge-path-restore | done |  | The test robot leaves real requests as it found them |
 | 12-readme-devpost | done | docs | README and Devpost story drafts in the owner's voice |
 | 13-video-script | done | docs | Three-minute video script from the tour, for the owner to rewrite aloud |
-| 17-research-framing | running | docs | Tell the story from the research, honestly |
+| 17-research-framing | done | docs | Tell the story from the research, honestly |
