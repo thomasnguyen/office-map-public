@@ -108,7 +108,7 @@ if (cmd === 'next') {
   const ctxAt = rest.indexOf('--context')
   const extra = ctxAt >= 0 ? rest.slice(ctxAt + 1).join(' ') : ''
   const lane = laneOf(bid)
-  const brief = readFileSync(briefPath(bid), 'utf8').split('\n### ')[0].trim()
+  const brief = readFileSync(briefPath(bid), 'utf8').split(/\n### (?:Review round|Coordinator note|Lead's note)/)[0].trim()
   const common = readFileSync(join(REPO, 'factory', 'playbooks', 'worker-context.md'), 'utf8').trim()
   if (kind === 'worker') {
     console.log(`You are the Builder worker for brief ${bid} of the Office Map factory. Work only inside this git worktree: ${lane}.
