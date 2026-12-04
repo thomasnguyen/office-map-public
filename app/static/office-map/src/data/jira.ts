@@ -118,11 +118,12 @@ interface JiraIssue {
 const CATEGORY_IDS = new Set<string>(['hvac', 'plumbing', 'electrical', 'cleaning', 'av', 'furniture', 'other'])
 
 /** The marker on a sample request, checked. Anything else (missing, hand-edited) means "not sample". */
-export function parseSampleMarker(raw: unknown): { category: Category; channel: Channel } | null {
+export function parseSampleMarker(raw: unknown): { category: Category; channel: Channel; reporter?: string } | null {
   if (!raw || typeof raw !== 'object') return null
-  const { v, category, channel } = raw as Record<string, unknown>
+  const { v, category, channel, reporter } = raw as Record<string, unknown>
   if (v !== 1 || typeof category !== 'string' || !CATEGORY_IDS.has(category)) return null
-  return { category: category as Category, channel: channel === 'email' ? 'email' : 'portal' }
+  const who = typeof reporter === 'string' && reporter.length <= 60 ? { reporter } : {}
+  return { category: category as Category, channel: channel === 'email' ? 'email' : 'portal', ...who }
 }
 
 export function issueToTicket(issue: JiraIssue, now: number, location: PinLocation | null): Ticket {
@@ -142,7 +143,8 @@ export function issueToTicket(issue: JiraIssue, now: number, location: PinLocati
     x: location?.x ?? null,
     z: location?.z ?? null,
     daysAgo: Number.isFinite(created) ? Math.max(0, Math.floor((now - created) / 86_400_000)) : 0,
-    reporter: f.reporter?.displayName ?? 'Unknown',
+    // a sample request has no reporter on the site (so anyone can join it): it shows its made-up one
+    reporter: f.reporter?.displayName ?? sample?.reporter ?? 'Unknown',
     // not read yet: JSM keeps request participants in a site-specific custom field
     participants: 0,
     channel: sample?.channel ?? 'portal',
