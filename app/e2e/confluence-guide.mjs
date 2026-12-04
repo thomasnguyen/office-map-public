@@ -1,7 +1,8 @@
 // Brief 10 proof: puts the Office Map guide macro on a Confluence page on the demo site and screenshots it.
 // Uses the owner's saved login (factory/state/auth.json). Creates the page once ("Sample: Office guide
 // (Office Map test)"), reuses it on later runs, and never touches any other page.
-//   node e2e/confluence-guide.mjs [--space KEY] [--headed]
+//   node e2e/confluence-guide.mjs [--space KEY] [--headed] [--prefix 10]
+// --prefix names the proof files (<prefix>-confluence-macro.png ...), so a later brief doesn't overwrite brief 10's.
 import { chromium } from 'playwright'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -10,7 +11,8 @@ import { parseArgs, mainRepoRoot, DEFAULT_AUTH } from './lib.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const proof = resolve(here, '..', 'proof')
-const args = parseArgs(process.argv.slice(2), { space: 'str', headed: 'bool' })
+const args = parseArgs(process.argv.slice(2), { space: 'str', headed: 'bool', prefix: 'str' })
+const PREFIX = /^[\w-]+$/.test(args.prefix ?? '') ? args.prefix : '10'
 const host = JSON.parse(readFileSync(resolve(mainRepoRoot(), 'factory', 'config.local.json'), 'utf8')).demoSite
 const base = `https://${host}`
 const APP = readFileSync(resolve(here, '..', 'manifest.yml'), 'utf8').match(/ari:cloud:ecosystem::app\/([0-9a-f-]+)/)[1]
@@ -64,7 +66,7 @@ if (!page) {
 } else log('reusing page', page.id, 'in', space.key)
 
 const url = `${base}/wiki/spaces/${space.key}/pages/${page.id}`
-writeFileSync(resolve(proof, '10-page-url.txt'), url + '\n')
+writeFileSync(resolve(proof, `${PREFIX}-page-url.txt`), url + '\n')
 const tab = await context.newPage()
 const consoleLines = []
 tab.on('console', (m) => consoleLines.push(`${m.type()}: ${m.text()}`))
@@ -78,8 +80,8 @@ const issues = await frame.locator('[data-testid="known-issues"]').innerText()
 log('source:', source)
 log('known issues:', issues.replace(/\s+/g, ' ').slice(0, 300))
 await frame.locator('[data-testid="office-guide"]').scrollIntoViewIfNeeded()
-await tab.screenshot({ path: resolve(proof, '10-confluence-macro.png') })
-await frame.locator('[data-testid="office-guide"]').screenshot({ path: resolve(proof, '10-confluence-macro-only.png') })
-writeFileSync(resolve(proof, '10-confluence-run.log'), [`url: ${url}`, `source: ${source}`, `known issues: ${issues}`, '--- console (office-map) ---', ...consoleLines.filter((l) => l.includes('office-map'))].join('\n') + '\n')
+await tab.screenshot({ path: resolve(proof, `${PREFIX}-confluence-macro.png`) })
+await frame.locator('[data-testid="office-guide"]').screenshot({ path: resolve(proof, `${PREFIX}-confluence-macro-only.png`) })
+writeFileSync(resolve(proof, `${PREFIX}-confluence-run.log`), [`url: ${url}`, `source: ${source}`, `known issues: ${issues}`, '--- console (office-map) ---', ...consoleLines.filter((l) => l.includes('office-map'))].join('\n') + '\n')
 log('url:', url)
 await browser.close()

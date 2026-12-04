@@ -1,0 +1,34 @@
+# lock taken Thu Dec  3 22:45:18 PST 2026
+
+To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.
+https://one-atlas-mxlo.atlassian.net: 266 FAC requests, 0 labelled office-map-sample
+ok   queue page: FAC requests from Jira
+ok   WROTE sample:load: Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow. (FAC requests from Jira · 25 sample)
+ok   waited 2500 ms
+ok   shot: factory/state/lanes/11-design-pass/app/proof/11-shots/1-queue-level-1.png
+ok   repeat: 3 listed: L2 Bathrooms; L1 Harbour; L1 Kitchen
+ok   shot: factory/state/lanes/11-design-pass/app/proof/11-shots/2-repeat-problems.png
+ok   repeat:1: L2 Bathrooms (both floors, the stacked pair)
+ok   shot: factory/state/lanes/11-design-pass/app/proof/11-shots/3-both-floors-stacked-pair.png
+ok   floor: Level 1
+ok   WROTE note:make: resolved FAC-572 and approved room note note-mx8mf1cl-hi476u on l1-harbour
+ok   shot: factory/state/lanes/11-design-pass/app/proof/11-shots/4-room-panel-with-note.png
+ok   guide: FAC requests from Jira · 25 sample · click a room; known issues: 1 room notes
+ok   shot: factory/state/lanes/11-design-pass/app/proof/11-shots/5-confluence-guide.png
+ok   portal: "Report a maintenance issue" form on help center 5, map panel showing
+ok   room: Level 1 · Harbour
+ok   kind: Heating & cooling; duplicate check: none shown
+ok   waited 1500 ms
+ok   shot: factory/state/lanes/11-design-pass/app/proof/11-shots/6-help-center.png
+ok   WROTE note:remove: deleted room note note-mx8mf1cl-hi476u from l1-harbour (FAC-572 stays resolved until sample:remove)
+--- shots exit 0
+--- my own load succeeded, so removing it
+ok   WROTE sample:remove: Deleted 25 sample requests. Other FAC requests weren't touched. (FAC requests from Jira)
+ok   waited 1500 ms
+ok   shot: factory/state/lanes/11-design-pass/app/proof/11-shots/7-after-remove.png
+--- remove exit 0
+https://one-atlas-mxlo.atlassian.net: 266 FAC requests, 0 labelled office-map-sample
+compared with proof/11-census-before.json: 0 missing, 0 extra, 0 labelled left
+SAME: exactly the earlier requests, none labelled office-map-sample
+11-design-pass released
+# lock released Thu Dec  3 22:48:08 PST 2026

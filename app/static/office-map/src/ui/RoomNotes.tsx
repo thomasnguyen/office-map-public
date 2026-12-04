@@ -91,7 +91,7 @@ export function RoomPanel() {
 
 function Card({ t, sel, onPick, onResolve }: { t: Ticket; sel: boolean; onPick: () => void; onResolve: () => void }) {
   const notes = useStore((s) => s.notes)
-  // a new request in a room with a note on the same kind of problem: the note is right there
+  // a request in a room with a note on the same kind of problem: the note is the card at the top of this panel
   const known = t.status !== 'done' ? noteFor(notes, t.roomId, t.category) : undefined
   return (
     <div role="button" tabIndex={0} data-key={t.key} className={`card ${sel ? 'sel' : ''} ${t.status === 'done' ? 'is-done' : ''}`} onClick={onPick}>
@@ -105,7 +105,11 @@ function Card({ t, sel, onPick, onResolve }: { t: Ticket; sel: boolean; onPick: 
         {t.reporter} · {ageLabel(t.daysAgo)}
         {t.participants > 0 && ` · ${people(t.participants)}`}
       </div>
-      {known && sel && <RoomNote small title="Room note" text={known.text} />}
+      {known && sel && (
+        <div className="card-known">
+          <NoteIcon size={14} /> This room has a note on {CATEGORIES[t.category].noun} problems
+        </div>
+      )}
       {sel && t.status !== 'done' && (
         <span
           role="button"

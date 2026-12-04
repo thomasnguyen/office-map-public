@@ -1,0 +1,56 @@
+### 1. First read
+
+**A credible office model embedded in Jira; one memorable reveal surrounded by cramped panels.** The model reads before the product’s purpose. In frame 1, the repeated blue status badges compete with the pins. In frame 3, the teal connection and giant **8** immediately explain why the map matters.
+
+The second payoff—knowledge surviving a resolved request—is much weaker visually. Frame 4 reads as a busy detail panel, and frame 6 doesn’t visibly show the promised room note.
+
+### 2. What works
+
+- **The white architectural model has character.** Birch furniture, wall-top outlines and the drafting mat feel specific to this product. Preserve them.
+- **The x-ray is the hero frame.** Two isolated rooms, one vertical connection, one count: readable without narration.
+- **Colour has a disciplined job.** Teal links plumbing requests; green distinguishes room knowledge. There is no need for another accent.
+- **The same note in Jira and Confluence establishes continuity.** Consistent wording and card treatment make the reuse believable.
+
+### 3. Faults, ranked by viewer impact
+
+1. **Frame 4 makes the model look accidentally cropped.**  
+   The queue and 320px room panel leave a narrow slit containing fragments of the office. The oversized dark tooltip adds another obstruction.  
+   **Fix:** Collapse the queue when the room opens. Fit Harbour and Summit entirely into the remaining canvas with 32px clearance from the panel. Hide the hover tooltip while its request is selected in the panel.
+
+2. **Frame 6 fails to show the knowledge payoff.**  
+   The map selection is visible, but the room note is outside this capture. A viewer sees a location picker, not a system that remembers.  
+   **Fix:** After room and category selection, show “Facilities already know about this” with the shared `RoomNote` immediately beside the map. At this width, use roughly 640px for the map and 340px for the note. Frame the recording around this interaction.
+
+3. **The approved note buries the useful action.**  
+   Its bold lead describes the recurring condition; “building management has to rebalance the zone” sits in smaller text. “Delete” gets its own conspicuous line.  
+   **Fix:** Put the approved action in the 15px/650 lead: “Ask building management to rebalance the shared air zone.” Keep the observed symptoms and thermostat history beneath. Retain a clear **Sample** label in the header. Move deletion into a quiet overflow action.
+
+4. **The queue’s strongest visual rhythm is repeated status chrome.**  
+   Six bright “WAITING FOR SUPPORT” bars dominate more than the request titles. Sample labels, email markers and metadata further fragment each row. Frame 4 also begins with a partially clipped request.  
+   **Fix:** Keep the exact JSM status names, but use compact 10–11px lozenges with less padding. Give titles 14px/600 emphasis; put Sample, location and age on one consistent metadata line. Reset the queue to a complete row for the shot.
+
+5. **The repeat list makes the discovery look like ordinary prose.**  
+   “6 plumbing requests in 90 days · 2 more directly below” is the hook, but it has almost the same weight as the explanation.  
+   **Fix:** Make **6 requests · 2 directly below** a distinct 18px/650 line. Place “Plumbing · last 90 days” below at 12px. Save the longer interpretation for the selected-pair view.
+
+6. **The x-ray has slightly too much haze and duplicated explanation.**  
+   Frame 3 has a paragraph panel, room-count labels and the count card. The ghosted building fills nearly every remaining pixel, weakening the silhouette of the two important rooms.  
+   **Fix:** Reduce nonselected furniture to 8–12% opacity, retain wall-top outlines around 25%, and pull the camera back enough to leave 24px around the highlighted pair. Reduce the selected-pair panel to the counts, time window and one cautious sentence.
+
+7. **The floor heat makes the office look salmon-coloured.**  
+   The large open-office wash dominates frames 1 and 2, competing with the otherwise convincing white model.  
+   **Fix:** Reduce wash opacity in large rooms by roughly one-third while preserving the amber/orange/red mapping. Keep furniture and walls visually white.
+
+8. **Confluence’s lower half looks like a raw data export.**  
+   Repeated “Sample:” prefixes, wrapped statuses and closely packed links lose the finish of the model above.  
+   **Fix:** Render three complete request rows with a consistent Sample marker and a single “View all 23 requests” link. Align the directory to the same row spacing. Keep the note beside the map; that pairing works.
+
+### 4. One idea that would add wow
+
+**Give room memory a visible handoff.** On approval, let the green room line draw in over 360ms and ring the label icon once. Hold the saved card still for 600ms, then match-cut to the identical card in Confluence and again beside the selected room in the help center.
+
+Keep its size and screen position consistent across the cuts. That makes “the team learned this once, and it follows the room” visible without adding decoration or claiming a cause.
+
+### 5. Camera-readiness
+
+**7/10.** The x-ray is already memorable. The biggest gains come from fixing the obstructed room view and getting the reused note visibly into the help-center frame. Motion quality cannot be judged from these stills.

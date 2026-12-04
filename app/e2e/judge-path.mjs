@@ -272,6 +272,17 @@ async function loadAndUndoSample() {
   })
 }
 
+/**
+ * Inside Jira's narrow frame the request list steps aside while a room panel is open, and placing a pin
+ * opens its room. The list's own button brings it back, so the row can be read again.
+ */
+async function showList() {
+  const back = app.getByRole('button', { name: 'Show open requests', exact: true })
+  if (!(await back.count())) return
+  await back.click()
+  await app.locator('.queue li').first().waitFor({ timeout: 10_000 })
+}
+
 /** "Place on map" on the first request without a spot, click the floor, wait for the save, reload, check. */
 async function placeAndReload() {
   const row = app.locator('.queue li[data-pin="none"]').filter({ has: app.getByRole('button', { name: 'Place on map' }) }).first()
@@ -293,6 +304,8 @@ async function placeAndReload() {
     const box = await canvas.boundingBox()
     for (const [dx, dy] of [[0, 0], [-50, 40], [60, -30], [-90, -50], [40, 70]]) {
       await canvas.click({ position: { x: box.width / 2 + dx, y: box.height / 2 + dy } })
+      await page.waitForTimeout(500) // the room panel opens and the list steps aside
+      await showList()
       if (await placedRow.getAttribute('data-pin') !== 'none') break
     }
     // "saving" while the issue property is written; "placed" once Jira said yes

@@ -52,7 +52,7 @@ export function computeInsights(tickets: Ticket[]): Insight[] {
         if (n > 0 && (!stacked || n > stacked.count)) stacked = { room: other, count: n }
       }
       const short = `L${room.floor} ${room.name}`
-      let meta = `${count} ${CATEGORIES[category].noun} tickets in ${WINDOW_DAYS} days`
+      let meta = `${count} ${CATEGORIES[category].noun} requests in ${WINDOW_DAYS} days`
       if (stacked) meta += ` · ${stacked.count} more directly ${stacked.room.floor < room.floor ? 'below' : 'above'}`
       out.push({
         id: `${room.id}:${category}`,
