@@ -90,7 +90,9 @@ Those are sample requests. Without the sample office, the demo site's requests h
 
 The same ten actions also run in a chat panel on the queue page, **Ask Office Map**, for sites without Rovo. There, a write shows a confirm card first. I clicked Add me and raised one "Sample:" request, then deleted it.
 
-DRAFT: **Rovo in Automation.** A flow on the demo site, "Office Map agent: note on new requests", asks the agent about each new Facilities request and leaves an internal note. It's a draft: the Use agent step needs the site owner to click Connect before it can run. Not proven yet.
+**Rovo in Automation.** A flow on the demo site, "Office Map agent: note on new requests", asks the agent about each new Facilities request and leaves an internal note for the team, using only the agent's read actions. I tested it once: about 10 seconds after a test request about Harbour came in, the note said "Nothing like this is open in Harbour. No room notes on Level 1 Harbour yet."
+
+![The agent's internal note on a new request](../img/automation-note.png)
 
 ### Office guide in Confluence
 
@@ -126,7 +128,6 @@ The **Office Map guide** macro puts the live map on a Confluence page, with Know
 
 **Demand is the open question.** Every map or booking app for JSM I found has a small install count, 5 to 227 on 2026-12-03. That could mean the gap is real, or that few teams want a map, and a one-floor office may be fine with a room dropdown. So the first step is talking to facilities managers who run their requests in JSM.
 
-- **Turn on the Automation note,** once the site owner connects Automation to Rovo.
 - **Run it as a real help center customer,** with two customer accounts and an organization.
 - **Show the approver's name** on a room note. It shows "Facilities" today.
 - **Your own office.** Today the office is one plan in the code. DRAFT: next step for loading a real floor plan.

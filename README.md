@@ -130,7 +130,7 @@ With the sample office loaded, Rovo answered "What keeps breaking in the office?
 
 ![Rovo chat in Jira answering "What keeps breaking in the office?" with three repeat problems. Sample data.](docs/img/rovo.png)
 
-DRAFT: **Rovo in Automation.** A flow, "Office Map agent: note on new requests", is built on the demo site as a draft. When it's on, every new Facilities request gets an internal note from the agent: anything like it already open, and the room's note. It needs the site owner to click **Connect** (Automation to Rovo) before it can run, so it hasn't run yet. Steps: [docs/setup.md](docs/setup.md).
+**Rovo in Automation.** A flow, "Office Map agent: note on new requests", runs on the demo site. Every new Facilities request gets an internal note from the agent: anything like it already open, and the room's note. In Automation the agent may only use its read actions. Tested on the demo site on 2026-12-04: a new request about Harbour got an internal note from "Automation for Jira" about 10 seconds later, reading "Nothing like this is open in Harbour. No room notes on Level 1 Harbour yet." ([screenshot](docs/img/automation-note.png)). The test request was deleted afterwards. Setup steps: [docs/setup.md](docs/setup.md).
 
 ### 6. Confluence
 
@@ -182,7 +182,7 @@ The **Lead** (Claude Opus) writes the briefs and builds the hard ones. **Builder
 - **The first real-site run of Load sample office failed.** A wrong import of `@forge/resolver` broke every storage call. It failed before creating anything, and the count afterwards showed the site unchanged. A test now loads the file the way Node does.
 - **Rovo dropped a hedge.** The action said the stacked bathrooms "may be one problem". Rovo's answer left that phrase out. It still named no cause.
 - **Not run as a real customer.** The help center check was proven as an admin, who can open every request. The "can't see it" path is proven by unit tests and a labelled local preview.
-- **Not live yet:** saving a room note or a Confluence page from Rovo is covered by unit tests only. The Automation flow is a draft. A room note's author shows as "Facilities", not the approver's name.
+- **Not live yet:** saving a room note or a Confluence page from Rovo is covered by unit tests only. The Automation note has run once, on a test request; it hasn't met real traffic. A room note's author shows as "Facilities", not the approver's name.
 
 ## What's next
 

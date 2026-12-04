@@ -105,7 +105,7 @@ Run each from the repo root.
   <!-- Brief 19: when it merges, replace this line with what shipped and where its proof is. -->
 - **The help center check was proven as an admin**, who can open every request. The "can't see it" path is proven by
   unit tests and a labelled local preview, not a real customer account.
-- **Saving a room note or a Confluence page from Rovo** is covered by unit tests only. The Automation flow is a draft
+- **Saving a room note or a Confluence page from Rovo** is covered by unit tests only. The Automation note has run once, on a test request (docs/img/automation-note.png)
   that needs the site owner's **Connect** click.
 - **Rovo dropped a hedge once.** The action said "may be one problem"; Rovo's answer left that out. It still named no
   cause.

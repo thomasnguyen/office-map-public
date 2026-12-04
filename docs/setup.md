@@ -6,7 +6,7 @@ When a request comes into the Facilities space, this flow asks the Office Map ag
 
 In Automation, the agent can only run its read-only (GET) actions: find-matching-request, get-open-requests, get-room-notes, get-repeat-problems and the two drafts. It can't raise a request, add anyone or save a note from here. That's on purpose.
 
-It's already built as a draft on the demo site, with steps 1 to 4, 7 and 8 done. You still need steps 5, 6 and 9: connect, pick the agent and paste the prompt, enable.
+On the demo site it's enabled and tested (2026-12-04): a test request got the agent's internal note about 10 seconds after it was raised. On a new site, follow all the steps below. On the demo site the Use agent step already said "Logged in to Rovo", so no separate Connect click was needed there.
 
 ### Build it
 
