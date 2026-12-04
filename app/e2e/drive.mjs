@@ -261,6 +261,9 @@ async function main() {
         await page.goto(queueUrl, { waitUntil: 'domcontentloaded', timeout })
         checkLogin()
         app = await frameWith('[data-source="jira"], [data-source="sample"]')
+        // a site this browser has never visited shows Atlassian's cookie banner over the page: it pushes the app down
+        // and out of the shot (the fresh site, brief 37b)
+        await page.getByRole('button', { name: 'Only necessary' }).click({ timeout: 1500 }).then(() => sleep(800), () => {})
         await app.locator('canvas').first().waitFor({ timeout })
         await app.waitForFunction(() => typeof window.__officeMapFps === 'number', null, { timeout })
         const tag = app.locator('[data-testid="data-source"]')

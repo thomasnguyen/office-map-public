@@ -192,6 +192,10 @@
   line-height: 18px;
   color: var(--ink-3);
 }
+/* a long space name takes the second line to two rows: break it evenly, never one word left over (seen on the fresh site, "Workplace") */
+.tour-pitch span {
+  text-wrap: balance;
+}
 .tour-pitch b {
   font-size: 13.5px;
   font-weight: 600;
