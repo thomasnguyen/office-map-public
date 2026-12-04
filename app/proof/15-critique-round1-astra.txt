@@ -1,0 +1,55 @@
+**1. First read**
+
+An attractive office model inside a lot of Jira. The model registers immediately; the reason to care arrives only in frame 3.
+
+The six frames tell a useful story, but their visual strength is uneven: **map → map → discovery → dense card → map → form**. The stacked bathrooms are the memorable image. The room note—the second major payoff—currently looks like supporting documentation.
+
+**2. What works**
+
+- **The model has a coherent identity.** White walls, birch furniture, blue-grey chairs and the drafting mat feel deliberate. It avoids the usual AI dashboard aesthetic.
+- **Frame 3 earns the 3D.** Two rooms vertically aligned, a teal connection and a large **8** communicate a relationship a ticket list cannot show.
+- **The room selection in frame 4 reads clearly.** The blue wall-top outline gives Harbour a strong silhouette without painting over the room.
+- **The same note appearing across Jira, Confluence and the help center is persuasive.** This feels like a product embedded in existing work, rather than a standalone demo with invented chrome.
+- **The pins are readable and restrained.** Their shape survives the wider shots, and the category colours bring life to an otherwise quiet scene.
+
+**3. Faults, ranked by viewer impact**
+
+1. **The surrounding application consumes too much of the demo frame.**  
+   The 320px Jira sidebar and upper chrome are more prominent than several product details. In frame 1, the model competes with both navigation and the request queue.  
+   **Fix:** collapse Jira navigation for the recorded discovery sequence. Keep one establishing shot with full chrome, then give Office Map at least 1,200px of the 1,440px capture width. Retain enough header to establish that this is Jira.
+
+2. **The x-ray count promises more than the visible pins explain.**  
+   Frame 3 says six upstairs and two downstairs, but only about three upstairs pins are distinguishable. The connection is obvious; the evidence is not.  
+   **Fix:** arrange all six upstairs pins in two staggered rows, with at least 16px between heads at capture size. Land six upstairs and two downstairs, ticking the count once per landing. Keep all eight visible in the final hold.
+
+3. **The room note is too small to be a payoff.**  
+   Frame 4’s most valuable content occupies a narrow card surrounded by metadata and a clipped request list. In two seconds, the viewer reads “Harbour,” then encounters a paragraph.  
+   **Fix:** widen the room panel from roughly 320px to 380px. Use the existing 15px lead at 17px for the demo presentation and shorten it to **“Ask building management to check the shared air zone.”** Collapse the request history beneath a single “4 resolved requests” row during this beat. Give the note the space currently spent on partial tickets.
+
+4. **Frame 2 loses energy after the queue closes.**  
+   The model sits low and right with a large expanse of empty mat above it. The repeat-problems panel is legible, but the composition feels parked.  
+   **Fix:** increase the model’s projected size by approximately 15% and move it 35–45px upward within the free area. Make the three request counts 24px so the list reads as **6 / 4 / 3**, rather than three similarly weighted text blocks.
+
+5. **The x-ray background is too milky.**  
+   Ghost furniture, walls, pins and the grid accumulate into a pale fog. That reduces the precision of the otherwise excellent reveal.  
+   **Fix:** hide non-target pins and furniture in this state. Keep surrounding wall-top outlines at roughly 20% opacity and floor plates at 8–10%. Preserve stronger contact shadows on the two selected rooms. The building should remain legible through its plan.
+
+6. **The help-center frame introduces the product with an empty form.**  
+   Almost half the image is blank description and attachment UI. The spatial interaction starts halfway down the screen.  
+   **Fix:** for the recording, scroll until “Where is it?” sits about 100px from the top. For the live form, put location selection before the long description field if the host allows it. The selected room and existing knowledge should be visible together immediately.
+
+7. **The repeated chrome looks more generic than the model.**  
+   White pills, rounded floating boxes and shadows surround nearly every control. In frame 3, the large count card looks like a dashboard widget placed beside a stronger visual.  
+   **Fix:** remove the count card’s container and set **8** directly on the mat at 72px in teal, with a 20px “plumbing requests” line. Keep the white containers for interactive controls and explanatory panels.
+
+**4. One idea that would add wow**
+
+**Make the approved note visibly become room memory.**
+
+After approval, have the green note mark travel from the card header to Harbour’s room label over 500ms. As it lands, trace the thin green floor line around the room over 360ms and ring the label icon once. Then cut to the help center with the identical note already beside the selected room.
+
+That makes the second payoff physically understandable: someone approved useful knowledge, and the room now carries it. No extra metaphor or decorative effect needed.
+
+**5. Camera-readiness: 7/10**
+
+Frame 3 is close to a hero shot. The set needs tighter recording composition and a much stronger note beat. The visual craft is evident; the value still depends too much on reading small text. Motion readiness cannot be judged from these stills.

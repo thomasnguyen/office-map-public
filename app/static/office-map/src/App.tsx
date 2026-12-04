@@ -60,6 +60,7 @@ function HeatKey() {
   if (pair) return null
   return (
     <ul className="heat-key" aria-label="Floor colour: open requests in a room">
+      <li style={{ fontWeight: 600 }}>Room shading</li>
       <li>
         <i style={{ background: '#f5a524' }} /> 1 open
       </li>

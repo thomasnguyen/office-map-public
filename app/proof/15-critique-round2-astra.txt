@@ -1,0 +1,39 @@
+### 1. First read
+
+**A convincing office model inside Jira. The useful insight arrives two frames later.**
+
+Frame 1 reads as Jira navigation → ticket queue → miniature office. The model has character, but “3 repeat problems” looks like a minor filter. A viewer sees a location browser before they see a product that connects recurring requests.
+
+Frame 3 is the memorable image: two bathrooms, two floors, eight requests. **That is your demo’s strongest frame.**
+
+### 2. What works
+
+- **The white model earns its place.** Birch tables, grey chairs, room partitions and soft contact shadows feel like a coherent architectural miniature. It avoids the usual AI dashboard look.
+- **The x-ray has a clear visual argument.** Teal rooms and a vertical connection make the relationship legible without reading a ticket.
+- **The camera responds usefully to context.** Frame 2 reserves space for the repeat list; frame 4 gets close enough to recognise Harbour’s furniture.
+- **The same room note across Jira, Confluence and the help center proves continuity.** This is stronger than three separate feature screens.
+- **The restrained palette holds together.** Blue selection, teal plumbing and green memory are distinguishable without turning the office into a heatmap carnival.
+
+### 3. Faults, ranked by viewer impact
+
+| Rank | Fault | Concrete fix |
+|---|---|---|
+| **1** | **The first shot spends too much screen on the host application.** The 320px Jira sidebar plus 320px queue leaves the product’s main attraction in the right half. The large “Office Map” header adds another band of unused space. | Show full Jira context for **0.5–0.8 seconds**, then fold the sidebar. Record the main demonstration with it folded. In tour mode, reduce the title band by **32px** and use that height for the model. |
+| **2** | **The x-ray loses too much building context.** Frame 3 approaches two floating boxes on a pale field. Its faint wall outlines struggle to explain that these rooms belong to the same office. | Keep surrounding wall-top outlines at roughly **25–30% opacity**, with surfaces around **6–8%**. Preserve a recognisable outer perimeter on both levels. Increase the two highlighted rooms by **15%** while keeping both floor labels visible. |
+| **3** | **The room-note payoff is visually subordinate to the furniture.** In frame 4, the blue room outline and giant conference table win; the saved knowledge sits inside a narrow, dense panel. “Nothing open here” competes with the actual achievement. | Give the room panel **360px** width. Keep the prescribed 15px note lead, but give it **16px padding** and enough width for two clean lines. Compress the open/resolved summary to one row. For the tour, put **“Room note saved”** in the 22px caption strip below the app. |
+| **4** | **Two colour systems appear without a clear relationship.** Pins communicate request kind; the bottom legend describes room counts. A viewer can easily assume the amber pin is what “1 open” explains. The floor washes are too faint to correct that assumption. | Prefix the bottom legend with **“Room shading”**. Increase small-room wash opacity by approximately **8 percentage points**. Keep pin colours unchanged. During the tour, hide both legends as specified and explain only the active category. |
+| **5** | **Sample badges and status lozenges create a repeated visual buzz.** Frame 1 has purple SAMPLE marks and grey “Waiting for support” bars competing with every request title. This looks more like a test fixture than a curated demonstration. | Preserve every sample label, but make it **10px muted violet text on a much lighter tint**. Reduce status lozenges to **10px** and keep their right edges aligned. Let the request titles remain the darkest element in each row. |
+| **6** | **The last two frames weaken the finish.** Confluence has a clear model, but the help-center frame opens with a clipped text area and a large attachment box. Its first read is form scaffolding. | Scroll the help-center shot so **“Where is it?” starts 40–56px below the top edge**. Keep map, note, category and Send visible together. In Confluence, use a recording crop that preserves the host identity while making the map and known-issue card the dominant pair. |
+| **7** | **The map pins are recognisable but generic.** Glossy teardrops with white centres evoke a stock mapping library more than the carefully built card model. Several also obscure furniture. | Reduce pin-head diameter by **15%**, soften the highlight and shorten the point slightly. Keep white centres and category colours. Their distinctiveness should come from a precise landing sequence, not extra ornament. |
+
+### 4. One idea that would add wow
+
+**Make the room note’s journey the final visual payoff.**
+
+After approval, hold the card readable for **500ms**. Over **360ms**, carry its green note mark into Harbour’s label; fade in the thin green room line and ring the mark once. Then match-cut to Confluence and the help center, with that same card held at approximately the same screen position.
+
+The muted read becomes: **a resolution leaves knowledge in the room, and the next person encounters it.** That completes the story the x-ray starts.
+
+### 5. Camera-readiness
+
+**7.5/10.** The model is ready to be shown, and frame 3 can sell the product. Framing and hierarchy still make viewers work too hard to find the insight and the saved-note payoff. Motion quality cannot be judged from these stills.
