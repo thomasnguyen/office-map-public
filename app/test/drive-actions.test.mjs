@@ -39,3 +39,7 @@ test('office takes open, setup or reset; rooms can have digits (builder ids)', (
 test('addme takes nothing', () => {
   assert.deepEqual(parseAction('addme'), { name: 'addme' })
 })
+
+test('place:sample picks a sample request by itself', () => {
+  assert.deepEqual(parseAction('place:sample@l1-meeting-room'), { name: 'place', key: 'sample', room: 'l1-meeting-room' })
+})

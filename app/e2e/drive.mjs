@@ -10,6 +10,7 @@
 //   queue                   open the JSM queue page and wait for the 3D office
 //   list                    print the queue's rows: key, pin, where, sample or not, and whether it has a place button
 //   floor:<1|2|both>        click the floor tab (queue page or portal panel, whichever is open)
+//   place:sample@<roomId>   WRITES: the same, on the first sample request that has no spot
 //   place:<KEY>@<roomId>    WRITES: "Place on map" on KEY, click the middle of roomId, wait for the save.
 //                           On a request that isn't sample it refuses unless you pass --restore (puts
 //                           officeMap.location back as found when the run ends, pass or fail) or --force
@@ -99,8 +100,8 @@ export function parseAction(s) {
       if (!(arg in FLOOR_TABS)) throw new Error(`floor:<1|2|both>, got ${s}`)
       return { name, floor: arg }
     case 'place': {
-      const m = arg.match(/^([A-Z][A-Z0-9]*-\d+)@([a-z0-9-]+)$/)
-      if (!m) throw new Error(`place:<KEY>@<roomId>, got ${s}`)
+      const m = arg.match(/^([A-Z][A-Z0-9]*-\d+|sample)@([a-z0-9-]+)$/)
+      if (!m) throw new Error(`place:<KEY>@<roomId> or place:sample@<roomId>, got ${s}`)
       return { name, key: m[1], room: m[2] }
     }
     case 'sample':
@@ -238,6 +239,12 @@ async function main() {
       }
       case 'place': {
         await showList()
+        if (a.key === 'sample') {
+          // the first sample request that still says "Place on map" (after office:setup, most of them)
+          const key = await app.locator('.queue li[data-key]').evaluateAll((lis) => lis.find((li) => li.querySelector('.sample-tag') && /Place on map/.test(li.querySelector('button.place')?.textContent ?? ''))?.getAttribute('data-key') ?? null)
+          if (!key) throw new Error('place:sample: no sample request without a spot (sample:load first)')
+          a = { ...a, key }
+        }
         const row = app.locator(`.queue li[data-key="${a.key}"]`)
         await row.waitFor({ timeout: 20_000 })
         const before = (await row.locator('.where').textContent()).trim()
@@ -258,7 +265,9 @@ async function main() {
         await btn.click()
         await app.getByRole('status').filter({ hasText: `Click where ${a.key} is` }).waitFor({ timeout: 10_000 })
         await sleep(800)
-        await clickRoom(a.room, async () => (await row.getAttribute('data-pin')) !== 'none' || !(await app.getByRole('status').filter({ hasText: 'Click where' }).count()))
+        // the list can step aside for the room panel once the pin lands, so the row may be gone from the DOM
+        await clickRoom(a.room, async () => !(await app.getByRole('status').filter({ hasText: 'Click where' }).count()) || (await row.getAttribute('data-pin', { timeout: 1000 }).catch(() => null)) === 'placed')
+        await showList()
         await app.waitForFunction((k) => document.querySelector(`.queue li[data-key="${k}"]`)?.getAttribute('data-pin') === 'placed', a.key, { timeout: 20_000 })
         const after = (await row.locator('.where').textContent()).trim()
         return `WROTE ${a.key} officeMap.location: "${before}" -> "${after}" (undo: DELETE /rest/api/3/issue/${a.key}/properties/officeMap.location)`
