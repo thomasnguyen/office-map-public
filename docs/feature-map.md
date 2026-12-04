@@ -23,6 +23,7 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `guide` | no | Opens the Confluence office guide page (`app/proof/10-page-url.txt`) and waits for the macro |
 | `repeat` / `repeat:<n>` | no | Queue page: opens "Repeat problems"; with n, picks the nth one (a stacked pair opens Both floors) |
 | `kind:<category>` | no | Picks a category chip and waits for the duplicate check |
+| `automation` | no | Opens FAC's Automation list, finds "Office Map agent: note on new requests", prints draft / enabled / disabled |
 | `shot:<file.png>` | no | 1440x900 screenshot |
 | `wait:<ms>` | no | Waits |
 
@@ -220,3 +221,20 @@ One agent, "Office Map agent" (`rovo:agent` key `office-map-agent`), with ten `a
 - With no sample office loaded, the demo's FAC has no pinned repeat problems, so both answers come back as "nothing" (true, but empty).
 - Forge function keys max out at 23 characters and can't reuse an action's key, so the functions are `fn-<action>` (two are shortened).
 - Adding the Confluence scopes made a major version: deploy with `--approve MAJOR_VERSION_RULE`, then `forge install --upgrade`.
+
+## Rovo in Automation: note on new requests (brief 09)
+
+**Purpose:** when a request comes into FAC, the Office Map agent looks it up (GET actions only) and leaves an internal note on it.
+
+**Where:** Facilities › Space settings › Automation › Automation (not Legacy) › "Office Map agent: note on new requests". Setup steps: `docs/setup.md`.
+
+**Drive:** `node app/e2e/drive.mjs --site demo automation shot:/tmp/rule.png` prints `ok automation: "..." in FAC, draft` (or enabled / disabled).
+
+**State on Dec 3, 2026:** a draft. The Use agent step needs the owner to click **Connect** (Atlassian Automation to Rovo) before the agent can be picked and the flow enabled. Not proven end to end yet.
+
+**Gotchas:**
+- The Rovo step is `rovo.invoke-agent.action` and runs on a per-user connection. Only the person who connected can edit that step.
+- Drafts don't show in the public Automation API's rule summary.
+- In Automation, the agent can only call GET actions, so it can't raise, add or save anything.
+
+**Evidence:** `app/proof/09-REPORT.md`, `app/proof/09-*.png`.
