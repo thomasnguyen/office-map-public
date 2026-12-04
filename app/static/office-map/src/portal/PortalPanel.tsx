@@ -105,39 +105,39 @@ function MapPanel() {
 
   return (
     <div className="portal" data-testid="portal-panel" data-show="yes" data-check={check.state} data-dup={dup?.key ?? ''} data-nearby={nearbyOnly ? 'yes' : 'no'} data-join={join.state}>
-      <div className="portal-head">
-        <h3>Where is it?</h3>
-        <p>Click the spot on the map. It's saved with your request, so facilities know exactly where to go.</p>
-        {LOCAL_PREVIEW && <span className="portal-tag">Local preview, not a help center</span>}
-      </div>
-
-      <div className="portal-row">
-        <div className="portal-map stage">
-          <Scene />
-          <div className="portal-map-foot">
-            <Floors />
+      <div className="portal-field">
+        <div className="portal-label">Where is it?</div>
+        <p className="portal-help">Click the spot on the map. It's saved with your request, so facilities know exactly where to go.</p>
+        <div className="portal-row">
+          {/* one frame: the map, and under it the spot that was picked and the floor tabs */}
+          <div className="portal-frame">
+            <div className="portal-map stage">
+              <Scene />
+            </div>
+            <div className="portal-foot">
+              <div className="portal-where" data-testid="portal-where" data-room={room ?? ''}>
+                {draft ? (
+                  <>
+                    <b>
+                      <PinIcon size={16} /> {roomLabel(draft.roomId)}
+                    </b>
+                    <span className="portal-move">Click somewhere else to move the pin.</span>
+                    <button type="button" className="portal-clear" onClick={() => useStore.setState({ draft: null })}>
+                      Clear
+                    </button>
+                  </>
+                ) : (
+                  <span>No spot yet. You can still send the request without one.</span>
+                )}
+              </div>
+              <Floors />
+            </div>
           </div>
+          <PortalRoomNote roomId={room} category={category} />
         </div>
-        <PortalRoomNote roomId={room} category={category} />
       </div>
 
-      <div className="portal-where" data-testid="portal-where" data-room={room ?? ''}>
-        {draft ? (
-          <>
-            <b>
-              <PinIcon size={16} /> {roomLabel(draft.roomId)}
-            </b>
-            <span>Click somewhere else to move the pin.</span>
-            <button className="link" onClick={() => useStore.setState({ draft: null })}>
-              Clear
-            </button>
-          </>
-        ) : (
-          <span>No spot yet. You can still send the request without one.</span>
-        )}
-      </div>
-
-      <div className="portal-kind">
+      <div className="portal-field portal-kind">
         <div className="portal-label" id="portal-kind-label">
           What kind of problem?
         </div>
@@ -164,7 +164,10 @@ function MapPanel() {
         <div className="dup" data-testid="portal-dup">
           <div className="dup-h">An open request here may be the same problem</div>
           <div className="dup-t">
-            <b>{dup.key}</b> {dup.summary}
+            <b>{dup.key}</b>
+            {/* a made-up request says so in a tag, the way the queue does */}
+            {dup.summary.startsWith('Sample: ') && <span className="sample-tag">Sample</span>}
+            <span>{dup.summary.startsWith('Sample: ') ? dup.summary.slice(8) : dup.summary}</span>
             <div className="dup-meta">
               {dup.status} · {roomLabel(dup.roomId)}
             </div>
@@ -205,6 +208,7 @@ function MapPanel() {
           </div>
         </div>
       )}
+      {LOCAL_PREVIEW && <span className="portal-tag">Local preview, not a help center</span>}
     </div>
   )
 }

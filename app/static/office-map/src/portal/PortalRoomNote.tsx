@@ -27,8 +27,8 @@ export function PortalRoomNote({ roomId, category }: { roomId: string | null; ca
   const room = roomById(roomId)
   return (
     <div className="portal-room-note" data-testid="portal-room-note" data-note={note.id}>
-      <h4>Facilities already know about this room</h4>
-      <RoomNote title={`Room note · ${FLOOR_NAMES[room.floor]} ${room.name}`} text={note.text} meta="From the facilities team, after an earlier fix here" />
+      {/* the card's own header says it; no second heading above the card */}
+      <RoomNote title="Facilities already know about this" text={note.text} meta={`Room note · ${FLOOR_NAMES[room.floor]} ${room.name} · from the facilities team, after an earlier fix here`} />
     </div>
   )
 }

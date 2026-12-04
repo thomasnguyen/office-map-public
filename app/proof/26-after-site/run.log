@@ -1,0 +1,33 @@
+$ drive.mjs --site demo --gpu queue sample:load note:make portal top shot:factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/portal-1-empty.png room:l1-harbour kind:hvac top wait:1200 shot:factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/portal-2-room-note.png room:l1-kitchen kind:plumbing top wait:1200 shot:factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/portal-3-duplicate.png guide shot:factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/guide-1.png queue office:open wait:1500 shot:factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/builder-1-open.png office:upload:mill-street.png@30 wait:2000 shot:factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/builder-2-traced.png office:fix wait:1500 shot:factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/builder-3-room-picked.png office:cancel queue note:remove sample:remove
+ok   queue page: FAC requests from Jira
+ok   WROTE sample:load: Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow. (FAC requests from Jira · 25 sample)
+ok   WROTE note:make: resolved FAC-1397 and approved room note note-mx963h0m-arve0x on l1-harbour
+ok   portal: "Report a maintenance issue" form on help center 5, map panel showing
+ok   top: Office Map frame near the top of the page
+ok   shot: factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/portal-1-empty.png
+ok   room: Level 1 · Harbour
+ok   kind: Heating & cooling; duplicate check: none shown
+ok   top: Office Map frame near the top of the page
+ok   waited 1200 ms
+ok   shot: factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/portal-2-room-note.png
+ok   room: Level 1 · Kitchen
+ok   kind: Plumbing; duplicate check: FAC-1400
+ok   top: Office Map frame near the top of the page
+ok   waited 1200 ms
+ok   shot: factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/portal-3-duplicate.png
+ok   guide: FAC requests from Jira · 25 sample · click a room; known issues: 1 room notes
+ok   shot: factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/guide-1.png
+ok   queue page: FAC requests from Jira · 25 sample
+ok   office:open: builder open, nothing saved yet (the sample office shows); 0 rooms on the grid
+ok   waited 1500 ms
+ok   shot: factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/builder-1-open.png
+ok   office:upload: 11 rooms, 5 doors traced from mill-street.png in 23s (unsaved draft): Reception, Meeting room 1, Meeting room 2, Office, Kitchen, Bathrooms, Corridor, Open office, Phone booths, Print room, Boardroom
+ok   waited 2000 ms
+ok   shot: factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/builder-2-traced.png
+ok   office:fix: Meeting room 1 (l1-meeting-room-1) is now "Training room" (l1-training-room), a quiet room
+ok   waited 1500 ms
+ok   shot: factory/state/lanes/26-surfaces-clean/app/proof/26-after-site/builder-3-room-picked.png
+ok   office:cancel: builder closed, nothing saved
+ok   queue page: FAC requests from Jira · 25 sample
+ok   WROTE note:remove: deleted room note note-mx963h0m-arve0x from l1-harbour (FAC-1397 stays resolved until sample:remove)
+ok   WROTE sample:remove: Deleted 25 sample requests. Other FAC requests weren't touched. (FAC requests from Jira)

@@ -54,13 +54,42 @@
 .b-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+}
+.b-actions .ghost,
+.b-actions .primary {
+  margin-left: 6px;
+}
+/* ways to start over are quiet text buttons; Cancel and Save are the only boxes in the bar */
+.b-quiet {
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition:
+    background var(--dur-quick) var(--ease-glide),
+    color var(--dur-quick) var(--ease-glide);
+}
+.b-quiet:hover {
+  background: #f1f2f4;
+  color: var(--ink);
+}
+.b-quiet:active {
+  background: #e7e9ed;
+}
+.b-quiet:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .b-sep {
   width: 1px;
-  height: 20px;
+  height: 18px;
   background: var(--line);
-  margin: 0 4px;
+  margin: 0 6px;
 }
 
 .b-error {
@@ -89,10 +118,10 @@
   padding: 4px 0 16px;
 }
 .b-sec {
-  padding: 12px 16px;
+  padding: 14px 16px 16px;
   border-bottom: 1px solid #eceef1;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 .b-sec:last-child {
   border-bottom: 0;
@@ -106,6 +135,18 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
+}
+/* the floor's name, and under it what's on it: a long name never fights the count for the line */
+.b-list h3 {
+  display: grid;
+  justify-content: stretch;
+  gap: 1px;
+}
+.b-floor-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .b-count {
   flex: none;
@@ -131,10 +172,25 @@
   color: var(--ink);
   border: 1px solid #c8ccd3;
   border-radius: 6px;
-  padding: 6px 8px;
+  padding: 5px 8px;
   background: #fff;
   min-width: 0;
+  width: 100%;
   transition: border-color var(--dur-quick) var(--ease-glide), box-shadow var(--dur-quick) var(--ease-glide);
+}
+.b-field input::placeholder,
+.b-num input::placeholder {
+  color: #8993a5;
+}
+/* the browser's own select arrow is the one thing here Jira didn't draw: a plain chevron instead */
+.b-field select,
+.b-doorw select {
+  appearance: none;
+  padding-right: 28px;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2344546f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E")
+    no-repeat right 9px center;
+  cursor: pointer;
 }
 .b-field input:hover,
 .b-field select:hover,
@@ -152,32 +208,48 @@
 .b-row {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
 .b-times {
   color: var(--ink-3);
-  padding-bottom: 8px;
+  padding-bottom: 7px;
 }
 .b-num {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 4px;
+  gap: 4px;
   font-size: 12px;
   color: var(--ink-2);
   flex: 1;
-  align-items: center;
+  min-width: 0;
 }
-.b-num > span {
-  grid-column: 1 / -1;
+.b-num > span:first-child {
   font-weight: 550;
 }
+/* the unit sits inside the box, at its end */
+.b-unit {
+  position: relative;
+  display: block;
+}
 .b-num input {
-  width: 100%;
+  padding-right: 24px;
   font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.b-num input::-webkit-inner-spin-button,
+.b-num input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }
 .b-num i {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
   font-style: normal;
+  font-size: 13px;
   color: var(--ink-3);
+  pointer-events: none;
 }
 .b-seg {
   align-self: start;
@@ -200,8 +272,9 @@
   padding: 1px 4px;
   border-radius: 4px;
 }
-.b-room-fields .danger {
+.b-room-fields .b-delete {
   justify-self: start;
+  margin: -2px 0 0 -8px;
 }
 .b-list ul {
   list-style: none;
@@ -212,15 +285,16 @@
 }
 .b-list li button {
   width: 100%;
-  display: grid;
-  grid-template-columns: 12px 1fr;
-  column-gap: 8px;
-  align-items: center;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
   text-align: left;
   border: 0;
   background: transparent;
   border-radius: 6px;
   padding: 6px 8px;
+  transition: background var(--dur-quick) var(--ease-glide);
 }
 .b-list li button:hover {
   background: #f1f2f4;
@@ -228,14 +302,8 @@
 .b-list li button.on {
   background: var(--blue-soft);
 }
-.b-list li i {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  border: 1px solid #b3bac5;
-  grid-row: span 2;
-}
 .b-list li b {
+  min-width: 0;
   font-weight: 550;
   font-size: 13px;
   overflow: hidden;
@@ -243,8 +311,16 @@
   white-space: nowrap;
 }
 .b-list li span {
-  font-size: 11.5px;
+  flex: none;
+  font-size: 12px;
   color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.b-list li button.on b {
+  color: var(--blue);
+}
+.b-list {
+  gap: 8px;
 }
 .b-empty {
   margin: 0;
@@ -264,8 +340,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px 6px;
+  padding: 12px 16px 8px;
   flex-wrap: wrap;
+}
+/* on the grey of the drafting area the tabs need their own ground */
+.b-toolbar .seg {
+  background: #e9ebef;
 }
 .b-doorw {
   display: flex;
@@ -275,15 +355,19 @@
   color: var(--ink-2);
 }
 .b-doorw select {
+  width: auto;
   font-size: 13px;
-  padding: 3px 6px;
+  padding: 4px 26px 4px 8px;
 }
+/* what the tool does, under the grid: one quiet line, so the toolbar stays one row */
 .b-hint {
   margin: 0;
+  padding: 6px 16px 12px;
   font-size: 12px;
+  line-height: 1.4;
   color: var(--ink-3);
-  flex: 1 1 200px;
-  min-width: 0;
+  text-align: center;
+  text-wrap: balance;
 }
 .b-hint.is-warn {
   color: var(--amber-ink);
@@ -306,7 +390,7 @@
 }
 .b-footprint-edge {
   fill: none;
-  stroke: #8a97ab;
+  stroke: #a9b3c3;
   stroke-width: 1;
   stroke-dasharray: 4 3;
 }
@@ -338,7 +422,7 @@
 }
 .b-room-rect {
   stroke: #8a97ab;
-  stroke-width: 1.5;
+  stroke-width: 1.25;
   transition: stroke var(--dur-quick) var(--ease-glide);
 }
 .b-room:hover .b-room-rect {
@@ -430,13 +514,13 @@
   display: flex;
   flex-direction: column;
   border-bottom: 1px solid #eceef1;
-  padding-bottom: 12px;
+  padding-bottom: 16px;
 }
 .b-preview-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 12px 14px 8px;
+  padding: 14px 16px 10px;
   font-size: 13px;
 }
 .b-preview-head b {
@@ -448,17 +532,16 @@
 }
 .b-preview-canvas {
   height: 184px;
-  margin: 0 10px;
+  margin: 0 16px;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid #e4e7eb;
   position: relative;
 }
 .b-preview-note {
-  margin: 12px 16px;
-  font-size: 11.5px;
+  margin: 14px 16px;
+  font-size: 12px;
   color: var(--ink-3);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 /* ---------- confirm ---------- */
@@ -511,7 +594,10 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 16px;
+}
+.b-confirm > p:last-of-type {
+  margin-bottom: 0;
 }
 
 @keyframes b-fade {
@@ -563,11 +649,10 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  margin: 0 16px 8px;
-  padding: 8px 12px;
+  margin: 0 16px 4px;
+  padding: 9px 12px;
   border-radius: 8px;
   background: var(--blue-soft);
-  border: 1px solid rgb(12 102 228 / 0.18);
   font-size: 12px;
   color: var(--ink-2);
 }
@@ -578,7 +663,9 @@
   line-height: 1.45;
 }
 .b-traced b {
+  display: block;
   color: var(--ink);
+  font-size: 13px;
   font-weight: 600;
 }
 .b-traced-toggle {
@@ -595,8 +682,8 @@
 .b-upload h2 {
   margin: 0 0 4px;
 }
-.b-upload-lede {
-  margin: 0 0 14px;
+.b-confirm.b-upload .b-upload-lede {
+  margin: 0 0 16px;
   font-size: 13px;
   color: var(--ink-2);
   line-height: 1.45;
@@ -607,22 +694,42 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 132px;
+  min-height: 124px;
   padding: 14px;
-  border: 1px dashed var(--line-strong, #b7bcc6);
+  border: 1px dashed #b7bcc6;
   border-radius: 8px;
   background: var(--bg);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
+/* a chosen picture stands on the same quiet ground, without a second frame around it */
 .b-drop.has-pic {
-  border-style: solid;
-  background: #fff;
+  border-color: transparent;
+  padding: 12px 12px 6px;
+  gap: 6px;
 }
 .b-drop img {
   max-width: 100%;
-  max-height: 180px;
+  max-height: 168px;
   object-fit: contain;
   border-radius: 4px;
+  mix-blend-mode: multiply;
+}
+.b-drop-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 100%;
+}
+.b-drop.has-pic .b-drop-file {
+  align-self: stretch;
+}
+.b-drop .b-quiet {
+  color: var(--blue);
+}
+.b-drop .b-quiet:hover {
+  background: var(--blue-soft);
+  color: var(--blue);
 }
 .b-drop-hint {
   font-size: 12px;
@@ -630,8 +737,8 @@
 }
 .b-drop-name {
   font-size: 12px;
-  color: var(--ink-3);
-  max-width: 100%;
+  color: var(--ink-2);
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -639,24 +746,27 @@
 .b-upload-size {
   margin-bottom: 4px;
 }
-.b-upload-help {
-  margin: 0 0 10px;
+.b-confirm.b-upload .b-upload-help {
+  margin: 6px 0 14px;
   font-size: 12px;
   color: var(--ink-3);
   line-height: 1.4;
 }
-.b-upload-help.is-preview {
+.b-confirm.b-upload .b-upload-help + .b-upload-help {
+  margin-top: -8px;
+}
+.b-confirm.b-upload .b-upload-help.is-preview {
   color: var(--amber-ink);
 }
-.b-upload-status {
+.b-confirm.b-upload .b-upload-status {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 4px 0 8px;
+  margin: 0 0 4px;
   font-size: 13px;
   color: var(--ink-2);
 }
-.b-upload-status.is-error {
+.b-confirm.b-upload .b-upload-status.is-error {
   color: var(--alarm);
 }
 .b-spin {
@@ -684,4 +794,12 @@
 }
 .b-grid.has-underlay .b-line {
   opacity: 0.4;
+}
+/* the drawing has its own lettering: ours gets a white edge, so the two never read as one smudge */
+.b-grid.has-underlay .b-room-name,
+.b-grid.has-underlay .b-room-size {
+  paint-order: stroke;
+  stroke: rgb(255 255 255 / 0.92);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
