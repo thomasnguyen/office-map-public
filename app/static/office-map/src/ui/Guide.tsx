@@ -167,16 +167,23 @@ export function Guide() {
         <section>
           <h3>Not working right now</h3>
           <ul className="plain">
-            {open.slice(0, 5).map((t) => (
-              <li key={t.key}>
-                <CategoryIcon category={t.category} /> <b>{roomById(t.roomId!).name}</b> ({FLOOR_NAMES[roomById(t.roomId!).floor]}): {t.summary}{' '}
-                <span className="muted">· {(t.statusName ?? STATUS_LABEL[t.status]).toLowerCase()}</span>
+            {open.slice(0, 4).map((t) => (
+              <li key={t.key} className="guide-row">
+                <CategoryIcon category={t.category} />
+                <span className="guide-row-text">
+                  <b>{roomById(t.roomId!).name}</b> <span className="muted">{FLOOR_NAMES[roomById(t.roomId!).floor]}</span>
+                  <span className="guide-row-sum">
+                    {t.sample && <span className="sample-tag">Sample</span>}
+                    {t.sample && t.summary.startsWith('Sample: ') ? t.summary.slice(8) : t.summary}
+                  </span>
+                </span>
+                <span className="muted guide-row-status">{t.statusName ?? STATUS_LABEL[t.status]}</span>
               </li>
             ))}
             {source !== 'loading' && open.length === 0 && <li className="muted">Nothing open on the map.</li>}
           </ul>
           <p className="muted small-text">
-            {open.length > 5 ? `And ${open.length - 5} more. ` : ''}Pulled from the {key ?? 'FAC'} service project when the page loads.
+            {open.length > 4 ? `And ${open.length - 4} more in the ${key ?? 'FAC'} queue. ` : ''}Pulled from the {key ?? 'FAC'} service project when the page loads.
           </p>
         </section>
         <section>

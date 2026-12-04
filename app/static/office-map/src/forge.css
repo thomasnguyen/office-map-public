@@ -8,7 +8,7 @@
   position: absolute;
   left: 14px;
   bottom: 14px;
-  right: 96px;
+  right: 84px;
   z-index: 60;
   display: flex;
   align-items: center;
@@ -80,9 +80,11 @@
 
 /* the floor's wash, explained beside the floor tabs */
 .map-foot .heat-key {
+  margin: 0;
+  list-style: none;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 11px;
   padding: 7px 11px;
   border-radius: 10px;
   background: rgb(255 255 255 / 0.94);
@@ -91,8 +93,15 @@
   color: var(--ink-2);
   white-space: nowrap;
 }
-.map-foot .heat-key span {
-  margin-left: 5px;
+.map-foot .heat-key li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.map-foot .heat-key i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
 }
 .history-toggle {
   display: flex;
@@ -109,7 +118,7 @@
 
 /* Repeat problems: narrower inside Jira, where the map is about 720px wide */
 .stage > .insights {
-  width: 300px;
+  width: 272px;
 }
 .stage > .insights.focused {
   width: 320px;
@@ -180,8 +189,111 @@
   margin-top: 10px;
   padding: 5px 12px;
 }
-.room-panel {
-  max-height: calc(100% - 84px);
+/* The agent's launcher (agent/agent.css) sits at the top right of the map, so the room panel starts under it.
+   With the chat open on the right, the room panel takes the left side, under the Repeat problems pill. */
+.stage > .room-panel {
+  top: 58px;
+  max-height: calc(100% - 58px - 70px);
+}
+/* above the map's labels and pin tooltips, like the other panels */
+.stage > .ag-panel,
+.stage > .ag-launch {
+  z-index: 60;
+}
+.stage:has(> .ag-panel) > .room-panel {
+  right: auto;
+  left: 14px;
+  width: 300px;
+}
+
+/* Queue rows: the title leads; the status is a compact lozenge with JSM's own name */
+.queue .summary {
+  font-weight: 600;
+}
+/* JSM's own status names in their own casing; a waiting request's lozenge is neutral, so the title and the
+   place win the row. Resolved keeps its green. */
+.queue .pill,
+.room-panel .pill {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 1px 6px;
+}
+.queue .pill-open,
+.queue .pill-progress,
+.room-panel .pill-open,
+.room-panel .pill-progress {
+  background: #f1f2f4;
+  color: var(--ink-2);
+}
+
+/* Room note from a sample request: the label sits in the header */
+.rnote-h .rnote-sample {
+  margin: 0 0 0 auto;
+}
+
+/* Repeat problems rows: the count is the line you read */
+.stage > .insights .ins-n {
+  margin-top: 1px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.stage > .insights .ins-s {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0b7a7a;
+}
+.stage > .insights .ins-w {
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.stage > .insights .ins-h {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Room note in the room panel: Approve and Delete sit quietly at the end of the source line */
+.memory .memory-b {
+  float: right;
+  margin: 8px 0 0 12px;
+  gap: 10px;
+  font-size: 11.5px;
+}
+.memory .memory-b .link {
+  font-size: 11.5px;
+}
+
+/* Confluence guide: "Not working right now" as whole rows */
+.guide .guide-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 7px 0;
+  line-height: 1.4;
+  border-top: 1px solid #ebecf0;
+}
+.guide .guide-row:first-child {
+  border-top: 0;
+}
+.guide .guide-row .category-icon {
+  margin-top: 2px;
+}
+.guide .guide-row-sum {
+  display: block;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guide .guide-row-status {
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 /* read out, not drawn */

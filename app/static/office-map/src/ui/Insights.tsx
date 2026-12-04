@@ -2,6 +2,8 @@
 // three or more requests of one kind in 90 days. Picking one that has the same kind of problem in the room
 // directly above or below opens "Both floors" on the pair. The copy says what is worth checking, never a cause.
 import { useMemo, type CSSProperties } from 'react'
+import { FLOOR_NAMES } from '../data/office'
+import { CATEGORIES } from '../data/tickets'
 import { REPEAT_MIN, WINDOW_DAYS, computeInsights } from '../insights'
 import { noteFor, useStore } from '../store'
 import { BackIcon, CloseIcon } from './icons'
@@ -62,17 +64,23 @@ export function Insights() {
         </button>
       </div>
       {insights.slice(0, 4).map((i, n) => (
-        <button key={i.id} className={`insight ${active === i.id ? 'on' : ''}`} data-insight={i.id} style={{ '--i': n } as CSSProperties} onClick={() => activate(i.id)}>
+        <button key={i.id} className={`insight ${active === i.id ? 'on' : ''}`} data-insight={i.id} title={i.hint || undefined} style={{ '--i': n } as CSSProperties} onClick={() => activate(i.id)}>
           <CategoryIcon category={i.category} />
           <div>
             <div className="ins-h">{i.title}</div>
-            <div className="ins-m">{i.meta}</div>
-            {noteFor(notes, i.room.id, i.category) ? (
+            <div className="ins-n">{i.count} requests</div>
+            {i.stacked && (
+              <div className="ins-s">
+                {i.stacked.count} more directly {i.stacked.room.floor < i.room.floor ? 'below' : 'above'} on {FLOOR_NAMES[i.stacked.room.floor]}
+              </div>
+            )}
+            <div className="ins-w">
+              {CATEGORIES[i.category].label} · last {WINDOW_DAYS} days
+            </div>
+            {noteFor(notes, i.room.id, i.category) && (
               <div className="ins-known">
                 <NoteIcon size={14} /> Has a room note
               </div>
-            ) : (
-              n === 0 && i.hint && <div className="ins-d">{i.hint}</div>
             )}
           </div>
         </button>

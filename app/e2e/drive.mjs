@@ -275,7 +275,7 @@ async function main() {
         await sleep(1500)
         await panel.locator(`.card[data-key="${key}"] .resolve-btn`).click({ timeout: 10_000 })
         const dialog = app.locator('[data-testid="resolve-dialog"]')
-        await dialog.locator('textarea').first().fill('Sample: Harbour shares an air zone with Summit, so it runs cold on busy mornings. Resetting the thermostat does not stick; building management has to rebalance the zone.')
+        await dialog.locator('textarea').first().fill('Sample: Ask building management to check the shared air zone. Harbour and Summit are on one zone, so Harbour runs cold on busy mornings; resetting the thermostat does not stick.')
         await dialog.getByRole('button', { name: 'Resolve', exact: true }).click()
         await app.locator('[data-testid="resolve-dialog"][data-step="note"], [data-testid="resolve-dialog"] [role="alert"]').first().waitFor({ timeout: 60_000 })
         const err = dialog.locator('[role="alert"]')
@@ -345,6 +345,11 @@ async function main() {
           await app.locator('[data-testid="portal-panel"][data-check="done"]').waitFor({ timeout: 30_000 }).catch(() => {})
         }
         const dup = await panel.getAttribute('data-dup')
+        // a room note or an open request shows under the chips and the frame grows: bring the panel's end into view
+        await sleep(1500)
+        // "Where is it?" near the top of the picture, so the map, the kinds and the note are in one frame
+        await (await app.frameElement()).evaluate((el) => el.scrollIntoView({ block: 'start' }))
+        await page.mouse.wheel(0, -90)
         if (dup) await app.locator('[data-testid="portal-dup"]').scrollIntoViewIfNeeded()
         await sleep(800)
         return `kind: ${CATEGORY_LABELS[a.kind]}; duplicate check: ${dup || 'none shown'}`

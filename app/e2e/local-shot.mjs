@@ -2,6 +2,7 @@
 // Outside Forge the app runs on the invented sample office, so these are never proof of the real site.
 //   node e2e/local-shot.mjs <outDir> [name=query[@room][+repeat][+insight][#WxH]] ...
 // +sample (with the standin query) loads the sample office into the local stand-in project.
+// +chat opens the agent's chat panel (before the room click's panel is shot, after it is opened).
 // +repeat opens the Repeat problems list; +insight then picks the first one (the both-floors view).
 // e.g. node e2e/local-shot.mjs /tmp/shots queue= room=@l1-harbour portal=portal@l1-kitchen guide=guide#1200x1100
 import { chromium } from 'playwright'
@@ -42,6 +43,10 @@ for (const spec of specs) {
     await page.getByRole('button', { name: 'Load sample office', exact: true }).click()
     await page.locator('[data-testid="sample-office"][data-busy="idle"]:not([data-sample-count="0"])').waitFor({ timeout: 60_000 })
     await page.waitForTimeout(2500)
+  }
+  if (steps.includes('+chat')) {
+    await page.locator('[data-testid="agent-open"]').click()
+    await page.waitForTimeout(3500)
   }
   if (steps.includes('+repeat')) {
     // on a wide page the list is already open

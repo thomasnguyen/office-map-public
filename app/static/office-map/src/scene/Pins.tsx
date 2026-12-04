@@ -28,6 +28,8 @@ function Pin({ t, visible, inColumn, counted }: { t: Ticket; visible: boolean; i
   const pulseAt = useStore((s) => s.pulses[t.key])
   const selected = useStore((s) => s.selectedTicket === t.key)
   const hovered = useStore((s) => s.hoverTicket === t.key)
+  // with the room panel open the selected request is the highlighted card there, so its label would only cover the room
+  const inPanel = useStore((s) => !!s.selectedRoom && s.mode === 'browse' && !s.resolving)
   const selectTicket = useStore((s) => s.selectTicket)
   const setHover = useStore((s) => s.setHover)
   const mode = useStore((s) => s.mode)
@@ -124,7 +126,7 @@ function Pin({ t, visible, inColumn, counted }: { t: Ticket; visible: boolean; i
         </mesh>
       )}
       <Html portal={labels} position={[0, 2.5, 0]} center zIndexRange={[50, 20]} style={{ pointerEvents: 'none' }}>
-        <div className="pin-label" style={{ display: visible && (selected || hovered) ? undefined : 'none' }}>
+        <div className="pin-label" style={{ display: visible && (hovered || (selected && !inPanel)) ? undefined : 'none' }}>
           <b>{t.key}</b> {t.summary}
           {roomOnly && <span className="pin-note"> · room only</span>}
         </div>

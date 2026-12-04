@@ -27,6 +27,24 @@ function StatusPill({ t }: { t: Ticket }) {
 
 const people = (n: number) => (n === 1 ? '1 participant' : `${n} participants`)
 
+/**
+ * Whether the agent's chat panel (ui/AgentChat.tsx) is showing. The panel keeps its own open state, and the
+ * layout only needs to know it's there, so this watches the map for it instead of reaching into the component.
+ */
+function useChatOpen(): boolean {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const stage = document.querySelector('.stage')
+    if (!stage) return
+    const check = () => setOn(!!stage.querySelector(':scope > .ag-panel'))
+    const watch = new MutationObserver(check)
+    watch.observe(stage, { childList: true })
+    check()
+    return () => watch.disconnect()
+  }, [])
+  return on
+}
+
 export function Queue() {
   const tickets = useStore((s) => s.tickets)
   const source = useStore((s) => s.source)
@@ -50,14 +68,22 @@ export function Queue() {
     const rooms = new Set([i.room.id, i.stacked.room.id])
     return new Set(tickets.filter((t) => t.roomId && rooms.has(t.roomId) && t.category === i.category).map((t) => t.key))
   }, [tickets, insights, activeInsight])
-  // One list at a time on a narrow map (inside Jira): while "Repeat problems" is open, and in the two-floor
-  // view of one, this list steps aside so the office keeps the room. It comes back when you close them.
+  // One side panel at a time on a narrow map (inside Jira): while a room panel, "Repeat problems" or the
+  // agent's chat is open, and in the two-floor view of a repeat problem, this list steps aside so the office
+  // keeps the room.
+  // It comes back when you close them.
   const repeatListOpen = NARROW() && !repeatHidden && !roomOpen && mode === 'browse' && insights.length > 0
-  const aside = !!(focusKeys && view === 'all') || repeatListOpen
-  // the chevron still works while the list is aside: it brings the list back until the map changes again
+  const chatOpen = useChatOpen()
+  const why = focusKeys && view === 'all' ? 'pair' : repeatListOpen ? 'repeat' : NARROW() && roomOpen && mode === 'browse' ? 'room' : NARROW() && chatOpen ? 'chat' : ''
+  const aside = why !== ''
+  // the chevron still works while the list is aside: it brings the list back until something else takes the side
   const [peek, setPeek] = useState(false)
-  useEffect(() => setPeek(false), [aside])
+  useEffect(() => setPeek(false), [why])
   const open = aside ? peek : wanted
+  // a row that goes away under the pointer never gets its mouseleave: drop the hover with the list
+  useEffect(() => {
+    if (!open) setHover(null)
+  }, [open, setHover])
   const list = useMemo(() => {
     // newest first, as a queue reads; on the same day the ones with no spot yet lead
     const live = tickets.filter((t) => t.status !== 'done').sort((a, b) => a.daysAgo - b.daysAgo || Number(!!a.roomId) - Number(!!b.roomId))

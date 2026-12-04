@@ -32,7 +32,7 @@ function CameraDirector() {
     const s = stage.getBoundingClientRect()
     let left = 0
     let right = 0
-    const panels = [...stage.querySelectorAll(':scope > .insights, :scope > .room-panel, :scope > .dialog'), ...document.querySelectorAll('.tour-intro')]
+    const panels = [...stage.querySelectorAll(':scope > .insights, :scope > .room-panel, :scope > .dialog, :scope > .ag-panel'), ...document.querySelectorAll('.tour-intro')]
     for (const el of panels) {
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.right < s.left || r.left > s.right) continue

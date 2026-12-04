@@ -109,11 +109,14 @@ function MapPanel() {
         {LOCAL_PREVIEW && <span className="portal-tag">Local preview, not a help center</span>}
       </div>
 
-      <div className="portal-map stage">
-        <Scene />
-        <div className="portal-map-foot">
-          <Floors />
+      <div className="portal-row">
+        <div className="portal-map stage">
+          <Scene />
+          <div className="portal-map-foot">
+            <Floors />
+          </div>
         </div>
+        <PortalRoomNote roomId={room} category={category} />
       </div>
 
       <div className="portal-where" data-testid="portal-where" data-room={room ?? ''}>
@@ -145,8 +148,6 @@ function MapPanel() {
           ))}
         </div>
       </div>
-
-      <PortalRoomNote roomId={room} category={category} />
 
       {check.state === 'checking' && <p className="portal-quiet">Checking for open requests in this room…</p>}
       {check.state === 'error' && <p className="portal-quiet">Couldn't check for open requests here. You can still send yours.</p>}

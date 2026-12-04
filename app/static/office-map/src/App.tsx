@@ -55,13 +55,21 @@ function KindKey() {
 
 /** What the wash on a room's floor means: how many requests are open there now. */
 function HeatKey() {
+  // the two-floor view counts a repeat problem's requests over 90 days; this key counts what's open now, so it steps out
+  const pair = useStore((s) => s.view === 'all' && !!s.activeInsight)
+  if (pair) return null
   return (
-    <div className="heat-key" role="img" aria-label="Floor colour: 1, 2, or 3 or more open requests in a room">
-      <i style={{ background: '#f5a524' }} />
-      <i style={{ background: '#ef7a2e' }} />
-      <i style={{ background: '#e0453a' }} />
-      <span>1 · 2 · 3+ open in a room</span>
-    </div>
+    <ul className="heat-key" aria-label="Floor colour: open requests in a room">
+      <li>
+        <i style={{ background: '#f5a524' }} /> 1 open
+      </li>
+      <li>
+        <i style={{ background: '#ef7a2e' }} /> 2 open
+      </li>
+      <li>
+        <i style={{ background: '#e0453a' }} /> 3+ open
+      </li>
+    </ul>
   )
 }
 

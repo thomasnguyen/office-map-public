@@ -1,6 +1,6 @@
-# Thu Dec  3 22:39:44 PST 2026
-
-Upgrading your app on the Atlassian site.
+# Thu Dec  3 22:55:53 PST 2026
+- read:space:confluence
+- write:page:confluence
 
 WARNING: You are about to install a development app to a production site. If you do not intend to test your app, we strongly recommend that you deploy your app to production and install the production version instead.
 Upgrading your app in development...
