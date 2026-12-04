@@ -26,5 +26,5 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 19-room-builder | done | ui hard | Your own office, drawn in two minutes |
 | 20-plan-upload | done | hard | Upload a floor-plan image; AI traces the rooms for the builder |
 | 21-sample-as-requests | done |  | Sample requests are real help-center requests |
-| 22-scene-nine | running | ui | The 3D office, to a 9 |
+| 22-scene-nine | done | ui | The 3D office, to a 9 |
 | 23-readme-partysim | done | docs | The README, built like PartySim's |
