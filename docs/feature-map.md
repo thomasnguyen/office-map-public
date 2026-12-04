@@ -80,7 +80,9 @@ You should see `ok queue page: FAC requests from Jira`. In the shot: "Open reque
 
 **Gotchas:** wait about 1.5 s after a tab click for the floor animation. The list is open requests only, until "Show resolved" (beside the floor tabs) is ticked.
 
-**The app's bar and the keys (brief 11):** the bar at the top of the frame has the app icon, "Office Map", the data tag (`[data-testid="data-source"]`, same attributes as before) and the kinds of request with their icons (`.kind-key`, hidden under 940px). The floor colour key (`.heat-key`: 1 open, 2 open, 3+ open) sits beside the floor tabs, except in the both-floors view of a repeat problem. There's no fps chip any more: the number is still in `window.__officeMapFps` and the console. "Place on map" is at the end of a row's last line (`button.place`, same names).
+**The app's bar and the keys (briefs 11 and 25):** the bar at the top of the frame has the app icon, the data tag (`[data-testid="data-source"]`, same attributes as before; the "Office Map" name is read out but not drawn, because Jira prints the page's name right above the frame) and the kinds of request with their icons (`.kind-key`, hidden under 940px). The floor bar at the bottom left is one surface: the floor tabs, "Show resolved", then the floor colour key (`.floorbar .heat-key`: Room shading 1, 2, 3+ open; it steps out in the both-floors view of a repeat problem and on a map narrower than 540px). There's no fps chip: the number is still in `window.__officeMapFps` and the console. A row's first line is the kind's icon, the key, the Sample tag (`.sample-tag`), a mail icon for email (`.via`, "Email" read out) and the status; "Place on map" is at the end of the row's last line (`button.place`, same names). `.app[data-chrome]` says which build of the chrome is on the site (`25.3` after brief 25).
+
+**Every surface of the queue page, before and after (brief 25):** `node app/proof/25-local.mjs <outDir> [--sizes jira,wide] [--only 05,11]` shoots 21 surfaces on the local stand-in (the preview on port 5193), setting loading and error states straight on the store. `node app/proof/25-site.mjs <outDir> [--expect <data-chrome>]` shoots the same panels on the demo site, read-only (take the lock; load the sample office first for the repeat-problem shots). `node app/proof/25-pairs.mjs <before> <after> <out>` puts two sets side by side.
 
 ## Repeat problems and the both-floors view (brief 11)
 
@@ -100,7 +102,7 @@ You should see `ok repeat: 3 listed: L2 Bathrooms; L1 Harbour; L1 Kitchen` and `
 
 **Evidence:** `app/proof/11-shots/2-repeat-problems.png`, `app/proof/11-shots/3-both-floors-stacked-pair.png`.
 
-**Gotchas:** a row without a stacked pair opens its room panel and ticks "Show resolved" instead. With a room panel open the list steps back to the pill.
+**Gotchas:** a row without a stacked pair opens its room panel and ticks "Show resolved" instead. With a room panel open the list steps back to the pill. Since brief 25 it also steps back while the agent's chat is open on a map narrower than 1500px.
 
 ## Room panel on the queue page
 
