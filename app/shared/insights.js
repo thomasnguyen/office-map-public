@@ -16,7 +16,7 @@ const HINT = {
   other: '',
 }
 const STACKED_HINT = {
-  plumbing: 'Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack.',
+  plumbing: 'Bathrooms are usually stacked on the same pipes, so these may be one problem: worth a plumber checking the drain stack.',
 }
 
 /** tickets: [{ roomId, category, daysAgo }] */
@@ -33,7 +33,7 @@ export function computeInsights(tickets) {
         const n = recent.filter((t) => t.roomId === other.id && t.category === category).length
         if (n > 0 && (!stacked || n > stacked.count)) stacked = { room: other, count: n }
       }
-      let meta = `${count} ${CATEGORY_NOUN[category]} tickets in ${WINDOW_DAYS} days`
+      let meta = `${count} ${CATEGORY_NOUN[category]} requests in ${WINDOW_DAYS} days`
       if (stacked) meta += ` · ${stacked.count} more directly ${stacked.room.floor < room.floor ? 'below' : 'above'}`
       out.push({ id: `${room.id}:${category}`, room, category, count, stacked, title: `L${room.floor} ${room.name}`, meta, hint: (stacked && STACKED_HINT[category]) || HINT[category] })
     }
