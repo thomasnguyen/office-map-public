@@ -1,0 +1,138 @@
+{
+  "site": "https://one-atlas-mxlo.atlassian.net",
+  "project": "FAC",
+  "at": "2026-12-04T07:09:28.673Z",
+  "count": 13,
+  "locations": {
+    "FAC-183": {
+      "summary": "(real request: summary removed)",
+      "status": "Waiting for customer",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.96
+      }
+    },
+    "FAC-185": {
+      "summary": "(real request: summary removed)",
+      "status": "Waiting for support",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    },
+    "FAC-186": {
+      "summary": "(real request: summary removed)",
+      "status": "Escalated",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    },
+    "FAC-187": {
+      "summary": "(real request: summary removed)",
+      "status": "Waiting for approval",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.96
+      }
+    },
+    "FAC-188": {
+      "summary": "(real request: summary removed)",
+      "status": "Waiting for support",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    },
+    "FAC-242": {
+      "summary": "(real request: summary removed)",
+      "status": "Open",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    },
+    "FAC-247": {
+      "summary": "(real request: summary removed)",
+      "status": "Open",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    },
+    "FAC-265": {
+      "summary": "(real request: summary removed)",
+      "status": "To Do",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    },
+    "FAC-266": {
+      "summary": "(real request: summary removed)",
+      "status": "To Do",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    },
+    "FAC-267": {
+      "summary": "(real request: summary removed)",
+      "status": "To Do",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    },
+    "FAC-268": {
+      "summary": "(real request: summary removed)",
+      "status": "Waiting for approval",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    },
+    "FAC-271": {
+      "summary": "(real request: summary removed)",
+      "status": "To Do",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    },
+    "FAC-272": {
+      "summary": "(real request: summary removed)",
+      "status": "To Do",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.61
+      }
+    }
+  }
+}

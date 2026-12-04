@@ -1,0 +1,18 @@
+{
+  "site": "https://one-atlas-mxlo.atlassian.net",
+  "project": "FAC",
+  "at": "2026-12-04T07:12:50.909Z",
+  "count": 1,
+  "locations": {
+    "FAC-183": {
+      "summary": "(real request: summary removed)",
+      "status": "Waiting for customer",
+      "sample": false,
+      "location": {
+        "roomId": "l1-open",
+        "x": 9.6,
+        "z": 6.96
+      }
+    }
+  }
+}
