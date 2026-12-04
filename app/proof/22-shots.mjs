@@ -1,5 +1,7 @@
 // Brief 22: the fixed set of six real-site views, shot the same way every round, on the demo site (FAC).
-//   node app/proof/22-shots.mjs <round-name> [--keep-sample] [--skip-portal]
+//   node app/proof/22-shots.mjs <round-name> [--expect maquette-1] [--keep-sample] [--skip-portal]
+// --expect waits (reloading, up to 5 minutes) until the page serves the build whose scene carries that data-model
+// mark: a deploy takes a couple of minutes to reach the site.
 // Writes app/proof/22-<round-name>/: full-page shots (full-*.png), the same shots cropped to the Office Map
 // frame (map-*.png, what the critic scores), and run.log with the fps readings.
 // Views: Level 1, Level 2, both floors, the stacked pair (pipe), a selected request, the help-center map.
@@ -54,10 +56,11 @@ const fps = async () => {
   await sleep(2300) // one full 2 s window of the in-app counter
   return app.evaluate(() => window.__officeMapFps)
 }
-/** the full page, and the same picture cropped to the Office Map frame */
+/** the full page, and the same picture cropped to the Office Map frame (the app's own box inside its iframe, without the blank strip Jira leaves under it) */
 async function shoot(name) {
   await page.screenshot({ path: resolve(dir, `full-${name}.png`) })
-  const box = await (await app.frameElement()).boundingBox()
+  const inner = await app.locator('.app, [data-testid="portal-panel"]').first().boundingBox().catch(() => null)
+  const box = inner ?? (await (await app.frameElement()).boundingBox())
   const clip = { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, 1440 - Math.max(0, box.x)), height: Math.min(box.height, 900 - Math.max(0, box.y)) }
   await page.screenshot({ path: resolve(dir, `map-${name}.png`), clip })
 }
@@ -69,8 +72,20 @@ async function openQueue() {
   await app.waitForFunction(() => typeof window.__officeMapFps === 'number', null, { timeout })
 }
 
+const expect = process.argv.includes('--expect') ? process.argv[process.argv.indexOf('--expect') + 1] : null
 try {
   await openQueue()
+  if (expect) {
+    const until = Date.now() + 5 * 60_000
+    for (;;) {
+      const got = await app.locator('.scene-wrap').first().getAttribute('data-model').catch(() => null)
+      if (got === expect) break
+      if (Date.now() > until) throw new Error(`the site still serves model "${got}", not "${expect}"`)
+      await sleep(12_000)
+      await openQueue()
+    }
+    say(`build on the site: ${expect}`)
+  }
   const panel = app.locator('[data-testid="sample-office"]')
   await panel.waitFor({ timeout: 20_000 })
   if (Number(await panel.getAttribute('data-sample-count')) > 0) say('a sample office was already loaded; using it and leaving it alone')

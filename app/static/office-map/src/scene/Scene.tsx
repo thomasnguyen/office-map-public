@@ -1,7 +1,7 @@
 import { CameraControls, Html } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { EffectComposer, N8AO, SMAA } from '@react-three/postprocessing'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { FLOOR_GAP, FLOOR_NAMES, PLAN_D, PLAN_W, ROOMS, WALL_H, roomAt, toWorldX, toWorldZ, type Room } from '../data/office'
@@ -18,6 +18,8 @@ import { LabelLayer, useLabelLayer } from './labels'
 import './scene.css'
 
 const TEAL = '#0e9f9f'
+/** which cut of the model this is: the shot scripts wait for it, so a round is never shot on the build before */
+const MODEL = 'maquette-2'
 
 const UP = new THREE.Vector3(0, 1, 0)
 
@@ -64,7 +66,7 @@ function fitBox(box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, w: n
 }
 
 /** room between the model and whatever it sits next to: a panel, a control, the map's edge */
-const INSET = 32
+const INSET = 20
 
 function CameraDirector() {
   const ref = useRef<CameraControls>(null)
@@ -100,7 +102,7 @@ function CameraDirector() {
         const r = el.getBoundingClientRect()
         if (r.width && r.top > s.top + s.height * 0.7) bottom = Math.max(bottom, s.bottom - r.top)
       }
-      top = 28
+      top = 14
     }
     return { left, right, top, bottom }
   }
@@ -118,7 +120,7 @@ function CameraDirector() {
   }
 
   /** an overview: the whole of `box`, seen from `dir`, fitted to the free rectangle with the inset all round */
-  const overview = (box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, anim: boolean) => {
+  const overview = (box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, anim: boolean, up = 0) => {
     const c = ref.current!
     const { left, right, top, bottom } = inset()
     const pad = Math.min(INSET, size.width * 0.04)
@@ -131,7 +133,8 @@ function CameraDirector() {
     // slide the picture so the model's middle lands on the free rectangle's middle
     const sx = (left - right) / 2 - fit.cx
     // beside a panel, which hangs from the top, the model sits a little above the middle of what is free
-    const sy = (top - bottom) / 2 - fit.cy - (left || right ? h * 0.06 : 0)
+    // (`up`: a floor on its own sits a little above the middle, leaving the mat below it for the ruler)
+    const sy = (top - bottom) / 2 - fit.cy - (left || right ? h * 0.06 : 0) - up
     void c.setFocalOffset(-sx * fit.perPx, -sy * fit.perPx, 0, anim)
   }
 
@@ -143,9 +146,10 @@ function CameraDirector() {
     const room = focus && !focus.side ? roomAt(floor, focus.x + PLAN_W / 2, focus.z + PLAN_D / 2) : undefined
     if (focus && room && aspect >= 1) {
       // one request comes a little closer than its whole room
-      const around = roomView ? 3.4 : 3
-      // the strip stops at the outside walls: a corner room is framed with the rooms beside it, not with empty mat
-      const edge = 0.35
+      const around = roomView ? 3.8 : 3.6
+      // the strip stops a little way past the outside walls: a corner room is framed with the rooms beside it and
+      // a margin of mat, so it sits inside the picture and not jammed into its corner
+      const edge = 1.5
       const box = new THREE.Box3(
         new THREE.Vector3(Math.max(-PLAN_W / 2 - edge, toWorldX(room.x0) - around), focus.y - 0.2, Math.max(-PLAN_D / 2 - edge, toWorldZ(room.z0) - around)),
         new THREE.Vector3(Math.min(PLAN_W / 2 + edge, toWorldX(room.x1) + around), focus.y + WALL_H + 0.9, Math.min(PLAN_D / 2 + edge, toWorldZ(room.z1) + around)),
@@ -175,7 +179,7 @@ function CameraDirector() {
       // so the floor uses the height instead of leaving bands of mat above and below
       const high = aspect >= 1 && aspect < 1.5 ? Math.min(1, (1.5 - aspect) / 0.25) : 0
       const box = new THREE.Box3(new THREE.Vector3(-PLAN_W / 2 - 0.1, -0.3, -PLAN_D / 2 - 0.1), new THREE.Vector3(PLAN_W / 2 + 0.1, WALL_H + 0.1, PLAN_D / 2 + 0.1))
-      overview(box, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.2, 23 + 2.6 * high, 18.9 - 3.6 * high), anim)
+      overview(box, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.2, 23 + 2.6 * high, 18.9 - 3.6 * high), anim, Math.min(16, size.height * 0.025))
     }
   }
 
@@ -259,7 +263,7 @@ function Daylight() {
     const pmrem = new THREE.PMREMGenerator(gl)
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
     scene.environment = env
-    scene.environmentIntensity = 0.22
+    scene.environmentIntensity = 0.15
     return () => {
       scene.environment = null
       env.dispose()
@@ -319,7 +323,7 @@ function RoomFrame({ room, y, grow }: { room: Room; y: () => number; grow: () =>
   const d = room.z1 - room.z0
   const cx = toWorldX((room.x0 + room.x1) / 2)
   const cz = toWorldZ((room.z0 + room.z1) / 2)
-  const t = 0.09
+  const t = 0.06
   const bars: [number, number, number, number][] = [
     [cx, cz - d / 2, w + t, t],
     [cx, cz + d / 2, w + t, t],
@@ -330,7 +334,7 @@ function RoomFrame({ room, y, grow }: { room: Room; y: () => number; grow: () =>
     <group ref={g}>
       {bars.map(([x, z, sx, sz], i) => (
         <mesh key={i} position={[x, WALL_H + 0.07, z]} renderOrder={8}>
-          <boxGeometry args={[sx, 0.09, sz]} />
+          <boxGeometry args={[sx, 0.06, sz]} />
           <meshBasicMaterial color={TEAL} transparent depthTest={false} />
         </mesh>
       ))}
@@ -344,7 +348,6 @@ const roomOf = (id: string, a: Room, b: Room) => (a.id === id ? a : b)
 function XrayPipe({ insight }: { insight: Insight }) {
   const labels = useLabelLayer()
   const pipe = useRef<THREE.Mesh>(null)
-  const sleeve = useRef<THREE.Mesh>(null)
   const collarTop = useRef<THREE.Mesh>(null)
   const collarBase = useRef<THREE.Mesh>(null)
   const label = useRef<HTMLDivElement>(null)
@@ -375,10 +378,9 @@ function XrayPipe({ insight }: { insight: Insight }) {
     const p = reducedMotion ? 1 : easeGlide(clamp01((now - t0) / 480))
     progress.current = p
     const h = Math.max(0.001, lift.y * p)
-    for (const m of [pipe.current, sleeve.current]) {
-      if (!m) continue
-      m.scale.y = h
-      m.position.y = lift.y - h / 2
+    if (pipe.current) {
+      pipe.current.scale.y = h
+      pipe.current.position.y = lift.y - h / 2
     }
     if (collarTop.current) {
       collarTop.current.position.y = lift.y + 0.03
@@ -411,19 +413,15 @@ function XrayPipe({ insight }: { insight: Insight }) {
       <RoomFrame room={upper} y={() => lift.y} grow={() => progress.current} />
       <group position={[x, 0, z]}>
         <mesh ref={pipe} renderOrder={10}>
-          <cylinderGeometry args={[0.09, 0.09, 1, 24]} />
+          <cylinderGeometry args={[0.055, 0.055, 1, 24]} />
           <meshBasicMaterial color={TEAL} depthTest={false} transparent opacity={0.96} />
         </mesh>
-        <mesh ref={sleeve} renderOrder={9}>
-          <cylinderGeometry args={[0.22, 0.22, 1, 28, 1, true]} />
-          <meshBasicMaterial color="#5fd4d4" transparent opacity={0.2} depthWrite={false} depthTest={false} />
-        </mesh>
         <mesh ref={collarBase} position={[0, 0.03, 0]} renderOrder={11}>
-          <cylinderGeometry args={[0.15, 0.15, 0.08, 28]} />
+          <cylinderGeometry args={[0.12, 0.12, 0.06, 32]} />
           <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
         </mesh>
         <mesh ref={collarTop} renderOrder={11}>
-          <cylinderGeometry args={[0.15, 0.15, 0.08, 28]} />
+          <cylinderGeometry args={[0.12, 0.12, 0.06, 32]} />
           <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
         </mesh>
         <Html portal={labels} position={[cardX, FLOOR_GAP * 0.5 + WALL_H * 0.5, cardZ]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
@@ -464,6 +462,25 @@ function XrayPipe({ insight }: { insight: Insight }) {
   )
 }
 
+/** a room label that would show half-hidden under a floating panel steps away instead (see scene.css) */
+function useLabelTidy(layer: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const tick = () => {
+      const el = layer.current
+      const stage = el?.closest('.stage')
+      if (!el || !stage) return
+      const panels = [...stage.querySelectorAll(':scope > .insights, :scope > .room-panel, :scope > .dialog, :scope > .ag-panel')].map((p) => p.getBoundingClientRect()).filter((r) => r.width > 0)
+      for (const l of el.querySelectorAll<HTMLElement>('.room-label, .floor-tag')) {
+        const r = l.getBoundingClientRect()
+        const under = r.width > 0 && panels.some((p) => r.right > p.left - 6 && r.left < p.right + 6 && r.bottom > p.top - 6 && r.top < p.bottom + 6)
+        if ((l.dataset.under === '1') !== under) l.dataset.under = under ? '1' : '0'
+      }
+    }
+    const id = setInterval(tick, 160)
+    return () => clearInterval(id)
+  }, [layer])
+}
+
 export function Scene() {
   const view = useStore((s) => s.view)
   const selectRoom = useStore((s) => s.selectRoom)
@@ -479,6 +496,7 @@ export function Scene() {
   const showL1 = view === 1 || view === 'all'
   const showL2 = view === 2 || view === 'all'
   const layer = useRef<HTMLDivElement>(null)
+  useLabelTidy(layer)
   // full quality: drawn at 1.5x to 2x (capped) with 4x multisampling, soft contact shading and an edge-smoothing pass
   const [quality, setQuality] = useState<Quality>(() => pinned() ?? (softwareRenderer() ? 'low' : 'high'))
   const ratio = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
@@ -487,7 +505,7 @@ export function Scene() {
   const reach = Math.hypot(PLAN_W, PLAN_D) / 2 + FLOOR_GAP * 0.75 + 2
 
   return (
-    <div className="scene-wrap">
+    <div className="scene-wrap" data-model={MODEL}>
       <LabelLayer.Provider value={layer}>
         <Canvas
           shadows
@@ -498,10 +516,10 @@ export function Scene() {
           onPointerMissed={() => mode === 'browse' && !draft && selectRoom(null)}
         >
           {/* a low afternoon sun from the front left and a cool sky in the shadows: the sun comes in through the glazing and lays the piers across the floors. No tone mapping: palette colours stay true */}
-          <hemisphereLight args={['#eef4ff', '#a9bde0', 0.6]} />
+          <hemisphereLight args={['#eaf2ff', '#9fb4dc', 0.44]} />
           <directionalLight
             position={[-15, 19.5, 11.5]}
-            intensity={2.3}
+            intensity={2.75}
             color="#ffefd6"
             castShadow
             shadow-mapSize={quality === 'high' ? [4096, 4096] : [2048, 2048]}
@@ -515,7 +533,7 @@ export function Scene() {
             shadow-bias={-0.0003}
             shadow-normalBias={0.02}
           />
-          <directionalLight position={[14, 10, -8]} intensity={0.26} color="#d6e4ff" />
+          <directionalLight position={[14, 10, -8]} intensity={0.2} color="#d6e4ff" />
           <Daylight />
           {quality === 'high' && !pinned() && <Governor onLow={() => setQuality('low')} />}
           <Drivers columnOn={!!column} />
@@ -530,7 +548,7 @@ export function Scene() {
           <ScreenProbe />
           {quality === 'high' && (
             <EffectComposer multisampling={4} enableNormalPass={false} frameBufferType={THREE.UnsignedByteType}>
-              <N8AO halfRes aoRadius={0.5} distanceFalloff={1} intensity={3.6} quality="medium" color="#1d2f55" />
+              <N8AO halfRes aoRadius={0.42} distanceFalloff={0.8} intensity={5} quality="medium" color="#16264c" />
               <SMAA />
             </EffectComposer>
           )}

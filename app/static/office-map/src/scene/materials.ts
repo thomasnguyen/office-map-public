@@ -68,7 +68,7 @@ export const FLOOR_SURFACE: Record<RoomKind, Surface> = {
 // ---------- finishes: one material per finish, colour on the vertices (see parts.ts) ----------
 
 /** how see-through a pane is before anything fades it */
-export const GLASS_OPACITY = 0.4
+export const GLASS_OPACITY = 0.34
 
 export function finishMaterial(f: Finish): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true })

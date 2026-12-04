@@ -20,9 +20,10 @@ const HOVER_TINT = new THREE.Color('#cfe1fb')
 /** amber for one open ticket, orange for two, red for three or more */
 export const HEAT = ['#000000', '#f5a524', '#ef7a2e', '#e0453a']
 
-/** how far a room's floor markings sit in from its edges: clear of the thickest wall, then the note line, then the heat sheet */
-export const NOTE_INSET = 0.34
-const HEAT_INSET = 0.5
+/** furniture taller than this can hide a pin standing behind it */
+const TALL = 0.95
+/** the heat wash lies just above the rugs, so a rug never hides a room's colour */
+const HEAT_Y = 0.026
 
 // ---------- what stands on a room's floor: walls, glass, doors, furniture ----------
 
@@ -87,9 +88,12 @@ function Standing({ room, inColumn, paired, along }: { room: Room; inColumn: boo
       const g = mergeParts(parts)
       for (const f of FINISHES) if (g[f]) pieces.push({ geo: g[f], finish: f, ghost, kept })
     }
-    add(shell.walls, 0.07)
-    add(shell.caps, 0.3)
-    add([...shell.trim, ...furnish(room)], 0, 0.14)
+    add(shell.walls, 0.09)
+    add(shell.caps, 0.42)
+    // in the counted pair, whatever stands tall enough to hide a pin steps back; the fixtures on the floor stay
+    const fit = [...shell.trim, ...furnish(room)]
+    add(fit.filter((p) => p.y + p.sy <= TALL), 0, 1)
+    add(fit.filter((p) => p.y + p.sy > TALL), 0, 0.1)
     add(shell.glass, 0.1, 0.5)
     return { pieces, arcs: arcGeometry(shell.arcs) }
     // the plan is read when the room is built; ROOMS and OPENINGS are named so a reloaded office rebuilds
@@ -106,7 +110,7 @@ function Standing({ room, inColumn, paired, along }: { room: Room; inColumn: boo
     group.current.position.y = roomRise(room.id) * HOVER_LIFT
     // switching floors: walls and furniture sink into the plan, and the next floor's rise out of it, room after room
     group.current.scale.y = Math.max(0.0001, standing(room.floor, along, performance.now()))
-    if (arcMat.current) arcMat.current.opacity = 0.7 * (inColumn ? 1 : 1 - xray.v)
+    if (arcMat.current) arcMat.current.opacity = 0.34 * (inColumn ? 1 : 1 - xray.v)
   })
   return (
     <>
@@ -131,7 +135,7 @@ function Slab({ glassy }: { glassy: boolean }) {
   useFrame(() => {
     const m = mat.current
     if (!m) return
-    const o = glassy ? 1 - 0.95 * xray.v : 1
+    const o = glassy ? 1 - 0.9 * xray.v : 1
     if (mesh.current) mesh.current.castShadow = o > 0.5
     m.opacity = o
     setTransparent(m, o < 0.995)
@@ -145,62 +149,29 @@ function Slab({ glassy }: { glassy: boolean }) {
   )
 }
 
-/** a flat rectangular frame lying on the floor */
-function frameGeometry(w: number, d: number, t: number): THREE.BufferGeometry {
-  const s = new THREE.Shape()
-  s.moveTo(-w / 2, -d / 2)
-  s.lineTo(w / 2, -d / 2)
-  s.lineTo(w / 2, d / 2)
-  s.lineTo(-w / 2, d / 2)
-  s.closePath()
-  const h = new THREE.Path()
-  h.moveTo(-w / 2 + t, -d / 2 + t)
-  h.lineTo(-w / 2 + t, d / 2 - t)
-  h.lineTo(w / 2 - t, d / 2 - t)
-  h.lineTo(w / 2 - t, -d / 2 + t)
-  h.closePath()
-  s.holes.push(h)
-  const g = new THREE.ShapeGeometry(s)
-  g.rotateX(-Math.PI / 2)
-  return g
-}
-
 /**
- * A room's open requests, shown as a sheet of colour laid on its floor with a crisp edge: amber, orange, red.
- * The edge is what makes it read as a marking and not as the floor's own material.
+ * A room's open requests, as a wash of colour over its whole floor: amber, orange, red. It is laid on like a
+ * stain (multiplied into the floor), so the floor's grain and every shadow on it still show through: it reads
+ * as a marking on the model, not as a different floor. The count on the room's label says how many.
  */
-function Patch({ room, color, base, pulse, inColumn, edged }: { room: Room; color: string; base: number; pulse: boolean; inColumn: boolean; edged: boolean }) {
-  const fill = useRef<THREE.MeshBasicMaterial>(null)
-  const line = useRef<THREE.MeshBasicMaterial>(null)
-  const group = useRef<THREE.Group>(null)
-  const w = Math.max(0.4, room.x1 - room.x0 - HEAT_INSET * 2)
-  const d = Math.max(0.4, room.z1 - room.z0 - HEAT_INSET * 2)
+function Patch({ room, color, base, pulse, inColumn }: { room: Room; color: string; base: number; pulse: boolean; inColumn: boolean }) {
+  const mat = useRef<THREE.MeshBasicMaterial>(null)
+  const mesh = useRef<THREE.Mesh>(null)
   // a big room tinted as strongly as a small one would shout: the same heat gets a lighter wash over more floor
   const area = (room.x1 - room.x0) * (room.z1 - room.z0)
-  const wash = Math.min(1, Math.max(area > 45 ? 0.5 : 0.62, Math.sqrt(22 / area) * (area > 45 ? 0.8 : 1)))
-  const frame = useMemo(() => frameGeometry(w, d, 0.07), [w, d])
-  useEffect(() => () => frame.dispose(), [frame])
+  const wash = Math.min(1, Math.max(area > 45 ? 0.5 : 0.66, Math.sqrt(22 / area) * (area > 45 ? 0.8 : 1)))
   useFrame(({ clock }) => {
-    if (!fill.current || !group.current) return
+    if (!mat.current || !mesh.current) return
     // a repeat problem breathes: one slow swell every 3.2 s, never a flash
-    const breath = pulse && !reducedMotion ? 1 + 0.16 * Math.sin((clock.elapsedTime * Math.PI * 2) / 3.2) : 1
-    const seen = inColumn ? 1 : 1 - 0.9 * xray.v
-    fill.current.opacity = base * breath * wash * seen
-    if (line.current) line.current.opacity = 0.92 * seen
-    group.current.position.y = 0.026 + roomRise(room.id) * HOVER_LIFT
+    const breath = pulse && !reducedMotion ? 1 + 0.14 * Math.sin((clock.elapsedTime * Math.PI * 2) / 3.2) : 1
+    mat.current.opacity = Math.min(1, base * breath * wash * (inColumn ? 1 : 1 - 0.9 * xray.v))
+    mesh.current.position.y = HEAT_Y + roomRise(room.id) * HOVER_LIFT
   })
   return (
-    <group ref={group} position={[toWorldX((room.x0 + room.x1) / 2), 0.026, toWorldZ((room.z0 + room.z1) / 2)]}>
-      <mesh rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[w, d]} />
-        <meshBasicMaterial ref={fill} color={color} transparent depthWrite={false} />
-      </mesh>
-      {edged && (
-        <mesh geometry={frame} position={[0, 0.002, 0]}>
-          <meshBasicMaterial ref={line} color={color} transparent depthWrite={false} />
-        </mesh>
-      )}
-    </group>
+    <mesh ref={mesh} position={[toWorldX((room.x0 + room.x1) / 2), HEAT_Y, toWorldZ((room.z0 + room.z1) / 2)]} rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[room.x1 - room.x0 - 0.1, room.z1 - room.z0 - 0.1]} />
+      <meshBasicMaterial ref={mat} color={color} transparent premultipliedAlpha blending={THREE.MultiplyBlending} depthWrite={false} />
+    </mesh>
   )
 }
 
@@ -310,39 +281,50 @@ function labelDepth(room: Room, rooms: Room[]): number {
   return i % 2 ? 0.3 : 0.72
 }
 
+interface Rect {
+  x0: number
+  x1: number
+  z0: number
+  z1: number
+}
+
 /**
- * Where a room's label goes, in plan metres: its usual place, unless a pin stands there, in which case the
- * nearest clear spot in the room. A label never sits on the pin it is next to.
+ * Where a room's label goes, in plan metres: the clearest patch of floor near its usual place. A label never sits
+ * on a pin, and keeps off the furniture where the room has floor to spare.
  */
-function labelSpot(room: Room, rooms: Room[], chars: number, pins: { x: number; z: number }[]): { x: number; z: number } {
+function labelSpot(room: Room, rooms: Room[], chars: number, pins: { x: number; z: number }[], blocks: Rect[]): { x: number; z: number } {
   const w = room.x1 - room.x0
   const d = room.z1 - room.z0
   const home = { x: room.x0 + w / 2, z: room.z0 + d * labelDepth(room, rooms) }
-  if (!pins.length) return home
   // seen from the usual height a label is about this big on the floor, and a pin covers the metre and a half behind its foot
   const lw = Math.min(w - 0.3, 0.27 * chars + 1.1)
   const lh = 0.95
-  const clash = (x: number, z: number) => {
-    let worst = 0
+  const cost = (x: number, z: number) => {
+    let c = 0
     for (const p of pins) {
       const ox = Math.min(x + lw / 2, p.x + 0.55) - Math.max(x - lw / 2, p.x - 0.55)
       const oz = Math.min(z + lh / 2, p.z + 0.2) - Math.max(z - lh / 2, p.z - 1.5)
-      if (ox > 0 && oz > 0) worst = Math.max(worst, ox * oz)
+      if (ox > 0 && oz > 0) c += 6 * ox * oz
     }
-    return worst
+    for (const b of blocks) {
+      const ox = Math.min(x + lw / 2, b.x1) - Math.max(x - lw / 2, b.x0)
+      const oz = Math.min(z + lh / 2, b.z1) - Math.max(z - lh / 2, b.z0)
+      if (ox > 0 && oz > 0) c += ox * oz
+    }
+    // a spot far from home has to be clearly better to win
+    return c + 0.05 * Math.hypot(x - home.x, z - home.z)
   }
   let best = home
-  let score = clash(home.x, home.z)
-  if (score === 0) return home
-  const fx = [0.5, 0.34, 0.66, 0.22, 0.78]
-  const fz = [labelDepth(room, rooms), 0.5, 0.3, 0.72, 0.18, 0.86]
-  for (const b of fz)
-    for (const a of fx) {
-      const x = Math.min(room.x1 - 0.3 - lw / 2, Math.max(room.x0 + 0.3 + lw / 2, room.x0 + w * a))
-      const z = Math.min(room.z1 - 0.55, Math.max(room.z0 + 0.7, room.z0 + d * b))
-      // a spot far from home has to be clearly better to win
-      const c = clash(x, z) + 0.02 * Math.hypot(x - home.x, z - home.z)
-      if (c < score) {
+  let score = cost(home.x, home.z)
+  if (score < 0.05) return home
+  const fx = [0.5, 0.36, 0.64, 0.24, 0.76]
+  const fz = [labelDepth(room, rooms), 0.5, 0.32, 0.7, 0.2, 0.84]
+  for (const fb of fz)
+    for (const fa of fx) {
+      const x = Math.min(room.x1 - 0.3 - lw / 2, Math.max(room.x0 + 0.3 + lw / 2, room.x0 + w * fa))
+      const z = Math.min(room.z1 - 0.95, Math.max(room.z0 + 0.95, room.z0 + d * fb))
+      const c = cost(x, z)
+      if (c < score - 1e-6) {
         score = c
         best = { x, z }
       }
@@ -368,7 +350,14 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
     for (const room of rooms) {
       const pins = tickets.filter((t) => t.roomId === room.id && (history || t.status !== 'done')).map((t) => pinSpot(t)!)
       const open = tickets.filter((t) => t.roomId === room.id && t.status !== 'done').length
-      out[room.id] = labelSpot(room, rooms, room.name.length + (open ? 2 : 0) + (noted.has(room.id) ? 2 : 0), pins)
+      // what stands on the floor here, as footprints (anything knee-high or more)
+      const blocks = furnish(room)
+        .filter((p) => p.y + p.sy > 0.3)
+        .map((p) => {
+          const r = Math.max(p.sx, p.sz) / 2
+          return p.rot ? { x0: p.x - r, x1: p.x + r, z0: p.z - r, z1: p.z + r } : { x0: p.x - p.sx / 2, x1: p.x + p.sx / 2, z0: p.z - p.sz / 2, z1: p.z + p.sz / 2 }
+        })
+      out[room.id] = labelSpot(room, rooms, room.name.length + (open ? 2 : 0) + (noted.has(room.id) ? 2 : 0), pins, blocks)
     }
     return out
   }, [rooms, tickets, history, noted])
@@ -383,6 +372,8 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
   })
 
   const inCol = (id: string) => !column || column.has(id)
+  // in a close-up of one room the panel beside it carries the detail: only that room keeps its label
+  const closeUp = !!focus && !focus.side && !!selectedRoom
   /** where a room sits in the rising wave: left to right, back to front */
   const along = (room: Room) => Math.min(1, Math.max(0, (((room.x0 + room.x1) / 2 / PLAN_W) * 0.8 + ((room.z0 + room.z1) / 2 / PLAN_D) * 0.2)))
 
@@ -395,9 +386,9 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
       {rooms.map((room) => {
         // heat is what is open now; resolved requests show as grey pins, never as colour on the floor
         const level = Math.min(3, roomHeat(tickets, room.id, false))
-        if (column?.has(room.id)) return <Patch key={room.id} room={room} color="#0e9f9f" base={0.3} pulse={false} inColumn edged={false} />
+        if (column?.has(room.id)) return <Patch key={room.id} room={room} color="#0e9f9f" base={0.3} pulse={false} inColumn />
         if (level === 0) return null
-        return <Patch key={room.id} room={room} color={HEAT[level]} base={level >= 3 ? 0.36 : level === 2 ? 0.29 : 0.22} pulse={level >= 3 || repeats.has(room.id)} inColumn={inCol(room.id)} edged />
+        return <Patch key={room.id} room={room} color={HEAT[level]} base={level >= 3 ? 0.5 : level === 2 ? 0.42 : 0.32} pulse={level >= 3 || repeats.has(room.id)} inColumn={inCol(room.id)} />
       })}
       {rooms.map((room) => (
         <Standing key={room.id} room={room} inColumn={inCol(room.id)} paired={!!column?.has(room.id)} along={along(room)} />
@@ -419,7 +410,7 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
             zIndexRange={[10, 0]}
             style={{ pointerEvents: 'none' }}
           >
-            <div className={`room-label ${noted.has(room.id) ? 'has-note' : ''}`} data-room={room.id} style={{ display: visible && showLabels ? undefined : 'none' }}>
+            <div className={`room-label ${noted.has(room.id) ? 'has-note' : ''} ${closeUp && room.id !== selectedRoom ? 'is-aside' : ''}`} data-room={room.id} style={{ display: visible && showLabels ? undefined : 'none' }}>
               {noted.has(room.id) && (
                 <span className={`label-note ${isFresh(room.id) ? 'fresh' : ''}`} title="This room has a note from a past fix">
                   <NoteIcon size={16} />

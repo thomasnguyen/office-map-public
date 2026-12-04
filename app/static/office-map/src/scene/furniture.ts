@@ -11,7 +11,9 @@ const WHITE = '#fbfbf9'
 const BIRCH = '#e4d5bd'
 const OAK = '#d6c4a6'
 const STEEL = '#c6ccd4'
-const GRAPHITE = '#4a5568'
+const GRAPHITE = '#8792a6'
+/** the one dark thing in an office: server racks */
+const RACK = '#6d798e'
 /** chair cloth, the darker and the lighter */
 const SLATE = '#8792a5'
 const MIST = '#b7c3d1'
@@ -33,6 +35,19 @@ const QUARTERS: Record<Face, number> = { s: 0, e: 1, n: 2, w: 3 }
 const facing = (parts: Part[], x: number, z: number, face: Face) => turn(parts, x, z, QUARTERS[face])
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+/** turn parts about a point by any angle (radians, anticlockwise seen from above) */
+function spin(parts: Part[], cx: number, cz: number, a: number): Part[] {
+  if (!a) return parts
+  const cos = Math.cos(a)
+  const sin = Math.sin(a)
+  return parts.map((p) => {
+    const dx = p.x - cx
+    const dz = p.z - cz
+    return { ...p, x: cx + dx * cos + dz * sin, z: cz - dx * sin + dz * cos, rot: (p.rot ?? 0) + a }
+  })
+}
+/** how far a chair was left turned and pushed: a little, and never the same twice, so a row of them reads as used and not as stamped out */
+const left = (x: number, z: number, most: number) => (rnd(x * 7.3 + z * 13.7) - 0.5) * 2 * most
 /** the same "random" number every time for the same seed: furniture must not move between renders */
 function rnd(seed: number): number {
   const s = Math.sin(seed * 12.9898 + 78.233) * 43758.5453
@@ -49,8 +64,8 @@ interface Inner {
   N: number
   S: number
 }
-const OUTER = 0.3
-const PARTITION = 0.14
+const OUTER = 0.24
+const PARTITION = 0.11
 const inner = (room: Room): Inner => ({
   W: room.x0 + (room.x0 <= 0.01 ? OUTER : PARTITION),
   E: room.x1 - (room.x1 >= PLAN_W - 0.01 ? OUTER : PARTITION),
@@ -75,31 +90,34 @@ function inDoorway(room: Room, x: number, z: number, r: number): boolean {
 
 // ---------- pieces ----------
 
-/** an office chair: a dark base, a gas stem, a rounded seat and a back that leans a little */
+/** an office chair: a five-star base, a gas stem, a seat, and a back that stands clear of the seat on its own post */
 function taskChair(out: Part[], x: number, z: number, face: Face, c = MIST) {
-  out.push(
-    ...facing(
-      [
-        cyl(x, z, 0.005, 0.5, 0.02, GRAPHITE, 'satin'),
-        cyl(x, z, 0.025, 0.05, 0.38, STEEL, 'metal'),
-        box(x, z, 0.4, 0.46, 0.08, 0.46, c, 'fabric', { r: 0.04 }),
-        box(x, z - 0.24, 0.44, 0.05, 0.22, 0.025, STEEL, 'metal'),
-        box(x, z - 0.25, 0.58, 0.42, 0.38, 0.06, c, 'fabric', { r: 0.03, tilt: -0.14 }),
-      ],
-      x,
-      z,
-      face,
-    ),
+  const parts: Part[] = []
+  // the base sits just above any colour laid on the floor, so it stays steel and never reads as a dark blot
+  for (let k = 0; k < 5; k++) {
+    const a = (k * Math.PI * 2) / 5 + 0.3
+    parts.push(box(x + Math.cos(a) * 0.13, z - Math.sin(a) * 0.13, 0.03, 0.27, 0.028, 0.04, STEEL, 'metal', { rot: a, r: 0.008 }))
+  }
+  parts.push(
+    cyl(x, z, 0.04, 0.05, 0.36, STEEL, 'metal'),
+    box(x, z, 0.39, 0.3, 0.025, 0.3, STEEL, 'metal', { r: 0.008 }),
+    box(x, z + 0.01, 0.41, 0.47, 0.075, 0.45, c, 'fabric', { r: 0.035 }),
+    box(x, z - 0.25, 0.42, 0.045, 0.3, 0.022, STEEL, 'metal'),
+    box(x, z - 0.26, 0.62, 0.43, 0.42, 0.05, c, 'fabric', { r: 0.024, tilt: -0.15 }),
   )
+  // armrests: a post and a pad each side
+  for (const dx of [-0.25, 0.25]) parts.push(box(x + dx, z - 0.02, 0.45, 0.02, 0.17, 0.02, STEEL, 'metal'), box(x + dx, z - 0.02, 0.62, 0.05, 0.018, 0.24, STEEL, 'matte', { r: 0.008 }))
+  out.push(...spin(facing(parts, x, z, face), x, z, left(x, z, 0.42)))
 }
 
-/** a chair for a meeting or a dining table: four thin legs, a rounded seat and back */
+/** a chair for a meeting or a dining table: four thin legs, a seat, and a back held clear of it on two posts */
 function sideChair(out: Part[], x: number, z: number, face: Face, c = SLATE, f: Finish = 'fabric') {
   const parts: Part[] = []
   for (const dx of [-0.18, 0.18]) for (const dz of [-0.17, 0.18]) parts.push(cyl(x + dx, z + dz, 0, 0.026, 0.42, STEEL, 'metal'))
-  parts.push(box(x, z, 0.41, 0.44, 0.06, 0.44, c, f, { r: 0.03 }))
-  parts.push(box(x, z - 0.2, 0.5, 0.42, 0.36, 0.05, c, f, { r: 0.025, tilt: -0.1 }))
-  out.push(...facing(parts, x, z, face))
+  parts.push(box(x, z, 0.41, 0.44, 0.055, 0.43, c, f, { r: 0.026 }))
+  for (const dx of [-0.17, 0.17]) parts.push(box(x + dx, z - 0.21, 0.46, 0.022, 0.2, 0.022, STEEL, 'metal'))
+  parts.push(box(x, z - 0.215, 0.6, 0.42, 0.26, 0.04, c, f, { r: 0.02, tilt: -0.1 }))
+  out.push(...spin(facing(parts, x, z, face), x, z, left(x, z, 0.13)))
 }
 
 /** a round stool on a stem */
@@ -109,20 +127,25 @@ function stool(out: Part[], x: number, z: number, h = 0.66, c = BIRCH, f: Finish
 
 /** a screen on a stem, standing on a surface at height y, its picture facing south */
 const monitor = (x: number, z: number, y: number): Part[] => [
-  box(x, z - 0.02, y, 0.22, 0.012, 0.16, STEEL, 'metal', { r: 0.005 }),
-  box(x, z - 0.03, y + 0.01, 0.04, 0.16, 0.03, STEEL, 'metal'),
-  box(x, z, y + 0.12, 0.56, 0.33, 0.025, GRAPHITE, 'satin', { r: 0.008, tilt: -0.07 }),
+  box(x, z - 0.04, y, 0.24, 0.012, 0.17, STEEL, 'metal', { r: 0.005 }),
+  box(x, z - 0.07, y + 0.01, 0.035, 0.2, 0.025, STEEL, 'metal'),
+  box(x, z - 0.035, y + 0.13, 0.57, 0.33, 0.014, GRAPHITE, 'satin', { r: 0.005, tilt: -0.08 }),
 ]
 
 /** one desk with its screen, keyboard and chair. `seat` is the side the person sits on */
 function desk(out: Part[], x: number, z: number, seat: Face, chair = MIST) {
   // drawn with the seat to the south, then turned
   const parts: Part[] = [
-    box(x, z, 0.71, 1.38, 0.03, 0.72, WHITE, 'matte', { r: 0.015 }),
-    box(x - 0.62, z, 0, 0.035, 0.71, 0.6, STEEL, 'metal'),
-    box(x + 0.62, z, 0, 0.035, 0.71, 0.6, STEEL, 'metal'),
-    ...monitor(x, z - 0.2, 0.74),
-    box(x, z + 0.12, 0.74, 0.4, 0.012, 0.13, STEEL, 'matte', { r: 0.005 }),
+    box(x, z, 0.705, 1.38, 0.035, 0.72, WHITE, 'matte', { r: 0.014 }),
+    // legs set in from the edge, a foot and a rail each side
+    ...[-0.56, 0.56].flatMap((dx) => [
+      box(x + dx, z - 0.24, 0.02, 0.04, 0.685, 0.04, STEEL, 'metal'),
+      box(x + dx, z + 0.24, 0.02, 0.04, 0.685, 0.04, STEEL, 'metal'),
+      box(x + dx, z, 0, 0.05, 0.022, 0.62, STEEL, 'metal', { r: 0.006 }),
+      box(x + dx, z, 0.66, 0.03, 0.04, 0.5, STEEL, 'metal'),
+    ]),
+    ...spin(monitor(x, z - 0.2, 0.74), x, z - 0.2, left(x + 3, z, 0.14)),
+    box(x + left(x, z + 5, 0.05), z + 0.13, 0.74, 0.4, 0.012, 0.13, STEEL, 'matte', { r: 0.005 }),
   ]
   taskChair(parts, x, z + 0.62, 'n', chair)
   out.push(...facing(parts, x, z, seat))
@@ -342,6 +365,14 @@ function kitchen(out: Part[], room: Room, i: Inner) {
   const ccx = i.E - cl / 2
   out.push(box(ccx, i.N + 0.3, 0, cl, 0.87, 0.6, WHITE, 'matte', { r: 0.01 }))
   out.push(box(ccx, i.N + 0.32, 0.87, cl, 0.04, 0.66, STONE, 'satin', { r: 0.008 }))
+  // cabinet doors: a recessed plinth, a fine seam between each pair of doors, and a slim pull on each
+  out.push(box(ccx, i.N + 0.58, 0, cl - 0.02, 0.09, 0.05, SLATE, 'matte'))
+  const doors = Math.max(1, Math.round(cl / 0.6))
+  for (let k = 0; k < doors; k++) {
+    const dx = ccx - cl / 2 + (cl * (k + 0.5)) / doors
+    if (k) out.push(box(ccx - cl / 2 + (cl * k) / doors, i.N + 0.601, 0.1, 0.008, 0.76, 0.004, STONE, 'matte'))
+    out.push(box(dx, i.N + 0.608, 0.74, 0.16, 0.014, 0.012, STEEL, 'metal'))
+  }
   if (cl >= 1.6) {
     // the sink, and a tap that arches over it
     const sx = ccx - cl * 0.18
@@ -584,7 +615,7 @@ function utility(out: Part[], room: Room, i: Inner) {
     // two server racks against the back wall: dark, with a lighter door seam and a vent on top
     for (const k of [0, 1]) {
       const rx = i.E - 0.36 - k * 0.68
-      out.push(box(rx, i.N + 0.5, 0, 0.62, 1.25, 0.95, GRAPHITE, 'satin', { r: 0.015 }))
+      out.push(box(rx, i.N + 0.5, 0, 0.62, 1.25, 0.95, RACK, 'satin', { r: 0.015 }))
       out.push(box(rx + 0.2, i.N + 0.98, 0.1, 0.012, 1.08, 0.008, STEEL, 'metal'))
       out.push(box(rx, i.N + 0.5, 1.25, 0.5, 0.02, 0.8, SLATE, 'satin', { r: 0.008 }))
     }

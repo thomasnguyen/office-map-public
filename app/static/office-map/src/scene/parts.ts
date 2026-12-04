@@ -98,8 +98,8 @@ export function mergeParts(parts: Part[]): Partial<Record<Finish, THREE.BufferGe
       pos.set(toWorldX(p.x), p.y + p.sy / 2, toWorldZ(p.z))
       if (p.k === 'box') scl.set(1, 1, 1)
       else scl.set(p.sx, p.sy, p.sz)
+      // applyMatrix4 carries the normals through the stretch, so balls and cylinders stay smooth
       g.applyMatrix4(m4.compose(pos, quat, scl))
-      if (p.k !== 'box') g.computeVertexNormals()
       geos.push(g)
       n += g.attributes.position.count
     }

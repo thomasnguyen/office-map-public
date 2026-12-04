@@ -3,18 +3,17 @@
 /* a room's name: a small white tag, fine hairline, with the number of open requests in the heat colour */
 .label-layer .room-label {
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 620;
-  letter-spacing: 0.005em;
-  line-height: 16px;
+  line-height: 18px;
   color: var(--ink);
-  background: rgb(255 255 255 / 0.94);
+  background: rgb(255 255 255 / 0.95);
   padding: 2px 8px;
   border-radius: 6px;
+  /* a hairline and the smallest lift: a tag lying on the model, not a card floating over it */
   box-shadow:
-    0 0 0 1px rgb(9 30 66 / 0.07),
-    0 1px 2px rgb(9 30 66 / 0.1),
-    0 3px 8px -2px rgb(9 30 66 / 0.16);
+    0 0 0 1px rgb(9 30 66 / 0.09),
+    0 1px 2px rgb(9 30 66 / 0.14);
 }
 .label-layer .room-label .label-note {
   margin-right: 0;
@@ -57,7 +56,18 @@
 
 /* the mat runs to the horizon and the corners of the picture fall off a little, like a photograph of a model */
 .scene-wrap {
-  background: #b9cde6;
+  background: #bccfe8;
+  /* the labels and the vignette stack inside the map, never against the panels that float over it */
+  isolation: isolate;
+}
+/* a label that would poke out from under a floating panel steps away instead */
+.label-layer .room-label,
+.label-layer .floor-tag {
+  transition: opacity var(--dur-instant) var(--ease-glide);
+}
+.label-layer [data-under='1'],
+.label-layer .room-label.is-aside {
+  opacity: 0;
 }
 .scene-wrap::after {
   content: '';
@@ -68,4 +78,9 @@
 }
 .label-layer {
   z-index: 1;
+}
+
+/* on the help-center form the floor tabs sit right where the floor's name would: one of them is enough */
+.portal .label-layer .floor-tag {
+  display: none;
 }

@@ -1,12 +1,13 @@
 // What the model stands on, and the drawing conventions around it: the cutting mat with its metre grid, a white
-// base board under the building, the plan's two dimensions written beside it the way a drawing does, and, when
-// the floors are lifted apart, fine dashed lines joining their corners.
+// base board under the building, the plan's width written in front of it the way a drawing does, and, when the
+// floors are lifted apart, fine dashed lines joining their corners.
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { PLAN_D, PLAN_W, WALL_H } from '../data/office'
-import { lift, setTransparent, xray } from './motion'
+import { useStore } from '../store'
+import { damp, lift, setTransparent, xray } from './motion'
 
 /** the mat's surface, below the floor plate and the base board */
 export const MAT_Y = -0.42
@@ -22,7 +23,7 @@ function Sheet() {
     c.width = c.height = 500
     const g = c.getContext('2d')!
     g.clearRect(0, 0, 500, 500)
-    g.strokeStyle = 'rgba(255,255,255,0.16)'
+    g.strokeStyle = 'rgba(255,255,255,0.085)'
     g.lineWidth = 2
     for (let i = 1; i < 5; i++) {
       g.beginPath()
@@ -32,7 +33,7 @@ function Sheet() {
       g.lineTo(500, i * 100)
       g.stroke()
     }
-    g.strokeStyle = 'rgba(255,255,255,0.46)'
+    g.strokeStyle = 'rgba(255,255,255,0.5)'
     g.lineWidth = 4
     g.strokeRect(0, 0, 500, 500)
     const t = new THREE.CanvasTexture(c)
@@ -62,7 +63,7 @@ function Sheet() {
   const grid = useRef<THREE.MeshBasicMaterial>(null)
   useFrame(() => {
     // in the two-floor x-ray the grid steps back to half strength, so the pair is what you read
-    if (grid.current) grid.current.opacity = 1 - 0.5 * xray.v
+    if (grid.current) grid.current.opacity = 1 - 0.65 * xray.v
   })
   const w = SHEET_W
   const d = SHEET_D
@@ -70,7 +71,7 @@ function Sheet() {
     <group rotation-x={-Math.PI / 2} position={[0, MAT_Y, 0]}>
       <mesh receiveShadow>
         <planeGeometry args={[w, d]} />
-        <meshStandardMaterial color="#b9cde6" roughness={1} />
+        <meshStandardMaterial color="#c9daf0" roughness={1} />
       </mesh>
       <mesh position={[0, 0, 0.002]}>
         <planeGeometry args={[PLAN_W * 3.9, PLAN_D * 5.2]} />
@@ -91,7 +92,7 @@ function Board() {
   const mesh = useRef<THREE.Mesh>(null)
   useFrame(() => {
     if (!mat.current || !mesh.current) return
-    const o = 1 - 0.86 * xray.v
+    const o = 1 - 0.84 * xray.v
     mat.current.opacity = o
     setTransparent(mat.current, o < 0.995)
     mat.current.depthWrite = o > 0.6
@@ -122,11 +123,16 @@ function label(text: string): THREE.CanvasTexture {
   return t
 }
 
-/** the plan's width and depth, drawn on the mat as a dimension line with a tick every metre */
-function Dimensions() {
+/**
+ * The plan's width, drawn on the mat in front of the model as a dimension line with a tick every metre: the one
+ * scale cue. It is there for the overview and steps away for a close-up or the two-floor x-ray.
+ */
+function Dimension() {
   const group = useRef<THREE.Group>(null)
-  const OFF = 1.55
-  const { lines, wide, deep } = useMemo(() => {
+  const closeUp = useStore((s) => !!s.focus)
+  const shown = useRef(0)
+  const OFF = 1.5
+  const { lines, wide } = useMemo(() => {
     const pos: number[] = []
     const bar = (x: number, z: number, sx: number, sz: number) => {
       const x0 = x - sx / 2
@@ -135,26 +141,22 @@ function Dimensions() {
       const z1 = z + sz / 2
       pos.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0)
     }
-    const T = 0.03
+    const T = 0.026
     const zf = PLAN_D / 2 + OFF
     bar(0, zf, PLAN_W, T)
     for (let i = 0; i <= Math.round(PLAN_W); i++) {
       const end = i === 0 || i === Math.round(PLAN_W)
-      bar(-PLAN_W / 2 + i, zf, T, end ? 0.56 : i % 5 === 0 ? 0.3 : 0.14)
-    }
-    const xr = PLAN_W / 2 + OFF
-    bar(xr, 0, T, PLAN_D)
-    for (let i = 0; i <= Math.round(PLAN_D); i++) {
-      const end = i === 0 || i === Math.round(PLAN_D)
-      bar(xr, -PLAN_D / 2 + i, end ? 0.56 : i % 5 === 0 ? 0.3 : 0.14, T)
+      bar(-PLAN_W / 2 + i, zf, T, end ? 0.5 : i % 5 === 0 ? 0.28 : 0.12)
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-    return { lines: g, wide: label(metres(PLAN_W)), deep: label(metres(PLAN_D)) }
+    return { lines: g, wide: label(metres(PLAN_W)) }
   }, [PLAN_W, PLAN_D])
-  useFrame(() => {
+  useFrame((_, dt) => {
     if (!group.current) return
-    const o = 0.85 * (1 - xray.v)
+    shown.current = damp(shown.current, closeUp ? 0 : 1, 9, dt)
+    const o = 0.62 * shown.current * (1 - xray.v)
+    group.current.visible = o > 0.01
     for (const m of group.current.children) ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = o
   })
   return (
@@ -162,13 +164,9 @@ function Dimensions() {
       <mesh geometry={lines}>
         <meshBasicMaterial color={INK} transparent depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
-      <mesh position={[0, 0, PLAN_D / 2 + OFF + 0.62]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[2.0, 0.7]} />
+      <mesh position={[0, 0, PLAN_D / 2 + OFF + 0.56]} rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[1.8, 0.63]} />
         <meshBasicMaterial map={wide} transparent depthWrite={false} />
-      </mesh>
-      <mesh position={[PLAN_W / 2 + OFF + 0.62, 0, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
-        <planeGeometry args={[2.0, 0.7]} />
-        <meshBasicMaterial map={deep} transparent depthWrite={false} />
       </mesh>
     </group>
   )
@@ -206,7 +204,7 @@ function Risers() {
     for (const m of g.children) {
       m.scale.y = h
       m.position.y = WALL_H + 0.06 + h / 2
-      ;((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.75 * (1 - 0.6 * xray.v)
+      ;((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - 0.6 * xray.v)
     }
   })
   return (
@@ -226,7 +224,7 @@ export function Ground() {
     <>
       <Sheet />
       <Board />
-      <Dimensions />
+      <Dimension />
       <Risers />
     </>
   )

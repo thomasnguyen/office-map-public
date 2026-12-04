@@ -7,13 +7,13 @@ import { OPENINGS, ROOMS, WALL_H, type FloorId, type Room, type RoomKind } from 
 import { box, type Part } from './parts'
 
 /** outside walls and the partitions between rooms, in metres */
-const T_EXT = 0.26
-const T_INT = 0.14
+const T_EXT = 0.19
+const T_INT = 0.1
 
 export const WALL = '#fdfdfb'
-export const CAP = '#8492a8'
+export const CAP = '#8a97ab'
 const GLASS = '#9cc3d6'
-const FRAME = '#aeb8c6'
+const FRAME = '#c3cad5'
 const SILL = '#f4f5f6'
 const DOOR = '#e4d5bd'
 
@@ -99,7 +99,7 @@ function solid(out: Shell, e: Edge, s0: number, s1: number, th: number) {
 /** an outside wall with daylight: a sill wall, piers, and panes between them */
 function windowed(out: Shell, e: Edge, s0: number, s1: number) {
   const len = s1 - s0
-  const PIER = 0.34
+  const PIER = 0.28
   const SILL_H = 0.42
   const HEAD = 0.09
   if (len < PIER * 2 + 0.7) return solid(out, e, s0, s1, T_EXT)
@@ -130,7 +130,7 @@ function glazed(out: Shell, e: Edge, s0: number, s1: number) {
   const POST = 0.04
   out.trim.push(run(e, s0, s1, 0, T_INT * 0.7, 0, 0.07, FRAME, 'metal'))
   out.glass.push(run(e, s0, s1, 0, 0.022, 0.07, WALL_H - 0.07, GLASS, 'glass'))
-  out.caps.push(run(e, s0, s1, 0, 0.05, WALL_H, 0.02, CAP, 'matte'))
+  out.caps.push(run(e, s0, s1, 0, 0.04, WALL_H, 0.02, CAP, 'matte'))
   const n = Math.max(1, Math.round(len / 1.3))
   for (let i = 0; i <= n; i++) {
     const p = s0 + (len * i) / n
@@ -236,19 +236,19 @@ function doors(out: Shell, room: Room) {
 /** every room of one floor */
 export const floorRooms = (floor: FloorId) => ROOMS.filter((r) => r.floor === floor)
 
-// Floors are calm and cool, a step darker than the white walls and desks standing on them, so the furniture
-// reads. The one warm thing on a floor is the pale wood of the social rooms; a room's open requests are shown by
-// a sheet of colour laid over the floor with a crisp edge, which no material is mistaken for.
+// Floors are calm, cool and close to one another in tone, a step darker than the white walls and desks standing
+// on them, so the furniture reads. Wood floors are whitewashed: the grain shows, the colour does not. So a warm
+// floor only ever means one thing: the room has open requests (the stain FloorModel lays over it).
 export const FLOOR_COLOR: Record<RoomKind, string> = {
   open: '#dde3ec',
   meeting: '#d6dde8',
-  kitchen: '#e9decc',
+  kitchen: '#e4e3e0',
   bath: '#dfe8ee',
-  reception: '#e9decc',
+  reception: '#e4e3e0',
   hall: '#e4e7eb',
   booth: '#d9dfea',
   utility: '#e0e4ea',
-  lounge: '#e9decc',
-  wellness: '#dbe5df',
+  lounge: '#e4e3e0',
+  wellness: '#dde4e2',
   library: '#dfe1e6',
 }
