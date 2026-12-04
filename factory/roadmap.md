@@ -1,0 +1,20 @@
+# Roadmap
+
+Statuses: `gate` (owner does it; everything below waits), `human` (owner does it; doesn't hold up the queue), `queued` (waits for every row above to be done), `ready`, `running`, `done`, `blocked` (two failed reviews: needs a human), `skipped`.
+
+| id | status | tags | title |
+|---|---|---|---|
+| 00-accounts | gate |  | Atlassian account, dev site, API token, forge login, Rovo demo site |
+| 01-forge-hello-3d | queued | hard | Forge app: the prototype's 3D office on a JSM queue page, deployed to the dev site |
+| 03-judge-path | queued |  | Judge-path test: install-to-demo click-through with screenshots on the dev site |
+| 02-browser-session | human | | Save a logged-in browser session for screenshots and judge-path tests |
+| 04-requests-and-pins | queued |  | Real JSM requests on the map; pin spots stored as issue properties |
+| 05-sample-office | queued |  | "Load sample office" button for an empty judge site |
+| 06-help-center-report | queued |  | Help center: report by clicking the map, with the already-reported check |
+| 07-room-notes | queued |  | Room notes: resolve, draft, approve, and show them everywhere |
+| 08-rovo-agent | queued | needs-claude hard | Rovo agent "Office Map agent" with read and write actions |
+| 09-automation-note | queued |  | Rovo in Automation: an internal note on new requests (read-only actions) |
+| 10-confluence-guide | queued |  | Confluence macro: the live office guide with known issues |
+| 11-design-pass | queued | ui | Design pass on the real app against the prototype |
+| 12-readme-devpost | queued | docs | README and Devpost story drafts in the owner's voice |
+| 13-video-script | queued | docs | Three-minute video script from the tour, for the owner to rewrite aloud |
