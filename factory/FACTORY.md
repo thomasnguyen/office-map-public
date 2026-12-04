@@ -25,7 +25,8 @@ Office Map: an Atlassian Forge app for Jira Service Management facilities teams,
 3. Run `forge lint` and the app's typecheck and build before you finish. Deploy to the `development` environment only. Never `forge deploy -e production`, never publish to the Marketplace, never make the repo public.
 4. Never print, store or commit secrets. Credentials live in the Forge CLI's keychain login, nowhere else.
 5. If something needs a human (a login, a click in a browser, a paid setting), stop, say exactly what in your report, and leave the code ready for it.
-6. Commit with one plain line. Don't touch `factory/`.
+6. Don't run git yourself: the factory commits your work when you finish. Don't touch `factory/`.
+7. Write proof the reviewers can check: screenshots in `app/proof/`, and a short `app/proof/REPORT.md` for anything measured (URLs, numbers, what's still unknown).
 
 ## Honesty rules (reviewers fail these)
 - Use JSM's real status names: Waiting for support, In progress, Resolved.

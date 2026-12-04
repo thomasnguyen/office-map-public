@@ -24,7 +24,8 @@ async function evidence(briefFile, lane, runDir) {
         .slice(0, 8)
         .map((f) => join(runDir, f))
     : []
-  const text = `# Brief\n${brief}\n\n# Check results\n${checks.slice(0, 6000)}\n\n# Diff (truncated)\n${diff.slice(0, 60000)}\n\n# Screenshots\n${shots.map((s) => s.split('/').pop()).join(', ') || 'none'}`
+  const report = existsSync(join(runDir, 'builder.txt')) ? readFileSync(join(runDir, 'builder.txt'), 'utf8').slice(-4000) : '(no builder report)'
+  const text = `# Brief\n${brief}\n\n# Builder's report (its own words; trust only what the evidence backs up)\n${report}\n\n# Check results\n${checks.slice(0, 6000)}\n\n# Diff (truncated)\n${diff.slice(0, 60000)}\n\n# Screenshots\n${shots.map((s) => s.split('/').pop()).join(', ') || 'none'}`
   return { text, shots }
 }
 
