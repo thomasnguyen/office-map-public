@@ -8,6 +8,8 @@ had never had Office Map.
 
 - **A Jira Service Management site where you're an admin.** Required. Office Map works on one service space; a space
   made from the Facilities template fits best, but any service space works. No service space yet? See below.
+  No Jira Service Management on your site? Add its Free plan from admin.atlassian.com (in Apps, add Jira Service
+  Management), or make a new free site with it.
 - **Confluence on the same site.** Optional. Only for the office guide macro.
 - **Rovo on the same site.** Optional. Only for the Office Map agent in Rovo chat. Without it, the chat panel on the
   queue page runs the same actions (part 6).
