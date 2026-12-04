@@ -1,0 +1,51 @@
+ok   app-in-iframe: exit 0 (want 0), 4 screenshots (want 4)
+       Judge path: http://localhost:56822/
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+       (1 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+       PASS: 4 screenshots in /tmp/jp-selftest/app-in-iframe, 0 failed steps, 0 failing console errors
+ok   host-error-strict: exit 1 (want 1), 4 screenshots
+       Judge path: http://localhost:56822/
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 3 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+       FAIL: 4 screenshots in /tmp/jp-selftest/host-error-strict, 0 failed steps, 1 failing console errors
+       console console: selftest: host page noise  (http://localhost:56822/)
+ok   app-console-error: exit 1 (want 1), 4 screenshots
+       Judge path: http://localhost:56822/?inject=consoleError
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 3 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+       (1 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+       FAIL: 4 screenshots in /tmp/jp-selftest/app-console-error, 0 failed steps, 1 failing console errors
+       console console: selftest: error inside the app frame  (http://127.0.0.1:56821/?inject=consoleError)
+ok   app-throws-string: exit 1 (want 1), 4 screenshots
+       Judge path: http://localhost:56822/?inject=throwString
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 3 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+       (1 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+       FAIL: 4 screenshots in /tmp/jp-selftest/app-throws-string, 0 failed steps, 1 failing console errors
+       console exception: string thrown in the app frame  (http://127.0.0.1:56821/?inject=throwString)
+ok   app-404-other-origin: exit 1 (want 1), 4 screenshots
+       Judge path: http://localhost:56822/?inject=cross404
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 4 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+       (1 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+       FAIL: 4 screenshots in /tmp/jp-selftest/app-404-other-origin, 0 failed steps, 1 failing console errors
+       console console: Failed to load resource: the server responded with a status of 404 (Not Found)  (http://localhost:56822/selftest-missing-on-another-origin.png)
+ok   missing-canvas: exit 1 (want 1), 0 screenshots
+       Judge path: http://localhost:56822/no-canvas
+       FAIL: 0 screenshots in /tmp/jp-selftest/missing-canvas, 1 failed steps, 0 failing console errors
+       FAIL office-map-renders: no visible 3D canvas in any frame after 5000 ms
+ok   no-auth: exit 0 (want 0), 0 screenshots (want 0)
+       No saved login at /tmp/jp-selftest/does-not-exist.json; skipping the judge path (no screenshots).
+       Log in once with: node app/e2e/save-session.mjs --site dev
+SELFTEST PASS: output in /tmp/jp-selftest
