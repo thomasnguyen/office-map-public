@@ -27,7 +27,7 @@ export interface Opening {
 export const PLAN_W = 20
 export const PLAN_D = 12
 export const WALL_H = 1.3
-export const FLOOR_GAP = 4.4
+export const FLOOR_GAP = 5.2
 
 export const FLOOR_NAMES: Record<FloorId, string> = { 1: 'Level 1', 2: 'Level 2' }
 

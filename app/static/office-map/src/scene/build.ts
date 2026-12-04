@@ -13,6 +13,8 @@ export interface Box {
   sz: number
   c: string
   room?: string
+  /** corner radius in metres: soft furniture and plants are not sharp boxes */
+  r?: number
 }
 
 const T = 0.2
@@ -74,7 +76,7 @@ type Face = 'n' | 's' | 'e' | 'w'
 
 function chair(out: Box[], x: number, z: number, face: Face, c = DARK) {
   out.push({ x, z, y: 0, sx: 0.08, sy: 0.4, sz: 0.08, c: STEEL })
-  out.push({ x, z, y: 0.4, sx: 0.48, sy: 0.07, sz: 0.48, c })
+  out.push({ x, z, y: 0.4, sx: 0.48, sy: 0.08, sz: 0.48, c, r: 0.035 })
   const back = 0.22
   const bx = face === 'e' ? -back : face === 'w' ? back : 0
   const bz = face === 's' ? -back : face === 'n' ? back : 0
@@ -88,19 +90,19 @@ function table(out: Box[], x: number, z: number, sx: number, sz: number, c = WOO
 }
 
 function plant(out: Box[], x: number, z: number, s = 1) {
-  out.push({ x, z, y: 0, sx: 0.36 * s, sy: 0.38 * s, sz: 0.36 * s, c: POT })
-  out.push({ x, z, y: 0.38 * s, sx: 0.55 * s, sy: 0.6 * s, sz: 0.55 * s, c: GREEN })
+  out.push({ x, z, y: 0, sx: 0.36 * s, sy: 0.38 * s, sz: 0.36 * s, c: POT, r: 0.05 * s })
+  out.push({ x, z, y: 0.36 * s, sx: 0.58 * s, sy: 0.62 * s, sz: 0.58 * s, c: GREEN, r: 0.24 * s })
 }
 
 function sofa(out: Box[], x: number, z: number, len: number, face: Face) {
   const alongX = face === 'n' || face === 's'
   const sx = alongX ? len : 0.85
   const sz = alongX ? 0.85 : len
-  out.push({ x, z, y: 0, sx, sy: 0.42, sz, c: SOFA })
+  out.push({ x, z, y: 0, sx, sy: 0.42, sz, c: SOFA, r: 0.1 })
   const off = 0.32
   const bx = face === 'e' ? -off : face === 'w' ? off : 0
   const bz = face === 's' ? -off : face === 'n' ? off : 0
-  out.push({ x: x + bx, z: z + bz, y: 0.42, sx: alongX ? len : 0.2, sy: 0.35, sz: alongX ? 0.2 : len, c: SOFA })
+  out.push({ x: x + bx, z: z + bz, y: 0.42, sx: alongX ? len : 0.2, sy: 0.35, sz: alongX ? 0.2 : len, c: SOFA, r: 0.08 })
 }
 
 function pod(out: Box[], cx: number, cz: number) {
@@ -159,7 +161,7 @@ export function furnish(room: Room): Box[] {
     case 'kitchen': {
       out.push({ x: cx, z: z0 + 0.42, y: 0, sx: w - 0.6, sy: 0.9, sz: 0.65, c: WHITE })
       out.push({ x: cx, z: z0 + 0.42, y: 0.9, sx: w - 0.6, sy: 0.04, sz: 0.67, c: '#a3adba' })
-      out.push({ x: x0 + 0.55, z: z0 + 1.35, y: 0, sx: 0.75, sy: 1.25, sz: 0.7, c: STEEL })
+      out.push({ x: x0 + 0.55, z: z0 + 1.35, y: 0, sx: 0.75, sy: 1.25, sz: 0.7, c: STEEL, r: 0.04 })
       table(out, cx + 0.3, cz + 0.5, 2.4, 1.0)
       for (const dx of [-0.8, 0, 0.8]) {
         chair(out, cx + 0.3 + dx, cz + 0.5 - 0.85, 's', WOOD)
@@ -172,12 +174,12 @@ export function furnish(room: Room): Box[] {
       const stalls = Math.floor((w - 0.3) / 1.0)
       for (let i = 0; i < stalls; i++) {
         const sx = x0 + 0.25 + i * 1.0 + 0.5
-        out.push({ x: sx, z: z1 - 0.45, y: 0, sx: 0.4, sy: 0.42, sz: 0.62, c: PORCELAIN })
+        out.push({ x: sx, z: z1 - 0.45, y: 0, sx: 0.4, sy: 0.42, sz: 0.62, c: PORCELAIN, r: 0.1 })
         if (i > 0) out.push({ x: sx - 0.5, z: z1 - 0.7, y: 0.05, sx: 0.05, sy: 1.15, sz: 1.3, c: '#d9e4ea' })
       }
       out.push({ x: x0 + 0.25 + stalls * 1.0, z: z1 - 0.7, y: 0.05, sx: 0.05, sy: 1.15, sz: 1.3, c: '#d9e4ea' })
       out.push({ x: x0 + 0.38, z: z0 + 1.3, y: 0, sx: 0.55, sy: 0.85, sz: 1.4, c: WHITE })
-      for (const dz of [-0.35, 0.35]) out.push({ x: x0 + 0.38, z: z0 + 1.3 + dz, y: 0.85, sx: 0.36, sy: 0.08, sz: 0.36, c: PORCELAIN })
+      for (const dz of [-0.35, 0.35]) out.push({ x: x0 + 0.38, z: z0 + 1.3 + dz, y: 0.85, sx: 0.36, sy: 0.08, sz: 0.36, c: PORCELAIN, r: 0.03 })
       break
     }
     case 'reception': {
@@ -204,10 +206,10 @@ export function furnish(room: Room): Box[] {
     }
     case 'utility': {
       out.push({ x: cx, z: z1 - 0.35, y: 0, sx: w - 0.8, sy: 1.2, sz: 0.45, c: '#dbd8d1' })
-      out.push({ x: x0 + 1.2, z: cz - 0.3, y: 0, sx: 0.9, sy: 0.95, sz: 0.65, c: '#e5e7ea' })
+      out.push({ x: x0 + 1.2, z: cz - 0.3, y: 0, sx: 0.9, sy: 0.95, sz: 0.65, c: '#e5e7ea', r: 0.04 })
       if (w > 5) {
-        out.push({ x: x1 - 0.6, z: z0 + 0.9, y: 0, sx: 0.65, sy: 1.25, sz: 0.9, c: '#66728a' })
-        out.push({ x: x1 - 1.45, z: z0 + 0.9, y: 0, sx: 0.65, sy: 1.25, sz: 0.9, c: '#66728a' })
+        out.push({ x: x1 - 0.6, z: z0 + 0.9, y: 0, sx: 0.65, sy: 1.25, sz: 0.9, c: '#66728a', r: 0.03 })
+        out.push({ x: x1 - 1.45, z: z0 + 0.9, y: 0, sx: 0.65, sy: 1.25, sz: 0.9, c: '#66728a', r: 0.03 })
       }
       break
     }
@@ -220,7 +222,7 @@ export function furnish(room: Room): Box[] {
       break
     }
     case 'wellness': {
-      out.push({ x: x1 - 1.4, z: cz + 0.6, y: 0, sx: 2.0, sy: 0.45, sz: 0.95, c: '#e6dccd' })
+      out.push({ x: x1 - 1.4, z: cz + 0.6, y: 0, sx: 2.0, sy: 0.45, sz: 0.95, c: '#e6dccd', r: 0.08 })
       chair(out, x0 + 1.4, cz + 0.4, 'e', SOFA)
       plant(out, x0 + 0.5, z1 - 0.5)
       plant(out, x1 - 0.5, z0 + 0.5, 0.8)

@@ -1,0 +1,6 @@
+WROTE sample:load (FAC requests from Jira · 25 sample)
+renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver); viewport 1440x900 @1x
+fps level 1: 27
+fps both floors: 21
+selected FAC-650; fps close-up: 23
+FAIL sample:remove locator.click: Timeout 10000ms exceeded. — run: node app/e2e/drive.mjs --site demo sample:remove

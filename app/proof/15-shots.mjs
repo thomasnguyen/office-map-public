@@ -21,7 +21,7 @@ const browser = await chromium.launch(
     ? { headless: true, channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }
     : { headless: true, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] },
 )
-const context = await browser.newContext({ storageState: DEFAULT_AUTH, viewport: { width: 1440, height: 900 }, deviceScaleFactor: gpu ? 2 : 1 })
+const context = await browser.newContext({ storageState: DEFAULT_AUTH, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }) // at 2x, headless Chromium paints the cross-origin Forge frame at half size
 await context.addInitScript(() => { window.__officeMapE2E = true })
 const page = await context.newPage()
 const sleep = (ms) => page.waitForTimeout(ms)
@@ -78,7 +78,7 @@ try {
     const e = c?.getExtension('WEBGL_debug_renderer_info')
     return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'
   })
-  say(`renderer: ${gl}; viewport 1440x900 @${gpu ? 2 : 1}x`)
+  say(`renderer: ${gl}; viewport 1440x900 @1x`)
 
   await floor('Level 1')
   await page.screenshot({ path: out('level1') })
@@ -101,9 +101,13 @@ try {
   await page.screenshot({ path: out('fail') }).catch(() => {})
 }
 
-// remove only what this run loaded
+// remove only what this run loaded (from a fresh page: with a request selected, the list and its remove button are folded away)
 if (loaded && !process.argv.includes('--keep-sample')) {
   try {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout })
+    app = await frameWith('[data-source="jira"], [data-source="sample"]')
+    await app.locator('[data-testid="sample-office"][data-busy="idle"]').waitFor({ timeout: 60_000 })
+    await sleep(1500)
     await app.getByRole('button', { name: 'Remove sample requests', exact: true }).click({ timeout: 10_000 })
     await app.getByRole('alertdialog').getByRole('button', { name: /^Delete \d+ sample requests?$/ }).click({ timeout: 10_000 })
     await settle('none')

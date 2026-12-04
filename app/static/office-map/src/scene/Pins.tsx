@@ -1,14 +1,16 @@
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { roomById, toWorldX, toWorldZ } from '../data/office'
 import { CATEGORIES, type Category, type Ticket } from '../data/tickets'
 import { isVisible, pinSpot, useStore } from '../store'
-import { useLabelLayer } from './labels'
-import { CAM_K, clamp01, easeGlide, lift, reducedMotion, setTransparent, xray } from './motion'
+import { crisp, useLabelLayer } from './labels'
+import { CAM_K, DROP_MS, HOVER_LIFT, SETTLE_MS, clamp01, damp, easeGlide, lift, reducedMotion, roomRise, setTransparent, xray } from './motion'
 
 const DONE = '#aab2bd'
+/** an open pin's stem, in metres */
+const STEM = 1.25
 const tmp = new THREE.Vector3()
 
 /** keep pins a readable size on screen whether the camera is far or close */
@@ -17,17 +19,20 @@ function screenScale(camera: THREE.Camera, p: THREE.Vector3) {
 }
 
 /** counted: this pin is one of the requests the x-ray is counting, so it shows at full strength even when resolved */
-function Pin({ t, visible, inColumn, counted }: { t: Ticket; visible: boolean; inColumn: boolean; counted: boolean }) {
+function Pin({ t, visible, inColumn, counted, order, small }: { t: Ticket; visible: boolean; inColumn: boolean; counted: boolean; order: number; small: boolean }) {
   const group = useRef<THREE.Group>(null)
   const head = useRef<THREE.MeshStandardMaterial>(null)
   const stick = useRef<THREE.MeshStandardMaterial>(null)
   const ring = useRef<THREE.MeshStandardMaterial>(null)
   const size = useRef(1)
+  const rise = useRef(0)
   const labels = useLabelLayer()
   const dropAt = useStore((s) => s.drops[t.key])
   const pulseAt = useStore((s) => s.pulses[t.key])
   const selected = useStore((s) => s.selectedTicket === t.key)
   const hovered = useStore((s) => s.hoverTicket === t.key)
+  // with the room panel open the selected request is the highlighted card there, so its label would only cover the room
+  const inPanel = useStore((s) => !!s.selectedRoom && s.mode === 'browse' && !s.resolving)
   const selectTicket = useStore((s) => s.selectTicket)
   const setHover = useStore((s) => s.setHover)
   const mode = useStore((s) => s.mode)
@@ -36,35 +41,52 @@ function Pin({ t, visible, inColumn, counted }: { t: Ticket; visible: boolean; i
   const done = t.status === 'done'
   const roomOnly = t.x == null
   const color = done && !counted ? DONE : CATEGORIES[t.category].color
+  // a map pin, not a lollipop: a short stem, and resolved ones shorter still, at three heights so a cluster reads as several
+  const len = done ? 0.8 + (t.daysAgo % 3) * 0.24 : STEM
 
-  useFrame(({ camera }) => {
+  // a floor coming into view brings its pins with it: they drop in one after another, a beat after the walls rise
+  const shownAt = useRef(0)
+  const was = useRef(visible)
+  useEffect(() => {
+    if (visible && !was.current) shownAt.current = performance.now() + 150 + Math.min(order, 12) * 18
+    was.current = visible
+  }, [visible, order])
+
+  useFrame(({ camera }, dt) => {
     const g = group.current
     if (!g) return
     const now = performance.now()
-    const base = floor === 2 ? lift.y : 0
-    // drop in from above, then squash on landing
+    const base = (floor === 2 ? lift.y : 0) + roomRise(t.roomId ?? undefined) * HOVER_LIFT
+    // fall like a dropped pin (it speeds up), then a 5% squash as it lands
     let dropY = 0
     let sx = 1
     let sy = 1
     let shown = true
-    if (dropAt && !reducedMotion) {
-      const p = (now - dropAt) / 520
+    const start = Math.max(dropAt ?? 0, shownAt.current)
+    if (start && !reducedMotion) {
+      const p = (now - start) / DROP_MS
       if (p < 0) shown = false
-      else if (p < 1) dropY = (1 - easeGlide(p)) * 5.5
-      else if (p < 1.45) {
-        const q = (p - 1) / 0.45
+      else if (p < 1) {
+        dropY = (1 - p * p) * 2.4
+        sx = sy = 0.7 + 0.3 * easeGlide(p)
+      } else if (p < 1 + SETTLE_MS / DROP_MS) {
+        const q = (p - 1) / (SETTLE_MS / DROP_MS)
         sx = 1 + 0.04 * Math.sin(Math.PI * q)
         sy = 1 - 0.05 * Math.sin(Math.PI * q)
       }
     }
-    g.position.y = base + dropY
+    // hover and selection lift the pin a little off the floor
+    const up = selected || hovered ? 1 : 0
+    rise.current = reducedMotion ? up : damp(rise.current, up, 20, dt)
+    g.position.y = base + dropY + rise.current * 0.16
     tmp.set(g.position.x, g.position.y, g.position.z)
-    let k = screenScale(camera, tmp) * (done ? (counted ? 0.82 : 0.56) : 1) * (selected || hovered ? 1.3 : 1) * (inColumn ? 1 : 1 - 0.4 * xray.v)
+    // outside the two-floor view pins are a size down, so the floor's heat wash is not read as pin colour
+    let k = screenScale(camera, tmp) * (small ? 0.76 : 0.86) * (done ? (counted ? 0.82 : 0.56) : 1) * (1 + 0.22 * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v)
     if (pulseAt) {
       const q = clamp01((now - pulseAt) / 650)
       if (q > 0 && q < 1) k *= 1 + 0.2 * Math.sin(Math.PI * q)
     }
-    size.current += (k - size.current) * 0.2
+    size.current = reducedMotion ? k : damp(size.current, k, 14, dt)
     const s = size.current
     g.scale.set(shown ? s * sx : 0.0001, shown ? s * sy : 0.0001, shown ? s * sx : 0.0001)
     const o = inColumn ? 1 : 1 - 0.88 * xray.v
@@ -96,35 +118,35 @@ function Pin({ t, visible, inColumn, counted }: { t: Ticket; visible: boolean; i
         document.body.style.cursor = ''
       }}
     >
-      <mesh position={[0, done ? 0.55 + (t.daysAgo % 3) * 0.18 : 0.9, 0]} scale-y={done ? (1.1 + (t.daysAgo % 3) * 0.36) / 1.8 : 1} castShadow>
-        <cylinderGeometry args={[0.035, 0.035, 1.8, 8]} />
-        <meshStandardMaterial ref={stick} color={done ? '#c2c8d0' : '#6b7480'} />
+      <mesh position={[0, len / 2, 0]} scale-y={len / STEM} castShadow>
+        <cylinderGeometry args={[0.034, 0.034, STEM, 12]} />
+        <meshStandardMaterial ref={stick} color={done ? '#c2c8d0' : '#6b7480'} roughness={0.6} metalness={0.2} />
       </mesh>
       {roomOnly ? (
         <>
-          <mesh position={[0, 1.95, 0]}>
-            <sphereGeometry args={[0.2, 24, 16]} />
-            <meshStandardMaterial ref={head} color="#ffffff" />
+          <mesh position={[0, len + 0.12, 0]}>
+            <sphereGeometry args={[0.2, 32, 24]} />
+            <meshStandardMaterial ref={head} color="#ffffff" roughness={0.6} />
           </mesh>
-          <mesh position={[0, 1.95, 0]} rotation-x={Math.PI / 2}>
-            <torusGeometry args={[0.26, 0.06, 12, 32]} />
-            <meshStandardMaterial ref={ring} color={color} emissive={color} emissiveIntensity={0.3} />
+          <mesh position={[0, len + 0.12, 0]} rotation-x={Math.PI / 2}>
+            <torusGeometry args={[0.26, 0.06, 16, 48]} />
+            <meshStandardMaterial ref={ring} color={color} emissive={color} emissiveIntensity={0.2} roughness={0.6} />
           </mesh>
         </>
       ) : (
-        <mesh position={[0, done ? 1.2 + (t.daysAgo % 3) * 0.36 : 1.95, 0]} castShadow>
-          <sphereGeometry args={[0.26, 24, 16]} />
-          <meshStandardMaterial ref={head} color={color} emissive={color} emissiveIntensity={done ? 0 : 0.3} roughness={0.32} />
+        <mesh position={[0, len + 0.12, 0]} castShadow>
+          <sphereGeometry args={[0.26, 40, 28]} />
+          <meshStandardMaterial ref={head} color={color} emissive={color} emissiveIntensity={done ? 0 : 0.2} roughness={0.62} />
         </mesh>
       )}
       {selected && (
         <mesh position={[0, 0.05, 0]} rotation-x={-Math.PI / 2} renderOrder={5}>
-          <ringGeometry args={[0.34, 0.48, 40]} />
+          <ringGeometry args={[0.34, 0.48, 64]} />
           <meshBasicMaterial color="#1868db" transparent opacity={0.75} depthTest={false} />
         </mesh>
       )}
-      <Html portal={labels} position={[0, 2.5, 0]} center zIndexRange={[50, 20]} style={{ pointerEvents: 'none' }}>
-        <div className="pin-label" style={{ display: visible && (selected || hovered) ? undefined : 'none' }}>
+      <Html portal={labels} position={[0, len + 0.75, 0]} center calculatePosition={crisp} zIndexRange={[50, 20]} style={{ pointerEvents: 'none' }}>
+        <div className="pin-label" style={{ display: visible && (hovered || (selected && !inPanel)) ? undefined : 'none' }}>
           <b>{t.key}</b> {t.summary}
           {roomOnly && <span className="pin-note"> · room only</span>}
         </div>
@@ -137,6 +159,7 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
   const tickets = useStore((s) => s.tickets)
   const history = useStore((s) => s.history)
   const view = useStore((s) => s.view)
+  const nth: Record<number, number> = { 1: 0, 2: 0 }
   return (
     <>
       {tickets
@@ -145,6 +168,8 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
           <Pin
             key={t.key}
             t={t}
+            order={nth[roomById(t.roomId!).floor]++}
+            small={view !== 'all'}
             inColumn={!column || column.has(t.roomId!)}
             counted={!!column && column.has(t.roomId!) && t.category === counted && t.daysAgo <= 90}
             visible={(history || t.status !== 'done') && isVisible(roomById(t.roomId!).floor, view)}
@@ -185,20 +210,20 @@ export function DraftPin() {
   if (!draft && !merge) return null
   return (
     <group ref={ref}>
-      <mesh position={[0, 0.9, 0]}>
-        <cylinderGeometry args={[0.03, 0.03, 1.8, 8]} />
+      <mesh position={[0, STEM / 2, 0]}>
+        <cylinderGeometry args={[0.03, 0.03, STEM, 12]} />
         <meshStandardMaterial color="#1868db" />
       </mesh>
-      <mesh position={[0, 1.95, 0]}>
-        <sphereGeometry args={[0.2, 24, 16]} />
-        <meshStandardMaterial color="#ffffff" />
+      <mesh position={[0, STEM + 0.12, 0]}>
+        <sphereGeometry args={[0.2, 32, 24]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.6} />
       </mesh>
-      <mesh position={[0, 1.95, 0]} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[0.27, 0.055, 12, 32]} />
+      <mesh position={[0, STEM + 0.12, 0]} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[0.27, 0.055, 16, 48]} />
         <meshStandardMaterial color="#1868db" emissive="#1868db" emissiveIntensity={0.4} />
       </mesh>
       <mesh ref={ground} position={[0, 0.04, 0]} rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[0.28, 0.36, 40]} />
+        <ringGeometry args={[0.28, 0.36, 64]} />
         <meshBasicMaterial color="#1868db" transparent depthWrite={false} />
       </mesh>
     </group>
