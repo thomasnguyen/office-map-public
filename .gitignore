@@ -6,3 +6,6 @@ factory/state/
 factory/config.local.json
 # Forge
 .forge/
+
+# private notes and media for the owner, never committed
+docs/local/
