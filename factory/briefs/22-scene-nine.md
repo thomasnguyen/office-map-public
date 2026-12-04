@@ -19,3 +19,7 @@ Rules:
 
 Done when:
 - Astra scores the map-frame shots at least 9 on two consecutive rounds, with the shots and scores in `app/proof/22-REPORT.md`, and the queue page, help center and Confluence guide all still render on the demo site.
+
+
+### Coordinator note (2026-12-04T15:35)
+Merged in speed mode without reaching 9: Astra stalled at 6.5-7 over 7 rounds, and its notes reversed between rounds. Blind A/B: Astra 8 new vs 6.5 old; Opus 7 vs 6. 60 fps on the demo site.
