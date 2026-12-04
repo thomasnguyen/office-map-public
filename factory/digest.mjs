@@ -3,7 +3,7 @@
 // The 8 am digest also tags the night on main so any night can be rolled back.
 //   node factory/digest.mjs [--dry] [--shots a.png,b.png] [--note "text"]
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MODELS, STATE, claude, config, log, pausedUntil, readJson, readRoadmap, run } from './lib.mjs'
 
@@ -47,6 +47,13 @@ if (!shots.length && existsSync(join(STATE, 'runs'))) {
   }
 }
 shots = shots.filter((s) => existsSync(s) && statSync(s).size < 7e6).slice(0, 3)
+// the Gmail connector only attaches files inside the run's own folder, so copy them in first
+mkdirSync(join(STATE, 'digest'), { recursive: true })
+shots = shots.map((s, i) => {
+  const dest = join(STATE, 'digest', `${i + 1}-${s.split('/').pop()}`)
+  copyFileSync(s, dest)
+  return dest
+})
 
 // ---- tag the night at the morning digest
 const hour = new Date().getHours()

@@ -107,9 +107,10 @@ export async function codex(prompt, { cwd = REPO, images = [], sandbox = 'read-o
   if (pausedUntil('codex')) return { ok: false, limited: true, text: `codex paused until ${pausedUntil('codex')}` }
   const last = join(STATE, `codex-last-${process.pid}.txt`)
   const args = ['exec', '--skip-git-repo-check', '--ephemeral', '-s', sandbox, '-m', MODELS.astra]
-  for (const i of images) args.push('-i', i)
-  args.push('-C', cwd, '-o', last, prompt)
-  const r = await run('codex', args, { cwd, timeoutMs })
+  const dir = resolve(cwd)
+  for (const i of images) args.push('-i', resolve(i))
+  args.push('-C', dir, '-o', last, prompt)
+  const r = await run('codex', args, { cwd: dir, timeoutMs })
   const text = existsSync(last) ? readFileSync(last, 'utf8') : ''
   const all = `${text}\n${r.err}`
   if ((r.code !== 0 || !text) && isLimit(all)) return { ok: false, limited: true, text: pause('codex', all) && all }

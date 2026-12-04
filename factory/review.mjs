@@ -3,7 +3,7 @@
 // a third voter (Fable). Either side out of usage → the other side plus the third voter decide, and the digest says so.
 //   node factory/review.mjs <briefFile> <laneDir> <runDir>
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { MODELS, claude, codex, parseJson, run } from './lib.mjs'
 
 const RULES = `You are an independent reviewer in an overnight software factory. Judge only the evidence given.
@@ -36,6 +36,8 @@ export async function review(briefFile, lane, runDir) {
     claude(MODELS.lead, claudePrompt, { cwd: lane, tools: ['Read'], addDirs: [runDir] }),
     codex(ask, { cwd: lane, images: shots }),
   ])
+  writeFileSync(join(runDir, 'review-opus.txt'), a.text ?? '')
+  writeFileSync(join(runDir, 'review-astra.txt'), b.text ?? '')
   const votes = []
   if (a.ok) votes.push({ who: 'opus', ...(parseJson(a.text) ?? { verdict: 'FAIL', fix: 'unparseable verdict', raw: a.text.slice(0, 500) }) })
   if (b.ok) votes.push({ who: 'astra', ...(parseJson(b.text) ?? { verdict: 'FAIL', fix: 'unparseable verdict', raw: b.text.slice(0, 500) }) })
@@ -63,6 +65,6 @@ export async function review(briefFile, lane, runDir) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [briefFile, lane, runDir] = process.argv.slice(2)
+  const [briefFile, lane, runDir] = process.argv.slice(2).map((p) => resolve(p))
   console.log(JSON.stringify(await review(briefFile, lane, runDir), null, 2))
 }
