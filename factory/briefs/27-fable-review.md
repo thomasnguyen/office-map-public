@@ -8,3 +8,6 @@ After 24 (performance), 25 (queue page panels) and 26 (help center, guide, build
 
 Done when:
 - The ranked review, the fixes, and before and after shots are in `app/proof/27-REPORT.md`, and the gate passes.
+
+### Known item from the coordinator (2026-12-04)
+- The queue page header reads "FAC requests from Jira · 24 sample" while the sample panel says "25 sample requests in FAC" (seen in 25's site pair 02). One of them counts open requests and the other all of them: make them agree, or say which is which.
