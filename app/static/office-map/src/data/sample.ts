@@ -18,6 +18,7 @@
 // through a `SampleStore`, so app/test/sample.test.mjs runs it against a fake Jira.
 import { SEED_TICKETS, type Ticket } from './tickets.ts'
 import { SAMPLE } from './office.ts'
+import { extraFields, extraValues, type ExtraField, type RequestTypeField } from '../../../../shared/requestForm.js'
 import {
   JSON_HEADERS, LOCATION_PROPERTY, SAMPLE_PROPERTY, fail, isProjectKey, locationValue, parseSampleMarker,
   type JiraFetch, type JiraResponse, type PinLocation,
@@ -168,27 +169,24 @@ interface RequestType {
   id: string
   name: string
 }
-interface RequestTypeField {
-  fieldId: string
-  name?: string
-  required?: boolean
-}
+export { fillField, extraFields } from '../../../../shared/requestForm.js'
+export type { ExtraField } from '../../../../shared/requestForm.js'
 /** How to raise sample requests through the service desk, so they're real help-center requests. */
 export interface DeskPlan {
   serviceDeskId: string
   requestType: RequestType
   description: boolean
   labels: boolean
+  /** the form's other required fields, filled in (brief 33: the Facilities template's maintenance form) */
+  extra?: ExtraField[]
 }
 
-/** fields of a request type's form the sample office fills in */
-const REQUEST_FILLED = new Set(['summary', 'description', 'labels'])
 /** Maintenance first ("Report a maintenance issue"), then anything that sounds like reporting a fault. */
 const REQUEST_PREFER = [/maintenance/i, /repair|fix|broken|fault|problem|issue/i, /facilit/i, /request|report/i]
 
 /** Of a desk's request types (with their forms), the best one whose required fields the sample can fill. */
 export function pickRequestType(types: (RequestType & { fields: RequestTypeField[] })[]) {
-  const fillable = types.filter((t) => !t.fields.some((f) => f.required && !REQUEST_FILLED.has(f.fieldId)))
+  const fillable = types.filter((t) => extraFields(t.fields) !== null)
   for (const re of REQUEST_PREFER) {
     const hit = fillable.find((t) => re.test(t.name))
     if (hit) return hit
@@ -226,7 +224,7 @@ export async function deskPlan(fetch: JiraFetch, projectKey: string, preferTypeI
     const fields = (await json<{ requestTypeFields?: RequestTypeField[] }>(fres)).requestTypeFields ?? []
     if (pickRequestType([{ ...t, fields }])) {
       const has = (id: string) => fields.some((f) => f.fieldId === id)
-      return { serviceDeskId: desk.id, requestType: t, description: has('description'), labels: has('labels') }
+      return { serviceDeskId: desk.id, requestType: t, description: has('description'), labels: has('labels'), extra: extraFields(fields) ?? [] }
     }
   }
   return null
@@ -245,8 +243,15 @@ export function requestBody(t: Ticket, plan: DeskPlan) {
       summary: SAMPLE_PREFIX + t.summary,
       ...(plan.description ? { description: sampleDescription(t) } : {}),
       ...(plan.labels ? { labels: [SAMPLE_LABEL] } : {}),
+      ...extraValues(plan.extra, sampleWhere(t)),
     },
   }
+}
+
+/** The room as words, for a form's location text field: "Level 1 · Kitchen" (the sample office's names). */
+export function sampleWhere(t: Ticket): string {
+  const room = SAMPLE.rooms.find((r) => r.id === t.roomId)
+  return room ? `Level ${room.floor} · ${room.name}` : 'Not given (sample request)'
 }
 
 /** `batch` ties the request to the load that made it: undo checks it against the stored batch. */

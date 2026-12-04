@@ -201,7 +201,9 @@ async function main() {
     if (/(^|\.)id\.atlassian\.com$/.test(u.hostname) || /\/login/.test(u.pathname)) throw new Error('landed on a login page: the saved session expired, run save-session.mjs again')
   }
   async function apiContext() {
-    api ??= await request.newContext({ baseURL: origin, storageState: flags.auth, extraHTTPHeaders: { Accept: 'application/json' } })
+    // the browser's own cookies, not the saved file: on a site the login has never visited, the page's first load
+    // signs in through Atlassian's SSO, and only the live context has that site's session (brief 33)
+    api ??= await request.newContext({ baseURL: origin, storageState: await context.storageState(), extraHTTPHeaders: { Accept: 'application/json' } })
     return api
   }
   async function getJson(path) {

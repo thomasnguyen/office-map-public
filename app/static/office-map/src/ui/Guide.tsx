@@ -7,7 +7,7 @@ import { Scene } from '../scene/Scene'
 import { useStore, type View } from '../store'
 import { BUILDING, FLOORS, FLOOR_NAMES, OFFICE_SOURCE, ROOMS, roomById } from '../data/office'
 import { STATUS_LABEL, type Ticket } from '../data/tickets'
-import { inForge } from '../forge'
+import { inForge, spaceApi } from '../forge'
 import { AppIcon } from './AppIcon'
 import { CategoryIcon } from './Queue'
 import { RoomNote } from './Note'
@@ -102,6 +102,13 @@ export function Guide() {
   const tickets = useStore((s) => s.tickets)
   const source = useStore((s) => s.source)
   const key = useStore((s) => s.projectKey)
+  // the chosen space's name ("Workplace") when the guide shows that space; else the key (brief 33)
+  const [spaceName, setSpaceName] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    spaceApi.get().then((sp) => live && setSpaceName(sp && sp.projectKey === key && sp.projectName ? sp.projectName : null)).catch(() => {})
+    return () => { live = false }
+  }, [key])
   const jiraError = useStore((s) => s.jiraError)
   const selectRoom = useStore((s) => s.selectRoom)
   const selectedRoom = useStore((s) => s.selectedRoom)
@@ -114,7 +121,7 @@ export function Guide() {
   const shownNotes = selectedRoom && notes ? notes.filter((n) => n.roomId === selectedRoom) : notes
   const shownOpen = selectedRoom ? open.filter((t) => t.roomId === selectedRoom) : open
   const where =
-    source === 'loading' ? 'Loading requests from Jira…' : source === 'jira' ? `${key} requests from Jira${samples ? ` · ${samples} sample` : ''}` : 'Sample data'
+    source === 'loading' ? 'Loading requests from Jira…' : source === 'jira' ? `${spaceName ?? key} requests from Jira${samples ? ` · ${samples} sample` : ''}` : 'Sample data'
 
   return (
     <div className="guide" data-testid="office-guide" data-view={String(view)}>

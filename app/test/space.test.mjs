@@ -20,7 +20,7 @@ function memKvs() {
 }
 
 /** a site with two service spaces; `who` is the caller the permission check answers for */
-function fakeJira(who, calls = []) {
+function fakeJira(who, calls = [], forms = {}) {
   const desks = [
     { id: '5', projectKey: 'FAC', projectName: 'Facilities' },
     { id: '9', projectKey: 'WRK', projectName: 'Workplace' },
@@ -36,7 +36,7 @@ function fakeJira(who, calls = []) {
     let m = path.match(/^\/rest\/servicedeskapi\/servicedesk\/(\d+)\/requesttype(\?|$)/)
     if (m) return res(200, { values: types[m[1]] ?? [] })
     m = path.match(/^\/rest\/servicedeskapi\/servicedesk\/(\d+)\/requesttype\/(\d+)\/field$/)
-    if (m) return res(200, { requestTypeFields: [{ fieldId: 'summary', required: true }, { fieldId: 'description' }] })
+    if (m) return res(200, { requestTypeFields: forms[m[2]] ?? [{ fieldId: 'summary', required: true }, { fieldId: 'description' }] })
     m = path.match(/^\/rest\/servicedeskapi\/servicedesk\/(\d+)$/)
     if (m) {
       const d = desks.find((x) => x.id === m[1])
@@ -114,7 +114,7 @@ test('create-request uses the chosen request type in the chosen space, and pins 
   const r = await agent.actions['create-request']({ room: 'Harbour', summary: 'Sample: aircon in Harbour is freezing', category: 'hvac' })
   assert.equal(r.key, 'WRK-12')
   const made = calls.find((c) => c.path === '/rest/servicedeskapi/request')
-  assert.deepEqual(made.body, { serviceDeskId: '9', requestTypeId: '72', requestFieldValues: { summary: 'Sample: aircon in Harbour is freezing' } })
+  assert.deepEqual(made.body, { serviceDeskId: '9', requestTypeId: '72', requestFieldValues: { summary: 'Sample: aircon in Harbour is freezing', description: 'Sample: aircon in Harbour is freezing. Raised from Office Map, in Level 1 Harbour.' } })
   assert.ok(calls.some((c) => c.path === '/rest/api/3/issue/WRK-12/properties/officeMap.location' && c.body.roomId === 'l1-harbour'))
   assert.ok(calls.some((c) => c.path === '/rest/api/3/issue/WRK-12' && c.body.update.labels[0].add === 'office-map-sample'))
   assert.ok(!calls.some((c) => c.path.startsWith('/rest/api/3/issue/createmeta')), 'no plain-issue path when a request type is chosen')
@@ -167,4 +167,53 @@ test("the guide's project (a page with none) is the chosen space, else FAC; a qu
   let asked = false
   assert.equal(await pageProjectKey('HR', async () => ((asked = true), { projectKey: 'WRK' })), 'HR')
   assert.equal(asked, false)
+})
+
+// brief 33: Jira's Facilities template. "Report a maintenance issue" also requires a select, a location text field and
+// the priority (the form as thomasnguyen.atlassian.net returned it on Dec 4, 2026). Before, Jira answered 400 and the
+// agent made a plain issue that never showed in the help center.
+const FACILITIES_FORM = [
+  { fieldId: 'summary', required: true },
+  { fieldId: 'customfield_10052', required: true, jiraSchema: { type: 'option', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:select' },
+    validValues: [{ value: '10020', label: 'Major repair' }, { value: '10021', label: 'Minor repair' }, { value: '10022', label: 'A safety hazard' }, { value: '10023', label: 'Replacement required' }] },
+  { fieldId: 'customfield_10051', required: true, jiraSchema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textfield' } },
+  { fieldId: 'description', required: true },
+  { fieldId: 'priority', required: true, jiraSchema: { type: 'priority', system: 'priority' },
+    validValues: ['Highest', 'High', 'Medium', 'Low', 'Lowest'].map((label, i) => ({ value: String(i + 1), label })) },
+  { fieldId: 'attachment', required: false },
+]
+
+test('create-request fills the Facilities template form and raises a help-center request', async () => {
+  const calls = []
+  const agent = officeAgent({ jira: fakeJira(() => ADMIN, calls, { 72: FACILITIES_FORM }), confluence: async () => res(404, {}), notes: { list: async () => [] }, accountId: ADMIN, ...projectFor(undefined, { projectKey: 'WRK', serviceDeskId: '9', requestTypeId: '72' }, DEFAULT_PROJECT) })
+  const r = await agent.actions['create-request']({ room: 'Harbour', summary: 'Sample: aircon in Harbour is freezing', category: 'hvac' })
+  assert.equal(r.key, 'WRK-12')
+  const made = calls.find((c) => c.path === '/rest/servicedeskapi/request')
+  assert.deepEqual(made.body.requestFieldValues, {
+    summary: 'Sample: aircon in Harbour is freezing',
+    description: 'Sample: aircon in Harbour is freezing. Raised from Office Map, in Level 1 Harbour.',
+    customfield_10052: { id: '10021' },
+    customfield_10051: 'Level 1 Harbour',
+    priority: { id: '3' },
+  })
+  assert.ok(!calls.some((c) => c.path === '/rest/api/3/issue' && c.method === 'POST'), 'no plain-issue fallback')
+})
+
+test("create-request skips the help center when the form needs a field it can't fill", async () => {
+  const calls = []
+  const form = [{ fieldId: 'summary', required: true }, { fieldId: 'customfield_1', required: true, jiraSchema: { type: 'user' } }]
+  const agent = officeAgent({ jira: fakeJira(() => ADMIN, calls, { 72: form }), confluence: async () => res(404, {}), notes: { list: async () => [] }, accountId: ADMIN, ...projectFor(undefined, { projectKey: 'WRK', serviceDeskId: '9', requestTypeId: '72' }, DEFAULT_PROJECT) })
+  await agent.actions['create-request']({ room: 'Harbour', summary: 'Sample: aircon', category: 'hvac' }).catch(() => {})
+  assert.ok(!calls.some((c) => c.path === '/rest/servicedeskapi/request'), 'no request Jira would refuse')
+  assert.ok(calls.some((c) => c.path.startsWith('/rest/api/3/issue/createmeta/WRK')), 'the plain-issue path instead')
+})
+
+test("the bar names the space ('Workplace'), not its key, when the page knows the name", async () => {
+  const { spaceName } = await import('../static/office-map/src/data/spaceName.ts')
+  const chosen = { projectKey: 'WOR', projectName: 'Workplace' }
+  assert.equal(spaceName({ space: chosen, here: 'WOR' }, 'WOR'), 'Workplace')
+  assert.equal(spaceName({ space: null, here: 'WOR', hereName: 'Workplace' }, 'WOR'), 'Workplace') // an admin, nothing chosen yet
+  assert.equal(spaceName({ space: chosen, here: 'HR' }, 'HR'), 'HR') // another space, name not known: the key
+  assert.equal(spaceName(null, 'WOR'), 'WOR')
+  assert.equal(spaceName(null, null), null)
 })

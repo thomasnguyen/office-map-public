@@ -210,6 +210,8 @@ node app/e2e/drive.mjs --site demo queue sample:load portal room:l1-kitchen kind
 
 Evidence: `app/proof/21-portal-addme.png`, `app/proof/21-portal-added.png`, `app/proof/21-REPORT.md`.
 
+**Fresh site (brief 33):** Jira's Facilities template makes "Report a maintenance issue" require a select ("What type of maintenance issue is it?"), a location text field and the priority. `deskPlan` now fills those (`fillField`: the select's "Minor repair" or first option, the room as "Level 1 · Kitchen", priority Medium) instead of skipping the type. Before, it fell back to "Manage maintenance issue", a Case (Intake, Assessment, no path to Done), so 11 samples stayed open and the room panel's Resolve failed. That workflow is To Do › Start › In Progress › Resolved › Done, which `moveTo` walks. The helpers live in `shared/requestForm.js`; the agent's `create-request` fills the chosen request type's form the same way. Proof: `app/proof/33-REPORT.md`. Drive a production site with `--url <its queue page> --project <KEY>`: the saved login signs in to a new site on the page's first load, and drive's REST calls now use the browser's live cookies.
+
 **Gotchas:** loading takes up to a minute (25 creates plus workflow transitions). Always run `sample:remove` in the same session of work, and run the census after. The full load-and-check: `judge-path.mjs --site demo --sample-office`.
 
 ## Help-center report panel and "Add me"

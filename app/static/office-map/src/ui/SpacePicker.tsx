@@ -5,6 +5,7 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { spaceApi, type SpaceSetup } from '../forge'
+import { spaceName } from '../data/spaceName'
 
 interface SpaceState {
   setup: SpaceSetup | null
@@ -69,6 +70,10 @@ if (typeof window !== 'undefined' && (window as { __officeMapE2E?: boolean }).__
     useSpace.setState({ changing: false })
     await useSpace.getState().load()
   }
+}
+
+export function useSpaceName<K extends string | null>(key: K): string | K {
+  return useSpace((s) => spaceName(s.setup, key))
 }
 
 export function useLoadSpace() {

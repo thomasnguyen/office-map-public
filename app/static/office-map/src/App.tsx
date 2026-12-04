@@ -12,7 +12,7 @@ import { Insights } from './ui/Insights'
 import { CategoryIcon, PlaceBanner, Queue } from './ui/Queue'
 import { ResolveDialog, RoomPanel } from './ui/RoomNotes'
 import { AgentChat } from './ui/AgentChat'
-import { SpaceLink, SpacePrompt, useLoadSpace } from './ui/SpacePicker'
+import { SpaceLink, SpacePrompt, useLoadSpace, useSpaceName } from './ui/SpacePicker'
 
 /**
  * The room builder, its floor-plan upload and their styles (about 36 KB) are only for the people who set the office
@@ -120,7 +120,7 @@ function useFpsProbe() {
 /** Says where the pins come from. Sample data is always called sample; real requests never are. */
 function SourceTag() {
   const source = useStore((s) => s.source)
-  const key = useStore((s) => s.projectKey)
+  const key = useSpaceName(useStore((s) => s.projectKey))
   const count = useStore((s) => s.tickets.length)
   const samples = useStore((s) => s.tickets.filter((t) => t.sample).length)
   // the sample panel counts the requests the app made (its own record); Jira's search can lag that by one or two
