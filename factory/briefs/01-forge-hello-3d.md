@@ -39,3 +39,9 @@ Unsupported Node.js versions are not guaranteed to work correctly.
 
 Error: Your app could not be found. Make sure the app details in the manifest.yml file are correct before trying again.
 ```
+
+### Lead's note (2026-12-04 02:55 UTC)
+- The lead created the Developer Space "Office Map" (id 5f54123b-2eb1-41d5-a1b2-15131f02a39a) and ran `forge register`; the manifest now has the real app id. Committed on this branch.
+- The lead ran typecheck, build, `forge lint` (no issues), `forge deploy -e development` (deployed, eligible for Runs on Atlassian) and installed on both sites.
+- The dev site's Jira Service Management is still activating (only jira-software is licensed so far), so the queue page was verified on the demo site instead: https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449 . The 3D office renders there: `app/proof/demo-site-queue-page.png`.
+- Remaining for the builder: make sure the checks pass in this lane, note the frame rate if you can measure it, and finish. Don't re-register or re-create the app.
