@@ -1,7 +1,6 @@
-> tsc -p static/office-map/tsconfig.json
 
-✓ built in 241ms
+✓ built in 278ms
 
-
+typecheck ok
 No issues found.
 

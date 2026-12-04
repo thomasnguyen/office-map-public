@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SPACE_KEY, projectFor, readSpace, spaceStore } from '../src/space.js'
 import { portalResolvers } from '../src/portal.js'
-import { DEFAULT_PROJECT, ask, officeAgent } from '../src/rovo.js'
+import { DEFAULT_PROJECT, ask, body, officeAgent } from '../src/rovo.js'
 import { deskPlan } from '../static/office-map/src/data/sample.ts'
 import { pageProjectKey } from '../static/office-map/src/data/jira.ts'
 
@@ -238,4 +238,25 @@ test("the chat's confirm card says what Office Map fills in for you", async () =
   const plain = officeAgent({ jira: fakeJira(() => ADMIN), confluence: async () => res(404, {}), notes: { list: async () => [] }, accountId: ADMIN, ...projectFor(undefined, { projectKey: 'WRK', serviceDeskId: '9', requestTypeId: '72' }, DEFAULT_PROJECT) })
   const card2 = (await ask(plain, 'The aircon in Harbour is freezing')).cards.find((c) => c.type === 'confirm')
   assert.equal(card2.detail, undefined)
+})
+
+// brief 34, live on WOR: Jira made the request, then the property PUT's empty 201 made the chat say "Failed"
+test('an empty 200/201 (an issue property PUT) is not an error', async () => {
+  const empty = (status) => ({ ok: true, status, json: async () => { throw new SyntaxError('Unexpected end of JSON input') }, text: async () => '' })
+  assert.equal(await body(empty(201), 'Pinning'), null)
+  assert.equal(await body(empty(200), 'Pinning'), null)
+  assert.deepEqual(await body(res(201, { issueKey: 'WOR-1' }), 'Raising'), { issueKey: 'WOR-1' })
+})
+
+test('create-request on the Facilities form: an empty answer to the pin is fine', async () => {
+  const calls = []
+  const base = fakeJira(() => ADMIN, calls, { 72: FACILITIES_FORM })
+  const jira = async (path, init = {}) => {
+    const r = await base(path, init)
+    return /\/properties\//.test(path) ? { ok: true, status: 201, json: async () => { throw new SyntaxError('Unexpected end of JSON input') }, text: async () => '' } : r
+  }
+  const agent = officeAgent({ jira, confluence: async () => res(404, {}), notes: { list: async () => [] }, accountId: ADMIN, ...projectFor(undefined, { projectKey: 'WRK', serviceDeskId: '9', requestTypeId: '72' }, DEFAULT_PROJECT) })
+  const r = await agent.actions['create-request']({ room: 'Copy & IT', summary: 'Sample: the lights in Copy & IT keep flickering', category: 'electrical' })
+  assert.equal(r.key, 'WRK-12')
+  assert.ok(calls.some((c) => c.path === '/rest/api/3/issue/WRK-12/properties/officeMap.location'))
 })

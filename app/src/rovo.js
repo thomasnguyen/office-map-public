@@ -43,12 +43,16 @@ function ageLabel(d) {
   return `${Math.round(d / 7)} weeks ago`
 }
 
-async function body(res, what) {
+export async function body(res, what) {
   if (!res.ok) {
     const detail = await res.text().catch(() => '')
     throw new Error(`${what} failed (HTTP ${res.status})${detail ? `: ${detail.slice(0, 200)}` : ''}`)
   }
-  return res.status === 204 ? null : res.json()
+  if (res.status === 204) return null
+  // an issue property PUT answers 200/201 with no body (brief 34: the chat's raise request said "Unexpected end of JSON
+  // input" after Jira had made the request): no body is null, not an error
+  const text = await res.text()
+  return text ? JSON.parse(text) : null
 }
 
 const parseLocation = (raw) => {

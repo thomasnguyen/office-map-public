@@ -18,7 +18,9 @@ test('room takes a room id and nothing else', () => {
 test('note takes make or remove; guide takes nothing', () => {
   assert.deepEqual(parseAction('note:make'), { name: 'note', op: 'make' })
   assert.deepEqual(parseAction('note:remove'), { name: 'note', op: 'remove' })
-  assert.throws(() => parseAction('note:delete-all'), /note:make or note:remove/)
+  assert.throws(() => parseAction('note:delete-all'), /note:make, note:remove/)
+  assert.deepEqual(parseAction('note:remove:note-mx9gtlf5-m1i7hy@l1-harbour'), { name: 'note', op: 'remove', id: 'note-mx9gtlf5-m1i7hy', room: 'l1-harbour' })
+  assert.deepEqual(parseCli(['--keep-note', 'note:make']).flags.keepNote, true)
   assert.deepEqual(parseAction('guide'), { name: 'guide' })
 })
 

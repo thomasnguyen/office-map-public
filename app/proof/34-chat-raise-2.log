@@ -1,0 +1,7 @@
+card: CREATE Raise "Sample: the lights in Copy & IT keep flickering" in Level 1 Copy & IT | Also sets: What type of maintenance issue is it? eg, break, fault, etc.: Minor repair · What is the location of the maintenance issue?: Level 1 Copy & IT · What is the priority of the maintenance issue?: Medium | Raise request | Not now
+chat says: Raised WOR-104 "Sample: the lights in Copy & IT keep flickering" in Level 1 Copy & IT. Facilities will see it in their queue, pinned to the room.
+help-center request: 200 type 3 {"summary":"Sample: the lights in Copy & IT keep flickering","customfield_10052":"Minor repair","customfield_10051":"Level 1 Copy & IT","description":"Sample: the lights in Copy & IT keep flickering. Raised from Office Map, in Level 1 Copy & IT.","priority":"Medium"}
+property officeMap.location 200
+property officeMapSample 404
+labels [ 'office-map-sample' ]
+deleted: WOR-104 204 | now 404
