@@ -5,3 +5,7 @@
 Done when:
 - Deployed to the demo site; the report includes Rovo chat answers to "What keeps breaking in the office?" and "The aircon in Harbour is freezing", or the exact human step needed to see them.
 - The same actions are callable from an in-app chat panel when Rovo isn't available.
+
+
+### Coordinator note (2026-12-04T06:45)
+Merged in speed mode: Opus PASS; three copy fixes (hedge quoted word for word, 'what caused' guidance, 'requests' not 'tickets'); gate 2026-12-04 deploy, demo upgrade, judge-path and help-center all ok (lint failed only on the major-version approval notice, since handled in the gate).
