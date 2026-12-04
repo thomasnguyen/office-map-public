@@ -1,31 +1,23 @@
 // The office plan and the words people use for it, in plain JS for the backend (the Rovo actions in
-// src/rovo.js). The page has the same rooms in static/office-map/src/data/office.ts; test/rovo.test.mjs
-// checks the two lists match, so a room added on one side and not the other fails the tests.
+// src/rovo.js). The rooms come from shared/plan.js: the sample office until setOffice() swaps in the
+// plan saved by the room builder. The page does the same in static/office-map/src/data/office.ts.
 
+import { SAMPLE_PLAN, copyPlan } from './plan.js'
+
+/** one object, changed in place by setOffice */
 export const FLOOR_NAMES = { 1: 'Level 1', 2: 'Level 2' }
+export let ROOMS = copyPlan(SAMPLE_PLAN).rooms
 
-const r = (id, floor, name, kind, x0, z0, x1, z1) => ({ id, floor, name, kind, x0, z0, x1, z1 })
-
-export const ROOMS = [
-  r('l1-kitchen', 1, 'Kitchen', 'kitchen', 0, 0, 6, 5),
-  r('l1-hall', 1, 'Stairs', 'hall', 0, 5, 6, 8),
-  r('l1-reception', 1, 'Reception', 'reception', 0, 8, 6, 12),
-  r('l1-open', 1, 'Open office', 'open', 6, 0, 15, 8),
-  r('l1-harbour', 1, 'Harbour', 'meeting', 15, 0, 20, 4),
-  r('l1-summit', 1, 'Summit', 'meeting', 15, 4, 20, 8),
-  r('l1-booths', 1, 'Phone booths', 'booth', 6, 8, 10, 12),
-  r('l1-bath', 1, 'Bathrooms', 'bath', 10, 8, 13.5, 12),
-  r('l1-it', 1, 'Copy & IT', 'utility', 13.5, 8, 20, 12),
-
-  r('l2-lounge', 2, 'Breakout lounge', 'lounge', 0, 0, 6, 5),
-  r('l2-hall', 2, 'Stairs', 'hall', 0, 5, 6, 8),
-  r('l2-library', 2, 'Quiet library', 'library', 0, 8, 6, 12),
-  r('l2-open', 2, 'Open office', 'open', 6, 0, 15, 8),
-  r('l2-board', 2, 'Boardroom', 'meeting', 15, 0, 20, 8),
-  r('l2-print', 2, 'Print & storage', 'utility', 6, 8, 10, 12),
-  r('l2-bath', 2, 'Bathrooms', 'bath', 10, 8, 13.5, 12),
-  r('l2-wellness', 2, 'Wellness room', 'wellness', 13.5, 8, 20, 12),
-]
+/**
+ * Use a company's own plan (the room builder's, from KVS office:plan, already checked by checkPlan);
+ * null goes back to the sample office. src/index.js calls it before every Rovo action and chat turn.
+ */
+export function setOffice(plan) {
+  const p = copyPlan(plan ?? SAMPLE_PLAN)
+  FLOOR_NAMES[1] = p.floors.find((f) => f.id === 1)?.name ?? 'Level 1'
+  FLOOR_NAMES[2] = p.floors.find((f) => f.id === 2)?.name ?? 'Level 2'
+  ROOMS = p.rooms
+}
 
 export const roomById = (id) => ROOMS.find((room) => room.id === id)
 export const roomName = (room) => `${FLOOR_NAMES[room.floor]} ${room.name}`

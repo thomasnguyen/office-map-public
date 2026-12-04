@@ -1,5 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Scene } from './scene/Scene'
+import { FLOORS, FLOOR_NAMES, OFFICE_SOURCE, ROOMS } from './data/office'
+import { Builder } from './builder/Builder'
+import { useOfficeRev } from './builder/Preview'
+import { useBuilder } from './builder/state'
+import { planApi } from './forge'
 import { useStore, type View } from './store'
 import { CATEGORIES, type Category } from './data/tickets'
 import { WINDOW_DAYS } from './insights'
@@ -9,11 +14,15 @@ import { CategoryIcon, PlaceBanner, Queue } from './ui/Queue'
 import { ResolveDialog, RoomPanel } from './ui/RoomNotes'
 import { AgentChat } from './ui/AgentChat'
 
-const VIEWS: { id: View; label: string }[] = [
-  { id: 1, label: 'Level 1' },
-  { id: 2, label: 'Level 2' },
-  { id: 'all', label: 'Both floors' },
-]
+/** the plan's floors by name, and both together when there are two; a one-floor office has no tabs */
+const views = (): { id: View; label: string }[] =>
+  FLOORS.length > 1
+    ? [
+        { id: 1, label: FLOOR_NAMES[1] },
+        { id: 2, label: FLOOR_NAMES[2] },
+        { id: 'all', label: 'Both floors' },
+      ]
+    : []
 
 function FloorBar() {
   const view = useStore((s) => s.view)
@@ -22,8 +31,8 @@ function FloorBar() {
   const setHistory = useStore((s) => s.setHistory)
   return (
     <div className="floorbar">
-      <div className="seg" role="tablist">
-        {VIEWS.map((v) => (
+      <div className="seg" role="tablist" hidden={FLOORS.length < 2}>
+        {views().map((v) => (
           <button key={String(v.id)} role="tab" aria-selected={view === v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
             {v.label}
           </button>
@@ -123,35 +132,64 @@ function SourceTag() {
   )
 }
 
+/** "Set up your office": the room builder, for Jira admins and the project's admins (src/officePlan.js checks again on save) */
+function SetupButton() {
+  const [admin, setAdmin] = useState(false)
+  const openBuilder = useBuilder((s) => s.openBuilder)
+  const source = useStore((s) => s.source)
+  useEffect(() => {
+    let live = true
+    planApi
+      .access()
+      .then((a) => live && setAdmin(a.admin))
+      .catch((e) => console.error('[office-map] could not check who may set up the office:', e))
+    return () => void (live = false)
+  }, [])
+  if (!admin || source === 'loading') return null
+  return (
+    <button className="ghost small appbar-setup" onClick={() => openBuilder()} data-testid="setup-office">
+      Set up your office
+    </button>
+  )
+}
+
 export function App() {
   const loadRequests = useStore((s) => s.loadRequests)
+  const building = useBuilder((s) => s.open)
   useEffect(() => void loadRequests(), [loadRequests])
   useFpsProbe()
+  // re-render when the office changes, so the data tags and floor tabs follow it
+  useOfficeRev()
   return (
-    <div className="app">
+    <div className="app" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
       <header className="appbar">
         <AppIcon size={28} />
         <div className="appbar-name">
           <b>Office Map</b>
           <SourceTag />
         </div>
-        <KindKey />
+        {!building && <KindKey />}
+        {!building && <SetupButton />}
       </header>
-      <div className="body">
-        <Queue />
-        <main className="stage">
-          <Scene />
-          <Insights />
-          <PlaceBanner />
-          <RoomPanel />
-          <ResolveDialog />
-          <AgentChat />
-          <div className="map-foot">
-            <FloorBar />
-            <HeatKey />
-          </div>
-        </main>
-      </div>
+      {building ? (
+        <Builder />
+      ) : (
+        <div className="body">
+          <Queue />
+          <main className="stage">
+            <Scene />
+            <Insights />
+            <PlaceBanner />
+            <RoomPanel />
+            <ResolveDialog />
+            <AgentChat />
+            <div className="map-foot">
+              <FloorBar />
+              <HeatKey />
+            </div>
+          </main>
+        </div>
+      )}
     </div>
   )
 }

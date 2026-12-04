@@ -23,8 +23,8 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 13-video-script | done | docs | Three-minute video script from the tour, for the owner to rewrite aloud |
 | 17-research-framing | done | docs | Tell the story from the research, honestly |
 | 18-sales-pitch | done | docs | Pitch it the way we would sell it to a company |
-| 19-room-builder | running | ui hard | Your own office, drawn in two minutes |
-| 20-plan-upload | queued | hard | Upload a floor-plan image; AI traces the rooms for the builder |
+| 19-room-builder | done | ui hard | Your own office, drawn in two minutes |
+| 20-plan-upload | running | hard | Upload a floor-plan image; AI traces the rooms for the builder |
 | 21-sample-as-requests | done |  | Sample requests are real help-center requests |
 | 22-scene-nine | running | ui | The 3D office, to a 9 |
 | 23-readme-partysim | done | docs | The README, built like PartySim's |

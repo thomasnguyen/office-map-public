@@ -5,6 +5,7 @@ import { PANEL_FIELD, panelValue } from '../../../../shared/portal.js'
 import type { Category } from '../data/tickets'
 import type { StoredNote } from '../data/notes'
 import { inForge } from '../forge'
+import { PLAN_D, PLAN_W } from '../data/office'
 
 /** Shown only when the customer can already open that request in the help center (src/portal.js). */
 export interface Duplicate {
@@ -30,7 +31,7 @@ const bridge = () => import('@forge/bridge')
 
 /** Tells the form what to save when the customer sends it. Called on every change. */
 export async function submitSpot(spot: Spot | null, category: Category | null): Promise<void> {
-  const value = panelValue(spot, category)
+  const value = panelValue(spot, category, { planW: PLAN_W, planD: PLAN_D })
   const payload = { fields: value ? [{ key: PANEL_FIELD, value }] : [], isValid: true }
   if (LOCAL_PREVIEW) {
     ;(window as unknown as { __officeMapSubmitted?: unknown }).__officeMapSubmitted = payload

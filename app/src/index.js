@@ -9,6 +9,8 @@
 //   help center too.
 // - agentAsk / agentRun and the rovo* exports: the Office Map agent (rovo.js), in Rovo and in the
 //   queue page's chat panel.
+// - the office plan (officePlan.js): the room builder's saved plan, read by every map; saved and reset
+//   from the queue page by admins and the project's agents.
 // - copySpotHandler: trigger that copies a help center request's spot to officeMap.location (portal.js).
 // Named imports only: @forge/resolver is CommonJS, and a default import of it from this ES module
 // gives the module object, not the class ("Resolver is not a constructor" on the demo site, 4.3.0).
@@ -19,6 +21,8 @@ import { sampleStorage } from './sampleStorage.js'
 import { copySpot, portalResolvers } from './portal.js'
 import { notesStore } from './notes.js'
 import { ask, officeAgent, run } from './rovo.js'
+import { officePlanStore, readPlan } from './officePlan.js'
+import { setOffice } from '../shared/office.js'
 
 // every path portal.js builds encodes its variable parts (keys, ids) itself
 const jiraAsApp = (path, init) => asApp().requestJira(assumeTrustedRoute(path), init)
@@ -26,6 +30,9 @@ const jiraAsApp = (path, init) => asApp().requestJira(assumeTrustedRoute(path), 
 const jiraAsUser = (path, init) => asUser().requestJira(assumeTrustedRoute(path), init)
 
 const notes = notesStore(kvs, WhereConditions)
+const plan = officePlanStore(kvs, jiraAsUser)
+/** the Rovo actions and the chat panel talk about the company's own rooms once a plan is saved */
+const usePlan = async () => setOffice((await readPlan(kvs).catch(() => null))?.plan ?? null)
 const confluenceAsUser = (path, init) => asUser().requestConfluence(assumeTrustedRoute(path), init)
 
 /** The Office Map agent for one caller: every Jira and Confluence call as that person (src/rovo.js). */
@@ -41,13 +48,13 @@ function agentFor(accountId, projectKey) {
 
 // the in-app chat panel on the queue page: the same actions as the Rovo agent, for sites without Rovo
 const chat = {
-  agentAsk: async (req) => ask(agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.text),
-  agentRun: async (req) => run(agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.action, req.payload?.inputs),
+  agentAsk: async (req) => (await usePlan(), ask(agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.text)),
+  agentRun: async (req) => (await usePlan(), run(agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.action, req.payload?.inputs)),
 }
 
-export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes, ...chat })
+export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes, ...chat, ...plan })
 // the help center reads approved room notes only (getRoomNotes, listNotes); it can't write them
-export const portalHandler = makeResolver({ ...portalResolvers(jiraAsApp, jiraAsUser), getRoomNotes: notes.getRoomNotes, listNotes: notes.listNotes })
+export const portalHandler = makeResolver({ ...portalResolvers(jiraAsApp, jiraAsUser), getRoomNotes: notes.getRoomNotes, listNotes: notes.listNotes, getOfficePlan: plan.getOfficePlan })
 export const copySpotHandler = copySpot(jiraAsApp)
 
 // Rovo `action` modules (manifest.yml), one function each. Rovo passes the inputs as the payload; who is
@@ -57,6 +64,7 @@ const rovoAction = (key) => async (payload, context) => {
   const inputs = { ...(payload ?? {}) }
   delete inputs.context
   try {
+    await usePlan()
     return await agentFor(callerOf(payload, context)).actions[key](inputs)
   } catch (e) {
     console.error(`[office-map] rovo ${key} failed: ${e?.message ?? e}`)

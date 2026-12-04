@@ -14,7 +14,7 @@ export const CATEGORY_IDS: Category[]
 export const ROOM_ID: RegExp
 export function isCategory(c: unknown): c is Category
 export function guessCategory(text: string): Category
-export function panelValue(spot: { roomId: string; x: number; z: number } | null, category: Category | null): { v: 1; roomId: string; x: number; z: number; category?: Category } | null
+export function panelValue(spot: { roomId: string; x: number; z: number } | null, category: Category | null, size?: { planW: number; planD: number }): { v: 1; roomId: string; x: number; z: number; category?: Category } | null
 export function parsePanelProperty(raw: unknown): PanelSpot | null
 export function locationFromPanel(raw: unknown): { roomId: string; x: number; z: number } | null
 export function categoryOfIssue(issue: unknown): Category

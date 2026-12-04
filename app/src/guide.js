@@ -4,6 +4,7 @@
 // Its own function, so the macro can't reach the sample-office storage calls. Only approved notes leave here.
 import { makeResolver } from '@forge/resolver'
 import { kvs, WhereConditions } from '@forge/kvs'
+import { readPlan } from './officePlan.js'
 
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : null)
 
@@ -32,4 +33,7 @@ async function guideNotes() {
   return { notes: approvedNotes(values) }
 }
 
-export const handler = makeResolver({ guideNotes })
+// the office the map shows: the room builder's saved plan, or null for the sample office
+const getOfficePlan = async () => (await readPlan(kvs)) ?? { plan: null, savedAt: null }
+
+export const handler = makeResolver({ guideNotes, getOfficePlan })

@@ -120,7 +120,8 @@ export function officeAgent({ jira, confluence, notes, accountId, projectKey = D
   })
 
   const approvedFor = async (room, category) => {
-    const all = (await notes.list()).filter((n) => n.approved === true && (!room || n.roomId === room.id))
+    // a deleted room's notes stay in storage but aren't shown
+    const all = (await notes.list()).filter((n) => n.approved === true && roomById(n.roomId) && (!room || n.roomId === room.id))
     return category ? all.filter((n) => !n.category || n.category === category) : all
   }
 

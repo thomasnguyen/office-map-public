@@ -10,6 +10,7 @@
 //   queue                   open the JSM queue page and wait for the 3D office
 //   list                    print the queue's rows: key, pin, where, sample or not, and whether it has a place button
 //   floor:<1|2|both>        click the floor tab (queue page or portal panel, whichever is open)
+//   place:sample@<roomId>   WRITES: the same, on the first sample request that has no spot
 //   place:<KEY>@<roomId>    WRITES: "Place on map" on KEY, click the middle of roomId, wait for the save.
 //                           On a request that isn't sample it refuses unless you pass --restore (puts
 //                           officeMap.location back as found when the run ends, pass or fail) or --force
@@ -28,6 +29,12 @@
 //                           wait for "You're now a request participant", check with the REST API. sample:remove
 //                           deletes the request, and the participant with it.
 //   automation              open the space's Automation list, find "Office Map agent: note on new requests", print its state
+//   office:open             queue page: open "Set up your office" (the room builder), read-only until you save
+//   office:setup            WRITES: draw the test office in the builder (one floor, 16 m x 10 m, five rooms, three
+//                           doors, building "Sample: Office Map test office") and save it as the site's office plan.
+//                           Refuses if the site already has a saved plan. Run office:reset after; a failed chain resets
+//                           by itself if this session saved
+//   office:reset            WRITES: "Reset to sample" in the builder: deletes the saved plan, every map shows the sample office
 //   shot:<file.png>         screenshot the page
 //   wait:<ms>               wait
 //   nav                     press "[": fold (or unfold) Jira's own sidebar, so the app gets the width
@@ -42,6 +49,26 @@ import { queuePageUrl, DEFAULT_AUTH, readLocation, restoreLocation, LOCATION_PRO
 const CATEGORY_LABELS = { hvac: 'Heating & cooling', plumbing: 'Plumbing', electrical: 'Electrical', cleaning: 'Cleaning', av: 'AV & screens', furniture: 'Furniture', other: 'Other' }
 export const AUTOMATION_RULE = 'Office Map agent: note on new requests'
 const FLOOR_TABS = { 1: 'Level 1', 2: 'Level 2', both: 'Both floors' }
+
+/**
+ * What office:setup draws, in plan metres: a small one-floor office. Each room is dragged from `from` (an
+ * empty corner, so the drag never starts on a room or a handle) to the opposite corner. Ids follow the names.
+ */
+export const TEST_OFFICE = {
+  building: 'Sample: Office Map test office',
+  floorName: 'Ground floor',
+  w: 16,
+  d: 10,
+  rooms: [
+    { name: 'Kitchen', kind: 'kitchen', from: [0, 0], to: [5, 4], id: 'l1-kitchen' },
+    { name: 'Open office', kind: 'open', from: [16, 0], to: [5, 6], id: 'l1-open-office' },
+    { name: 'Meeting room', kind: 'meeting', from: [0, 10], to: [5, 4], id: 'l1-meeting-room' },
+    { name: 'Reception', kind: 'reception', from: [16, 10], to: [9, 6], id: 'l1-reception' },
+    { name: 'Bathrooms', kind: 'bath', from: [9, 10], to: [5, 6], id: 'l1-bathrooms' },
+  ],
+  // a click on a wall adds a door there: kitchen to open office, the front door, the meeting room, the bathrooms
+  doors: [[5, 2], [12.5, 10], [5, 5], [7, 6]],
+}
 
 /** Split argv into flags and actions. Exported for the unit check. */
 export function parseCli(argv) {
@@ -73,15 +100,18 @@ export function parseAction(s) {
       if (!(arg in FLOOR_TABS)) throw new Error(`floor:<1|2|both>, got ${s}`)
       return { name, floor: arg }
     case 'place': {
-      const m = arg.match(/^([A-Z][A-Z0-9]*-\d+)@([a-z0-9-]+)$/)
-      if (!m) throw new Error(`place:<KEY>@<roomId>, got ${s}`)
+      const m = arg.match(/^([A-Z][A-Z0-9]*-\d+|sample)@([a-z0-9-]+)$/)
+      if (!m) throw new Error(`place:<KEY>@<roomId> or place:sample@<roomId>, got ${s}`)
       return { name, key: m[1], room: m[2] }
     }
     case 'sample':
       if (arg !== 'load' && arg !== 'remove') throw new Error(`sample:load or sample:remove, got ${s}`)
       return { name, op: arg }
+    case 'office':
+      if (!['open', 'setup', 'reset'].includes(arg)) throw new Error(`office:open, office:setup or office:reset, got ${s}`)
+      return { name, op: arg }
     case 'room':
-      if (!/^l[12]-[a-z-]+$/.test(arg)) throw new Error(`room:<roomId> like l1-kitchen, got ${s}`)
+      if (!/^l[12]-[a-z0-9-]+$/.test(arg)) throw new Error(`room:<roomId> like l1-kitchen, got ${s}`)
       return { name, room: arg }
     case 'note':
       if (arg !== 'make' && arg !== 'remove') throw new Error(`note:make or note:remove, got ${s}`)
@@ -123,6 +153,7 @@ async function main() {
   let app = null // the Office Map frame on the current screen
   const toRestore = [] // [key, saved officeMap.location], put back when the run ends
   let note = null // { id, room, key }: the room note this session saved with note:make, until note:remove
+  let officeSaved = false // office:setup saved a plan in this session, and office:reset hasn't removed it yet
 
   const sleep = (ms) => page.waitForTimeout(ms)
   async function frameWith(selector) {
@@ -191,14 +222,29 @@ async function main() {
       }
       case 'floor': {
         if (!app) await needQueue()
-        const label = FLOOR_TABS[a.floor]
-        await app.getByRole('tab', { name: label, exact: true }).click({ timeout: 10_000 })
+        // a saved office plan names its floors (and a one-floor office has no tabs): find the tab by its place
+        const tabs = app.locator('[role=tablist]:not([hidden]) [role=tab]')
+        const n = await tabs.count()
+        if (n === 0) {
+          if (a.floor === '1') return 'floor: one-floor office, no tabs'
+          throw new Error(`floor:${a.floor}: this office has one floor`)
+        }
+        const byName = app.getByRole('tab', { name: FLOOR_TABS[a.floor], exact: true })
+        const tab = (await byName.count()) ? byName : tabs.nth(a.floor === 'both' ? 2 : Number(a.floor) - 1)
+        const label = (await tab.textContent()).trim()
+        await tab.click({ timeout: 10_000 })
         await app.waitForFunction((l) => [...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === l && t.getAttribute('aria-selected') === 'true'), label, { timeout: 10_000 })
         await sleep(1500) // the floor animation
         return `floor: ${label}`
       }
       case 'place': {
         await showList()
+        if (a.key === 'sample') {
+          // the first sample request that still says "Place on map" (after office:setup, most of them)
+          const key = await app.locator('.queue li[data-key]').evaluateAll((lis) => lis.find((li) => li.querySelector('.sample-tag') && /Place on map/.test(li.querySelector('button.place')?.textContent ?? ''))?.getAttribute('data-key') ?? null)
+          if (!key) throw new Error('place:sample: no sample request without a spot (sample:load first)')
+          a = { ...a, key }
+        }
         const row = app.locator(`.queue li[data-key="${a.key}"]`)
         await row.waitFor({ timeout: 20_000 })
         const before = (await row.locator('.where').textContent()).trim()
@@ -219,7 +265,9 @@ async function main() {
         await btn.click()
         await app.getByRole('status').filter({ hasText: `Click where ${a.key} is` }).waitFor({ timeout: 10_000 })
         await sleep(800)
-        await clickRoom(a.room, async () => (await row.getAttribute('data-pin')) !== 'none' || !(await app.getByRole('status').filter({ hasText: 'Click where' }).count()))
+        // the list can step aside for the room panel once the pin lands, so the row may be gone from the DOM
+        await clickRoom(a.room, async () => !(await app.getByRole('status').filter({ hasText: 'Click where' }).count()) || (await row.getAttribute('data-pin', { timeout: 1000 }).catch(() => null)) === 'placed')
+        await showList()
         await app.waitForFunction((k) => document.querySelector(`.queue li[data-key="${k}"]`)?.getAttribute('data-pin') === 'placed', a.key, { timeout: 20_000 })
         const after = (await row.locator('.where').textContent()).trim()
         return `WROTE ${a.key} officeMap.location: "${before}" -> "${after}" (undo: DELETE /rest/api/3/issue/${a.key}/properties/officeMap.location)`
@@ -419,6 +467,107 @@ async function main() {
         where = 'automation'
         return `automation: "${AUTOMATION_RULE}" in ${flags.project}, ${state}`
       }
+      case 'office': {
+        await needQueue()
+        const builder = app.locator('[data-testid="office-builder"]')
+        if (!(await builder.count())) {
+          const btn = app.locator('[data-testid="setup-office"]')
+          await btn.waitFor({ timeout: 30_000 }).catch(() => {
+            throw new Error('no "Set up your office" button: only Jira admins and project admins see it')
+          })
+          await btn.click()
+          await builder.waitFor({ timeout: 15_000 })
+        }
+        await sleep(1200)
+        const hasSaved = (await app.getByRole('button', { name: 'Reset to sample', exact: true }).count()) > 0
+        if (a.op === 'open') return `office:open: builder open, ${hasSaved ? 'a saved plan' : 'nothing saved yet (the sample office shows)'}; ${await builder.getAttribute('data-rooms')} rooms on the grid`
+        if (a.op === 'reset') {
+          if (!hasSaved) {
+            await app.getByRole('button', { name: /^(Close|Cancel)$/ }).click()
+            await builder.waitFor({ state: 'detached', timeout: 15_000 })
+            return 'office:reset: no saved plan, the sample office already shows'
+          }
+          await app.getByRole('button', { name: 'Reset to sample', exact: true }).click()
+          await app.locator('[data-testid="builder-confirm"][data-kind="reset"]').getByRole('button', { name: 'Reset to sample', exact: true }).click()
+          await app.locator('.app[data-office="sample"]').waitFor({ timeout: 30_000 })
+          await app.locator('[data-testid="data-source"][data-source="jira"]').waitFor({ timeout }).catch(() => {})
+          officeSaved = false
+          await sleep(2500)
+          return `WROTE office:reset: deleted the saved office plan; the map shows the sample office (${await app.locator('.app').getAttribute('data-office-rooms')} rooms)`
+        }
+        // setup
+        if (hasSaved) throw new Error('this site already has a saved office plan; office:reset first (only if it is a test plan)')
+        const T = TEST_OFFICE
+        await app.getByLabel('Name', { exact: true }).first().fill(T.building)
+        const one = app.getByRole('radio', { name: 'One floor', exact: true })
+        if ((await one.getAttribute('aria-checked')) !== 'true') await one.click()
+        await app.getByLabel('Floor name', { exact: true }).fill(T.floorName)
+        for (const [label, v] of [['Width', T.w], ['Depth', T.d]]) {
+          const input = app.getByLabel(`${label} in metres`, { exact: true })
+          await input.fill(String(v))
+          await input.press('Enter')
+        }
+        await app.getByRole('radio', { name: 'Rooms', exact: true }).click()
+        await sleep(600)
+        const grid = app.locator('[data-testid="builder-grid"]')
+        const at = async (x, z) => {
+          const box = await grid.boundingBox()
+          const s = Number(await grid.getAttribute('data-px-per-m'))
+          const ox = Number(await grid.getAttribute('data-origin-x'))
+          const oy = Number(await grid.getAttribute('data-origin-y'))
+          if (Number(await grid.getAttribute('data-px-per-m')) <= 0) throw new Error('the grid has no size')
+          return { x: box.x + ox + x * s, y: box.y + oy + z * s }
+        }
+        // a start corner on the footprint's edge is nudged just outside it, so the press lands on empty grid
+        const nudge = (v, max) => (v <= 0 ? -0.15 : v >= max ? max + 0.15 : v)
+        for (const r of T.rooms) {
+          await page.keyboard.press('Escape')
+          const p0 = await at(nudge(r.from[0], T.w), nudge(r.from[1], T.d))
+          const p1 = await at(r.to[0], r.to[1])
+          await page.mouse.move(p0.x, p0.y)
+          await page.mouse.down()
+          await page.mouse.move(p1.x, p1.y, { steps: 8 })
+          await page.mouse.up()
+          const fields = app.locator('[data-testid="builder-room"]')
+          await fields.waitFor({ timeout: 5000 }).catch(async () => {
+            throw new Error(`drawing ${r.name} didn't make a room: ${(await app.locator('.b-hint').textContent()).trim()}`)
+          })
+          await fields.getByLabel('Name', { exact: true }).fill(r.name)
+          await fields.getByLabel('Kind of room', { exact: true }).selectOption(r.kind)
+          await fields.getByLabel('Name', { exact: true }).press('Enter')
+          const id = await fields.getAttribute('data-room')
+          if (id !== r.id) throw new Error(`${r.name} got the id ${id}, expected ${r.id}`)
+        }
+        await page.keyboard.press('Escape')
+        await app.getByRole('radio', { name: 'Doors', exact: true }).click()
+        for (const [x, z] of T.doors) {
+          const before = Number(await app.locator('[data-testid="office-builder"]').getAttribute('data-doors'))
+          const p = await at(x, z)
+          await page.mouse.click(p.x, p.y)
+          await app.locator(`[data-testid="office-builder"][data-doors="${before + 1}"]`).waitFor({ timeout: 5000 }).catch(() => {
+            throw new Error(`no door at ${x}, ${z}`)
+          })
+        }
+        await app.getByRole('radio', { name: 'Rooms', exact: true }).click()
+        await sleep(1500) // the preview settles
+        const rooms = await builder.getAttribute('data-rooms')
+        const doors = await builder.getAttribute('data-doors')
+        await app.getByRole('button', { name: 'Save office', exact: true }).click()
+        // rooms that requests point at and the new plan doesn't have: the builder lists them and asks first
+        const ask = app.locator('[data-testid="builder-confirm"][data-kind="save"]')
+        let warned = ''
+        const closed = app.locator('.app[data-office="saved"]')
+        await Promise.race([ask.waitFor({ timeout: 20_000 }), closed.waitFor({ timeout: 20_000 })]).catch(() => {})
+        if (await ask.count()) {
+          warned = (await ask.locator('h2').textContent()).trim() + ': ' + (await ask.locator('.b-hits li').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim()).join(' | ')
+          await ask.getByRole('button', { name: 'Save anyway', exact: true }).click()
+        }
+        await closed.waitFor({ timeout: 30_000 })
+        officeSaved = true
+        await app.locator('[data-testid="data-source"][data-source="jira"]').waitFor({ timeout }).catch(() => {})
+        await sleep(3000) // the requests are read again against the new plan, the pins land
+        return `WROTE office:setup: saved "${T.building}" (${rooms} rooms, ${doors} doors: ${T.rooms.map((r) => r.id).join(', ')})${warned ? `; the builder warned first: ${warned}` : ''}`
+      }
       case 'shot':
         mkdirSync(dirname(a.file), { recursive: true })
         await page.screenshot({ path: a.file })
@@ -468,6 +617,12 @@ async function main() {
       code = 1
     }
   }
+  // a chain that failed after office:setup saved puts the sample office back; a passing one says it's still there
+  if (officeSaved && code !== 0) {
+    try { console.log(`ok   ${await run({ name: 'office', op: 'reset' })}`) } catch (e) {
+      console.error(`FAIL office:reset: ${e.message.split('\n')[0]}. STILL SAVED: the test office plan; run office:reset`)
+    }
+  } else if (officeSaved) console.log('note the test office is still the saved plan: run office:reset when you are done')
   await api?.dispose()
   await browser.close()
   process.exit(code)
