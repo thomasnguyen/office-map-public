@@ -62,8 +62,9 @@ including the speed mode it switched to.
 ## Thirty seconds in the app
 
 1. Install it from the [install link][install] on a Jira Service Management site where you're an admin (Confluence optional).
-2. Open a service space, **Queues › Office Map**, and click **Try it with sample data**. It loads 25 made-up requests, each
-   labelled Sample, and one sample room note.
+2. Open **Apps › Office Map**. Click **Open Office Map** on a service space, or **Create a Facilities space for me** if
+   the site has none. Then click **Try it with sample data**: 25 made-up requests, each labelled Sample, and one
+   sample room note.
 3. Click the five steps of **Take the tour**. Each opens the thing it names: both floors, the repeat problem (a pipe
    joins the Level 2 Bathrooms to the ones below, and the hint says they "may be one problem"), Harbour's room note,
    the help center's report form, and the agent's chat with "What keeps breaking in the office?" asked for you.

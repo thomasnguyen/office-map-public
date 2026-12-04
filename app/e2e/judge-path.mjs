@@ -24,12 +24,13 @@
 // With --tour it walks the first minute (brief 36, e2e/tour-path.mjs): from nothing chosen, one click on "Try it with
 // sample data" chooses the space and loads the sample office, then the tour's five steps, each with a shot. It
 // needs the page's space chosen and no sample office loaded, and leaves both as it found them.
+// With --home it opens Apps › Office Map (brief 38) and checks what it lists. Reads only: it never creates a space.
 // Writes numbered 1440x900 screenshots and summary.json to --out.
 // Exits 1 on a console error from the app, a missing element or a login wall.
 // Exits 0 with no shots if there's no saved login yet (run save-session.mjs first).
 //
 //   node app/e2e/judge-path.mjs --out <dir> [--site dev|demo] [--project FAC] [--url <page>]
-//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo] [--space] [--tour]
+//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo] [--space] [--tour] [--home]
 //
 // --strict also fails on console errors from Jira's own page, not only from the Office Map frame.
 import { chromium, request } from 'playwright'
@@ -42,7 +43,7 @@ import { runAgent } from './agent-path.mjs'
 import { runTour } from './tour-path.mjs'
 
 const args = parseArgs(process.argv.slice(2), {
-  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool', space: 'bool', tour: 'bool',
+  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool', space: 'bool', tour: 'bool', home: 'bool',
 })
 if (!args.out) { console.error('usage: judge-path.mjs --out <dir> [--site dev|demo]'); process.exit(2) }
 const outDir = resolve(args.out)
@@ -129,6 +130,7 @@ let notes = null
 let agent = null
 let space = null
 let tour = null
+let home = null
 
 /** The first frame with `selector` in it (the Forge iframes load late). */
 async function findFrameWith(selector) {
@@ -203,6 +205,29 @@ if (args.rovo) {
     space.helpCenter = await panel.evaluate(() => document.documentElement.dataset.officeMapSpace ?? '?')
     if (space.helpCenter !== 'chosen') throw new Error(`the help center panel shows, but not as the chosen space (${space.helpCenter})`)
     await shot('space-help-center', `help center ${sd.id}, "${rt.name}": the map panel shows as the space Office Map uses`)
+  })
+} else if (args.home) {
+  // brief 38: Apps › Office Map. Reads only: it never clicks "Create a Facilities space for me".
+  const q = new URL(target).pathname.match(/\/queues\/apps\/([0-9a-f-]{36})\/([0-9a-f-]{36})/)
+  const homePage = q ? `${new URL(target).origin}/jira/apps/${q[1]}/${q[2]}` : `${new URL(target).origin}${new URL(target).pathname}?home`
+  console.log(`Judge path, Apps › Office Map: ${new URL(target).origin}`)
+  await step('home-page', async () => {
+    await page.goto(homePage, { waitUntil: 'domcontentloaded', timeout })
+    app = await findFrameWith('[data-testid="office-map-home"]:not([data-state="loading"])')
+    await app.locator('canvas').first().waitFor({ timeout })
+    await page.waitForTimeout(3500)
+    const root = app.locator('[data-testid="office-map-home"]')
+    home = {
+      state: await root.getAttribute('data-state'),
+      chosen: await root.getAttribute('data-chosen'),
+      spaces: await app.locator('.home-spaces li').evaluateAll((lis) => lis.map((li) => ({ key: li.getAttribute('data-space'), name: li.querySelector('.home-space b')?.textContent.trim(), chosen: li.getAttribute('data-chosen') === 'yes' }))),
+      createOffered: (await app.locator('[data-testid="home-create"]').count()) > 0,
+    }
+    if (home.state === 'error') throw new Error(`the page says: ${(await app.locator('[data-testid="home-error"]').textContent()).trim()}`)
+    if (home.state === 'list' && !home.spaces.length) throw new Error('the list is empty')
+    if (home.state !== 'viewer' && !home.createOffered) throw new Error('an admin isn\'t offered "Create a Facilities space for me"')
+    console.log(`  Apps › Office Map: ${home.state}; ${home.spaces.map((s) => `${s.name} (${s.key})${s.chosen ? ' [chosen]' : ''}`).join(', ') || 'no service spaces'}`)
+    await shot('home', `Apps › Office Map: ${home.state}, ${home.spaces.length} service space(s)${home.chosen ? `, Office Map uses ${home.chosen}` : ''}`)
   })
 } else if (args.tour) {
   console.log(`Judge path, the one-click start and the tour: ${new URL(target).origin}`)
@@ -451,7 +476,7 @@ const blocking = errors.filter((e) => args.strict || fromApp(e) || (app && app =
 const hostNoise = errors.filter((e) => !blocking.includes(e))
 
 const summary = {
-  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes, agent, space, tour,
+  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes, agent, space, tour, home,
   shots, failures, appConsoleErrors: blocking, hostPageConsoleErrors: hostNoise.length,
 }
 writeFileSync(resolve(outDir, 'summary.json'), JSON.stringify(summary, null, 2))

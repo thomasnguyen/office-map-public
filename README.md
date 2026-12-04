@@ -34,7 +34,7 @@ New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo.
 ### Try it in a minute
 
 1. **[Install it][install]** on a Jira Service Management site where you're an admin.
-2. Open a service space, **Queues › Office Map**, and click **Try it with sample data**. It adds 25 made-up requests, each labelled Sample, and one sample room note. **Remove sample requests** takes them all out again.
+2. Open **Apps › Office Map**. Click **Open Office Map** on a service space, or **Create a Facilities space for me** if the site has none. Then click **Try it with sample data**. It adds 25 made-up requests, each labelled Sample, and one sample room note. **Remove sample requests** takes them all out again.
 3. Click the five steps of **Take the tour**: both floors, the repeat problem, a room note, the help center's report form, and "What keeps breaking in the office?" asked for you.
 
 ### Keeping it running for judging

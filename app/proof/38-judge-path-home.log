@@ -1,0 +1,5 @@
+Judge path, Apps › Office Map: https://<site>
+  Apps › Office Map: list; Facilities (FAC) [chosen], Commercial Legal Service Desk (CLSD), Engineering Support (ENGS), HAM (HAM), Human Resources (HR), Inventory Management (INV), IT Operations (ITO), IT Support (ITS), Marketing Services (MS), Security Operations (SECOPS), Tally Customer Service (TALLY)
+  01-home.png  Apps › Office Map: list, 11 service space(s), Office Map uses FAC
+(1 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+PASS: 1 screenshots in factory/state/lanes/38-create-space/app/proof/38-judge-path-home, 0 failed steps, 0 failing console errors

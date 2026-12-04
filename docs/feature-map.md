@@ -42,6 +42,9 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `try` | **yes** (app setting, 25 sample requests) | The one-click start (brief 36): clicks "Try it with sample data", which chooses this space with the best request type and loads the sample office; waits for the tour. Needs nothing chosen and no sample office (`space:clear`, `sample:remove` first) |
 | `tour:<1-5>` | no | Clicks a step of "Take the tour" and waits for what it opens: both floors, the stacked pair, Harbour's panel, the help center form in a new tab (`tour:4@<file.png>` shoots that tab), the chat's answer |
 | `tour:hide` / `tour:show` | no | "Hide tour", and "Take the tour" in the app's bar |
+| `home` | no | Opens Apps › Office Map (brief 38) and prints its state and the service spaces it lists |
+| `home:open:<KEY>` | no | On that page, clicks "Open Office Map" on a space; lands on its queue page |
+| `home:create` | **yes, a Jira space** | Clicks "Create a Facilities space for me" and waits for the new space's queue page with "Try it with sample data". Refused on the demo and dev sites: it needs `--url` |
 | `wait:<ms>` | no | Waits |
 | `nav` | no | Presses `[`: folds (or unfolds) Jira's own sidebar so the app gets the width. Jira remembers it, so press it again before you finish |
 | `top` | no | Scrolls the page so the Office Map frame sits near the top (help center form) |
@@ -93,6 +96,39 @@ You should see `ok queue page: FAC requests from Jira`. In the shot: "Open reque
 **Every surface of the queue page, before and after (brief 25):** `node app/proof/25-local.mjs <outDir> [--sizes jira,wide] [--only 05,11]` shoots 21 surfaces on the local stand-in (the preview on port 5193), setting loading and error states straight on the store. `node app/proof/25-site.mjs <outDir> [--expect <data-chrome>]` shoots the same panels on the demo site, read-only (take the lock; load the sample office first for the repeat-problem shots). `node app/proof/25-pairs.mjs <before> <after> <out>` puts two sets side by side.
 
 **A floor switch as a strip of frames (brief 27):** `node app/proof/27-filmstrip.mjs <built dir | url> <out.jpg> [label]` clicks Level 2, Both floors and Level 1 on the local stand-in and tiles the picture at 0 to 1000 ms after each press. The timings live in `scene/motion.ts` (`CAM_MS`, `LIFT_MS`, `RISE_MS`, `WAVE_MS`, `SWITCH_DROP_MS`).
+
+## Apps › Office Map: the way in, and "Create a Facilities space for me" (brief 38)
+
+**Purpose:** Office Map is a page in a service space's queue, so a site with no service space had no way in. This page, in Jira's Apps menu, lists the site's service spaces with a way into each, and makes one when there are none.
+
+**How a user gets there:** Jira's sidebar, **Apps › Office Map** (`jira:globalPage`, key `office-map-home`). URL: `https://<site>/jira/apps/<appId>/<envId>` (`homeUrl()` in `app/e2e/drive.mjs` builds it from the queue page's).
+- **A Jira admin, service spaces exist:** the list (the space Office Map uses first, marked "Office Map uses this space", then by name), each with **Open Office Map**, which goes to that space's Queues › Office Map. Under it, quiet, **Create a Facilities space for me**.
+- **A Jira admin, no service space:** one filled button, **Create a Facilities space for me**, and what it makes: "A Jira Service Management space called Facilities, from Atlassian's Facilities template. You can rename or delete it later." It then says "Facilities (FAC) is ready" and goes to the new space's queue page, where **Try it with sample data** is the next click.
+- **Anyone else:** "A Jira admin sets Office Map up. Once they have, it's in your service space under Queues › Office Map." No list, no buttons.
+
+**How the create works (`app/src/home.js`):** the resolver `createFacilitiesSpace` checks the caller has Administer Jira (`GET /rest/api/3/mypermissions?permissions=ADMINISTER`), picks the first free key of FAC, FACS, FAC2 to FAC9 (`/rest/api/3/projectvalidate/key`), takes "Facilities" or the name Jira offers when that's taken (`/projectvalidate/validProjectName`), and calls `POST /rest/api/3/project` as the caller with `projectTypeKey: service_desk`, `projectTemplateKey: com.atlassian.servicedesk:simplified-facilities-service-desk`, the caller as lead and the description "Created by Office Map from Atlassian's Facilities template." The page sends nothing. This is what the scope `manage:jira-configuration` is for; nothing else uses it. A refusal shows Jira's own words and "To make one by hand: Spaces › +, then the Facilities template."
+
+**On the new space's queue page:** the one-click start shows when nothing is chosen, and now also on an empty space while Office Map is set to another one (its line then reads "Moves Office Map from Workplace to Facilities and adds 25 made-up requests…"; "Choose a request type instead" opens the switch prompt, with Cancel). A space with requests of its own keeps the quiet "Change" in the bar.
+
+**Drive:**
+```
+node app/e2e/drive.mjs --site demo --gpu home shot:/tmp/apps.png home:open:FAC shot:/tmp/fac.png      # reads only
+node app/e2e/drive.mjs --url <queue page of a site where a new space is allowed> --project WOR home home:create shot:/tmp/landed.png   # MAKES A SPACE
+```
+You should see `ok home: Apps › Office Map, list; 11 service spaces: Facilities (FAC) [Office Map uses this space], …; "Create a Facilities space for me" offered` and `ok home:open:FAC: landed on /jira/servicedesk/projects/FAC/queues/apps/…/…: Facilities requests from Jira`. Read-only as a test: `node app/e2e/judge-path.mjs --site demo --home --out <dir>`.
+
+**Local, no site:** `npx vite --config static/office-map/vite.config.ts --port 5238 --strictPort` in `app/`, then `node app/proof/38-local.mjs <outDir>` (17 checks: no space and the create, the list, a failed create, someone who isn't an admin, the start on a new empty space). The preview's page is `?home`, `?home=empty`, `&viewer`, `&fail`.
+
+**Selectors (inside the app frame):** `[data-testid="office-map-home"]` with `data-state="loading|none|list|viewer|error"`, `data-spaces`, `data-chosen`, `data-create="idle|busy|made|failed"`; rows `.home-spaces li[data-space="<KEY>"][data-chosen="yes|no"]`, each with the button "Open Office Map"; `[data-testid="home-create"]`; `[data-testid="home-status"]`, `[data-testid="home-error"]`, `[data-testid="home-viewer"]`, `[data-testid="home-found"]` (the bar's count). Code: `ui/Home.tsx`, `ui/home.css`, `data/home.ts`, `src/home.js`; tests `test/home.test.mjs`.
+
+**Preconditions:** the list and the create are for Jira admins. The create needs the site's install to have accepted `manage:jira-configuration` (a new scope: `forge install --upgrade`, and on production the admin sees the updated permissions).
+
+**Evidence:** `app/proof/38-REPORT.md`, `app/proof/38-site/` (the list on the demo site), `app/proof/38-local/`.
+
+**Gotchas:**
+- Never run `home:create` on the demo site. `drive.mjs` refuses before it opens a page.
+- Jira prints the page's name above the frame, so the app's bar shows the count of service spaces, not the name.
+- A project in Jira's trash still holds its key and name, so a second create can come out as FACS / "Facilities 2".
 
 ## One-click start and the tour (brief 36)
 

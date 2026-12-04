@@ -93,10 +93,15 @@ if (typeof window !== 'undefined' && (window as { __officeMapE2E?: boolean }).__
  * they haven't asked for the request types. A space that already has the sample office keeps the prompt as it was.
  */
 export function useStartShowing(): boolean {
-  const can = useSpace((s) => !!s.setup?.canChoose && !s.setup.space && !s.manual)
+  const can = useSpace((s) => !!s.setup?.canChoose && !s.manual && !s.changing)
+  // Office Map is set to another space: the start shows here only while this space is empty, as one just made
+  // from Apps › Office Map is (brief 38). A space with requests of its own keeps the quiet "Change" in the bar.
+  const elsewhere = useSpace((s) => !!s.setup?.space && s.setup.space.projectKey !== s.setup.here)
+  const chosenHere = useSpace((s) => !!s.setup?.space && s.setup.space.projectKey === s.setup.here)
   const fresh = useStore((s) => s.source === 'jira' && !s.sampleCount && !s.sampleBatches && !s.samplePending && !s.sampleBusy)
+  const empty = useStore((s) => s.tickets.length === 0 && !s.jiraError)
   const starting = useStarting()
-  return starting || (can && fresh)
+  return starting || (can && fresh && !chosenHere && (!elsewhere || empty))
 }
 
 export function useSpaceName<K extends string | null>(key: K): string | K {

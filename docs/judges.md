@@ -2,14 +2,13 @@
 
 ## The short way: three steps
 
-You need a Jira Service Management site where you're an admin. One click loads a sample office, then the app shows
-you around.
+You need a Jira Service Management site where you're an admin. A service space isn't needed: Office Map makes one.
 
-1. Open the [install link][install], pick your site and click **Install**. No service space yet? In Jira,
-   **Spaces › +**, the **Facilities** template (part 1 below has the clicks).
-2. Open the space, **Queues › Office Map**, and click **Try it with sample data**. It sets Office Map to this space
-   and adds 25 made-up requests, each labelled Sample, and one sample room note. That takes up to a minute; while it
-   runs you can already click **See both floors**.
+1. Open the [install link][install], pick your site and click **Install**.
+2. In Jira's sidebar, open **Apps › Office Map**. Click **Open Office Map** on a service space, or
+   **Create a Facilities space for me** if the site has none. Then click **Try it with sample data**: it adds 25
+   made-up requests, each labelled Sample, and one sample room note. That takes up to a minute; while it runs you
+   can already click **See both floors**.
 3. Click the five steps of **Take the tour**, left to right. Each one opens the thing it names: both floors, the
    repeat problem, a room panel, the help center's report form, and the agent's chat. **Remove sample requests** at
    the bottom of the request list takes the sample out again.
@@ -30,14 +29,18 @@ had never had Office Map. The two above are from the same site, taken again on D
 ## 1. What you need
 
 - **A Jira Service Management site where you're an admin.** Required. Office Map works on one service space; a space
-  made from the Facilities template fits best, but any service space works. No service space yet? See below.
+  made from the Facilities template fits best, but any service space works. No service space yet? **Apps › Office
+  Map** makes one for you (**Create a Facilities space for me**), or see below to make it by hand.
   No Jira Service Management on your site? Add its Free plan from admin.atlassian.com (in Apps, add Jira Service
   Management), or make a new free site with it.
 - **Confluence on the same site.** Optional. Only for the office guide macro.
 - **Rovo on the same site.** Optional. Only for the Office Map agent in Rovo chat. Without it, the chat panel on the
   queue page runs the same actions (part 6).
 
-### No service space yet: make one from the Facilities template (2 minutes)
+### No service space yet: make one by hand from the Facilities template (2 minutes)
+
+**Apps › Office Map › Create a Facilities space for me** does this in one click: a space called Facilities, from the
+same template, with you as its lead. By hand:
 
 1. In Jira's sidebar, **Spaces › +** (Create space).
 2. Under Categories pick **Facilities**, then **Facilities service management**, then **Use template**.
@@ -65,6 +68,7 @@ sidebar.
 | `storage:app` | Remember which sample requests it made (so remove deletes only those), the room notes and your office plan |
 | `read:servicedesk-request` | Help center panel: find which space a help center belongs to, read a request's participants |
 | `write:servicedesk-request` | "Add me": make the person a request participant on the open request they picked |
+| `manage:jira-configuration` | **Create a Facilities space for me** only: create the service space, as the Jira admin who clicked. Nothing else uses it |
 | `read:space:confluence` | The agent's "save to Confluence": find the space to write in |
 | `write:page:confluence` | The agent's "save to Confluence": create the page, as the person asking |
 | Outside call: `officemap-ai-proxy.corgi-quest.workers.dev` | Upload a floor plan only: the picture goes to a vision model that traces the rooms. Nothing else leaves Atlassian |
@@ -73,7 +77,8 @@ sidebar.
 
 ## 3. Open it and pick your space
 
-1. In Jira, open any service space, then **Queues › Office Map** (in the queue list on the left).
+1. In Jira's sidebar, **Apps › Office Map** lists your service spaces: click **Open Office Map** on one. Or open the
+   space yourself, then **Queues › Office Map** (in the queue list on the left).
 2. The first time, an admin sees **Try it with sample data** (the short way, above: it picks the request type and
    loads the sample office in one click). To pick the request type yourself, click **Choose a request type instead**.
    The row then reads "Office Map isn't set to a service space yet", with a **New requests** select and

@@ -1,0 +1,7 @@
+ok   queue page: Facilities requests from Jira
+ok   waited 75000 ms
+ok   home: Apps › Office Map, list; 11 service spaces: Facilities (FAC) [Office Map uses this space], Commercial Legal Service Desk (CLSD), Engineering Support (ENGS), HAM (HAM), Human Resources (HR), Inventory Management (INV), IT Operations (ITO), IT Support (ITS), Marketing Services (MS), Security Operations (SECOPS), Tally Customer Service (TALLY); "Create a Facilities space for me" offered
+ok   shot: factory/state/lanes/38-create-space/app/proof/38-site/01-apps-page-list.png
+ok   home:open:FAC: landed on /jira/servicedesk/projects/FAC/queues/apps/…/…: Facilities requests from Jira
+ok   shot: factory/state/lanes/38-create-space/app/proof/38-site/02-opened-fac-queue-page.png
+ok   space: link: "Office Map uses Facilities · Change" (space FAC, request type 44)

@@ -60,3 +60,19 @@ test('what is remembered: hidden and the ticked steps, and nothing else survives
   assert.equal(nextStep([1, 2, 4]), 3)
   assert.equal(nextStep([1, 2, 3, 4, 5]), null)
 })
+
+// ---- Apps › Office Map (brief 38): the page's plain parts ----
+test("a space's queue page comes from the Apps page's own Forge id; a bad key goes nowhere", async () => {
+  const { queuePagePath, mainSpace } = await import('../static/office-map/src/data/home.ts')
+  const app = '06b9f6b6-329e-4c9a-8dc7-a6d22117d0df'
+  const env = 'fa81cb42-22e8-4845-bf75-f2be72045fc7'
+  assert.equal(queuePagePath(`ari:cloud:ecosystem::extension/${app}/${env}/static/office-map-home`, 'FAC'), `/jira/servicedesk/projects/FAC/queues/apps/${app}/${env}`)
+  assert.equal(queuePagePath(undefined, 'FAC'), '/jira/servicedesk/projects/FAC/queues')
+  assert.equal(queuePagePath(`ari:cloud:ecosystem::extension/${app}/${env}/static/x`, 'FAC/../../admin'), null)
+  // the one filled button: the space Office Map uses, or the only space; with several and none chosen, none
+  const spaces = [{ key: 'FAC', name: 'Facilities' }, { key: 'WOR', name: 'Workplace' }]
+  assert.equal(mainSpace({ admin: true, spaces, chosen: 'WOR' }), 'WOR')
+  assert.equal(mainSpace({ admin: true, spaces, chosen: null }), null)
+  assert.equal(mainSpace({ admin: true, spaces, chosen: 'GONE' }), null)
+  assert.equal(mainSpace({ admin: true, spaces: spaces.slice(0, 1), chosen: null }), 'FAC')
+})

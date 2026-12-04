@@ -35,7 +35,8 @@ async function tryIt() {
   // load: "See both floors" can be clicked meanwhile, and its tick stays
   tour.set({ phase: 'choosing', startError: null, hidden: false, done: [], last: null, noRepeat: false })
   try {
-    if (!setup.space) {
+    // nothing chosen, or Office Map is set to another space and this one is new: this space becomes the chosen one
+    if (setup.space?.projectKey !== setup.here) {
       const plan = await deskPlan(jiraFetch, key).catch(() => null)
       const best = plan && setup.requestTypes.some((t) => t.id === plan.requestType.id) ? plan.requestType.id : firstRequestType(setup)
       if (!best) throw new Error(`${setup.hereName ?? key} has no request types to raise requests with.`)
@@ -242,6 +243,9 @@ export function TourRow() {
   const setup = useSpace((s) => s.setup)
   const changing = useSpace((s) => s.changing)
   const setManual = useSpace((s) => s.setManual)
+  const startChange = useSpace((s) => s.startChange)
+  // Office Map is set to another space (this one is new and empty): the click moves it here, and the line says so
+  const from = setup?.space && setup.space.projectKey !== setup.here ? setup.space.projectName : null
   const source = useStore((s) => s.source)
   const sampleCount = useStore((s) => s.sampleCount)
   const sampleBusy = useStore((s) => s.sampleBusy)
@@ -265,11 +269,11 @@ export function TourRow() {
             <b>See Office Map working on a sample office, then take a five-step tour.</b>
           )}
           <span>
-            Sets Office Map to {name} and adds {SEED_TICKETS.length} made-up requests, labelled Sample. Remove them any time.
+            {from ? `Moves Office Map from ${from} to ${name}` : `Sets Office Map to ${name}`} and adds {SEED_TICKETS.length} made-up requests, labelled Sample. Remove them any time.
           </span>
         </p>
-        {!setup?.space && (
-          <button type="button" className="linkish tour-manual" onClick={() => setManual(true)}>
+        {setup?.space?.projectKey !== setup?.here && (
+          <button type="button" className="linkish tour-manual" onClick={() => (from ? startChange() : setManual(true))}>
             Choose a request type instead
           </button>
         )}

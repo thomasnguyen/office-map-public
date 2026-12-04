@@ -43,7 +43,7 @@ Only measured facts. There are no customers yet, so there are no time-saved figu
 
 ## Try it
 
-Install it, open **Queues › Office Map**, and click **Try it with sample data**. Then click the five steps of **Take the tour**: it ends by asking "What keeps breaking in the office?"
+Install it, open **Apps › Office Map**, pick a service space (or let it create a Facilities one), and click **Try it with sample data**. Then click the five steps of **Take the tour**: it ends by asking "What keeps breaking in the office?"
 
 ## Pricing
 
