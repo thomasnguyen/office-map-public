@@ -63,3 +63,9 @@ Outside the scene and not done (they'd need another deploy and critique to count
 ## A human must still do
 - Set the app's icon in the developer console: upload `app/assets/app-icon-1024.png` (developer.atlassian.com/console/myapps, Office Map, Settings). The CLI can't set it.
 - Check once that "Office Map guide" appears in the Confluence editor's insert menu (carried over from brief 10).
+
+## After the gate (Dec 3, 23:17)
+- The gate's judge-path failed its place-a-pin step on my build: placing a pin opens that room's panel, and inside Jira's frame the request list then steps aside, so the script couldn't read the row. Fix in `e2e/judge-path.mjs` only: a `showList()` wait that clicks the list's own "Show open requests" button before the row is read. No app change.
+- Checked: `e2e/selftest.mjs` 10/10. On the demo site under the lock (23:14:56 to 23:16:55, deploy 12.4.0): place, reload and check pass, 7 shots, 0 failed steps (`11-judge-path-place/`, `11-judge-path-place.log`). I loaded the sample office first so the pin went on a sample request (FAC-677), then removed it; census the same before and after.
+- The failed gate run had already put a pin on a real request, FAC-183 (Level 1 · Open office). I didn't undo it: `DELETE /rest/api/3/issue/FAC-183/properties/officeMap.location`.
+
