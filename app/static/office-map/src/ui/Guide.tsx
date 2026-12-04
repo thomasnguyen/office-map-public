@@ -11,6 +11,7 @@ import { inForge } from '../forge'
 import { AppIcon } from './AppIcon'
 import { CategoryIcon } from './Queue'
 import { RoomNote } from './Note'
+import './guide.css'
 
 /** the shape brief 07 stores under `notes:<roomId>`; only approved ones reach the page */
 export interface StoredNote {
@@ -40,15 +41,14 @@ const views = (): { id: View; label: string }[] =>
 function FloorBar() {
   const view = useStore((s) => s.view)
   const setView = useStore((s) => s.setView)
+  if (FLOORS.length < 2) return null
   return (
-    <div className="floorbar compact guide-floorbar">
-      <div className="seg" role="tablist" hidden={FLOORS.length < 2}>
-        {views().map((v) => (
-          <button key={String(v.id)} role="tab" aria-selected={view === v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
-            {v.label}
-          </button>
-        ))}
-      </div>
+    <div className="seg g-floors" role="tablist" aria-label="Floor">
+      {views().map((v) => (
+        <button key={String(v.id)} role="tab" aria-selected={view === v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
+          {v.label}
+        </button>
+      ))}
     </div>
   )
 }
@@ -78,16 +78,19 @@ function OpenByRoom({ open }: { open: Ticket[] }) {
     for (const t of open) m.set(t.roomId!, [...(m.get(t.roomId!) ?? []), t])
     return [...m.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 5)
   }, [open])
-  if (!groups.length) return <p className="muted small">No open requests on the map right now.</p>
+  if (!groups.length) return <p className="g-note">No open requests on the map right now.</p>
   return (
-    <ul className="plain guide-groups">
+    <ul className="g-rows">
       {groups.map(([roomId, ts]) => (
-        <li key={roomId}>
-          <b>{place(roomId)}</b> <span className="guide-count">{ts.length === 1 ? '1 open request' : `${ts.length} open requests`}</span>
-          <div className="muted small-text">
-            {ts.slice(0, 2).map((t) => t.summary).join(' · ')}
-            {ts.length > 2 && ` · and ${ts.length - 2} more`}
-          </div>
+        <li key={roomId} className="g-row">
+          <span className="g-row-text">
+            <b>{roomById(roomId).name}</b> <span className="g-floor">{FLOOR_NAMES[roomById(roomId).floor]}</span>
+            <span className="g-row-sum">
+              {ts.slice(0, 2).map((t) => t.summary).join(' · ')}
+              {ts.length > 2 && ` · and ${ts.length - 2} more`}
+            </span>
+          </span>
+          <span className="g-row-meta">{ts.length === 1 ? '1 open request' : `${ts.length} open requests`}</span>
         </li>
       ))}
     </ul>
@@ -102,6 +105,7 @@ export function Guide() {
   const jiraError = useStore((s) => s.jiraError)
   const selectRoom = useStore((s) => s.selectRoom)
   const selectedRoom = useStore((s) => s.selectedRoom)
+  const view = useStore((s) => s.view)
   const notes = useNotes()
   useEffect(() => void loadRequests(false), [loadRequests])
 
@@ -113,38 +117,37 @@ export function Guide() {
     source === 'loading' ? 'Loading requests from Jira…' : source === 'jira' ? `${key} requests from Jira${samples ? ` · ${samples} sample` : ''}` : 'Sample data'
 
   return (
-    <div className="guide" data-testid="office-guide">
-      <p className="lede">Where things are at {BUILDING}, what's broken today, and what facilities already know. The map is live: it's the one facilities work from in Jira.</p>
-      <div className="guide-top">
-        <div className="macro">
-          <div className="macro-bar">
-            <span className="macro-brand">
-              <AppIcon size={18} /> Office Map
-            </span>
-            <span className="muted" data-testid="data-source" data-source={source}>
+    <div className="guide" data-testid="office-guide" data-view={String(view)}>
+      <p className="g-lede">Where things are at {BUILDING}, what's broken today, and what facilities already know. The map is live: it's the one facilities work from in Jira.</p>
+      <div className="g-top">
+        <figure className="g-map">
+          <main className="stage g-stage">
+            <Scene />
+            <FloorBar />
+          </main>
+          <figcaption className="g-caption">
+            <AppIcon size={14} />
+            <b>Office Map</b>
+            <span data-testid="data-source" data-source={source}>
               {where} · click a room
             </span>
+          </figcaption>
+        </figure>
+        <section className="g-sec" data-testid="known-issues">
+          <div className="g-head">
+            <h3>Known issues{selectedRoom ? ` · ${roomById(selectedRoom).name}` : ''}</h3>
+            {selectedRoom && (
+              <button className="g-link" onClick={() => selectRoom(null)}>
+                Show every room
+              </button>
+            )}
           </div>
-          <main className="stage macro-stage">
-            <Scene />
-            <div className="map-foot guide-foot">
-              <FloorBar />
-            </div>
-          </main>
-        </div>
-        <section className="known-issues" data-testid="known-issues">
-          <h3>Known issues{selectedRoom ? ` · ${roomById(selectedRoom).name}` : ''}</h3>
-          {selectedRoom && (
-            <button className="link small-text" onClick={() => selectRoom(null)}>
-              Show every room
-            </button>
-          )}
           {notes === null ? (
-            <p className="muted small-text">Loading room notes…</p>
+            <p className="g-note">Loading room notes…</p>
           ) : shownNotes && shownNotes.length > 0 ? (
             <>
-              <p className="muted small-text">What facilities learned from past fixes, approved by the team.</p>
-              <div className="notes-col">
+              <p className="g-note">What facilities learned from past fixes, approved by the team.</p>
+              <div className="g-notes">
                 {shownNotes.slice(0, 6).map((n, i) => (
                   <RoomNote
                     key={n.id ?? `${n.roomId}-${i}`}
@@ -159,55 +162,55 @@ export function Guide() {
             </>
           ) : (
             <>
-              <p className="muted small-text">No room notes yet. Open requests by room; several in one room may be one problem, worth checking.</p>
+              <p className="g-note">No room notes yet. Open requests by room; several in one room may be one problem, worth checking.</p>
               <OpenByRoom open={shownOpen} />
             </>
           )}
         </section>
       </div>
       {jiraError && (
-        <p className="guide-error" role="alert">
+        <p className="g-error" role="alert">
           {jiraError} The guide reads requests from Jira, so Office Map has to be installed in Jira on this site too.
         </p>
       )}
-      <div className="cols">
-        <section>
+      <div className="g-cols">
+        <section className="g-sec">
           <h3>Not working right now</h3>
-          <ul className="plain">
+          <ul className="g-rows">
             {open.slice(0, 4).map((t) => (
-              <li key={t.key} className="guide-row">
+              <li key={t.key} className="g-row">
                 <CategoryIcon category={t.category} />
-                <span className="guide-row-text">
-                  <b>{roomById(t.roomId!).name}</b> <span className="muted">{FLOOR_NAMES[roomById(t.roomId!).floor]}</span>
-                  <span className="guide-row-sum">
+                <span className="g-row-text">
+                  <b>{roomById(t.roomId!).name}</b> <span className="g-floor">{FLOOR_NAMES[roomById(t.roomId!).floor]}</span>
+                  <span className="g-row-sum">
                     {t.sample && <span className="sample-tag">Sample</span>}
                     {t.sample && t.summary.startsWith('Sample: ') ? t.summary.slice(8) : t.summary}
                   </span>
                 </span>
-                <span className="muted guide-row-status">{t.statusName ?? STATUS_LABEL[t.status]}</span>
+                <span className="g-row-meta">{t.statusName ?? STATUS_LABEL[t.status]}</span>
               </li>
             ))}
-            {source !== 'loading' && open.length === 0 && <li className="muted">Nothing open on the map.</li>}
+            {source !== 'loading' && open.length === 0 && <li className="g-note">Nothing open on the map.</li>}
           </ul>
-          <p className="muted small-text">
+          <p className="g-note g-foot">
             {open.length > 4 ? `And ${open.length - 4} more in the ${key ?? 'FAC'} queue. ` : ''}Pulled from the {key ?? 'FAC'} service project when the page loads.
           </p>
         </section>
-        <section>
+        <section className="g-sec">
           <h3>Where things are</h3>
-          <ul className="plain links">
+          <ul className="g-places">
             {places().map((id) => (
               <li key={id}>
-                <button className="link" onClick={() => selectRoom(id)}>
+                <button className="g-link" onClick={() => selectRoom(id)}>
                   {roomById(id).name}
                 </button>{' '}
-                <span className="muted">{FLOOR_NAMES[roomById(id).floor]}</span>
+                <span className="g-floor">{FLOOR_NAMES[roomById(id).floor]}</span>
               </li>
             ))}
           </ul>
         </section>
       </div>
-      <section className="newhere">
+      <section className="g-sec g-new">
         <h3>New here?</h3>
         {/* the walk-through is about the sample office; a company's own office gets the part that's true anywhere */}
         <p>

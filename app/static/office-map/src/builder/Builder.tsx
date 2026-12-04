@@ -266,7 +266,7 @@ function Grid() {
                     {name || 'Unnamed'}
                   </text>
                 )}
-                {w > 44 && h > 40 && (
+                {w > 76 && h > 40 && (
                   <text x={X((r.x0 + r.x1) / 2)} y={Z((r.z0 + r.z1) / 2) + 12} textAnchor="middle" className="b-room-size">
                     {m(r.x1 - r.x0)} × {m(r.z1 - r.z0)}
                   </text>
@@ -337,19 +337,21 @@ function NumberField({ label, value, onCommit, min, max }: { label: string; valu
   return (
     <label className="b-num">
       <span>{label}</span>
-      <input
-        aria-label={`${label} in metres`}
-        type="number"
-        inputMode="decimal"
-        step={0.5}
-        min={min}
-        max={max}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === 'Enter' && commit()}
-      />
-      <i aria-hidden>m</i>
+      <span className="b-unit">
+        <input
+          aria-label={`${label} in metres`}
+          type="number"
+          inputMode="decimal"
+          step={0.5}
+          min={min}
+          max={max}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === 'Enter' && commit()}
+        />
+        <i aria-hidden>m</i>
+      </span>
     </label>
   )
 }
@@ -449,7 +451,7 @@ function RoomFields({ room }: { room: Room }) {
           Id <code>{room.id}</code>
         </span>
       </p>
-      <button className="danger small" onClick={() => edit(deleteRoom(plan, room.id), { selected: null })}>
+      <button className="b-quiet b-delete" onClick={() => edit(deleteRoom(plan, room.id), { selected: null })}>
         Delete room
       </button>
     </section>
@@ -466,9 +468,10 @@ function RoomList() {
   return (
     <section className="b-sec b-list">
       <h3>
-        {plan.floors.find((f) => f.id === floor)?.name || 'This floor'}
+        <span className="b-floor-name">{plan.floors.find((f) => f.id === floor)?.name || 'This floor'}</span>
         <span className="b-count">
-          {plural(rooms.length, 'room')} · {plural(doors, 'door')}
+          {plural(rooms.length, 'room')}
+          {doors > 0 && ` · ${plural(doors, 'door')}`}
         </span>
       </h3>
       {rooms.length ? (
@@ -476,11 +479,8 @@ function RoomList() {
           {rooms.map((r) => (
             <li key={r.id}>
               <button className={r.id === selected ? 'on' : ''} onClick={() => setB({ selected: r.id, tool: 'rooms' })}>
-                <i style={{ background: KIND_FILL[r.kind] }} />
                 <b>{r.name || 'Unnamed'}</b>
-                <span>
-                  {KIND_LABEL[r.kind]} · {area(r)} m²
-                </span>
+                <span>{area(r)} m²</span>
               </button>
             </li>
           ))}
@@ -609,19 +609,19 @@ export function Builder() {
           </span>
         </div>
         <div className="b-actions">
-          <button className="ghost small" disabled={!!busy} onClick={() => setB({ uploading: true })} data-testid="upload-plan">
+          <button className="b-quiet" disabled={!!busy} onClick={() => setB({ uploading: true })} data-testid="upload-plan">
             Upload a floor plan
           </button>
-          <button className="ghost small" disabled={!!busy} onClick={() => setB({ confirm: { kind: 'sample' } })}>
+          <button className="b-quiet" disabled={!!busy} onClick={() => setB({ confirm: { kind: 'sample' } })}>
             Start from the sample office
           </button>
           {roomCount > 0 && (
-            <button className="ghost small" disabled={!!busy} onClick={() => setB({ confirm: { kind: 'blank' } })}>
+            <button className="b-quiet" disabled={!!busy} onClick={() => setB({ confirm: { kind: 'blank' } })}>
               Clear
             </button>
           )}
           {hasSaved && (
-            <button className="ghost small" disabled={!!busy} onClick={() => setB({ confirm: { kind: 'reset' } })}>
+            <button className="b-quiet" disabled={!!busy} onClick={() => setB({ confirm: { kind: 'reset' } })}>
               Reset to sample
             </button>
           )}
@@ -678,17 +678,17 @@ export function Builder() {
                 </select>
               </label>
             )}
-            <p className={hint ? 'b-hint is-warn' : 'b-hint'} role={hint ? 'status' : undefined}>
-              {hint ??
-                (tool === 'doors'
-                  ? 'Click a wall to add a door. Click a door to take it out.'
-                  : roomCount
-                    ? 'Drag on empty floor for a new room. Drag a room to move it, its handles to resize.'
-                    : 'Drag on the grid to draw your first room. It snaps to half metres.')}
-            </p>
           </div>
           <TracedNote />
           <Grid />
+          <p className={hint ? 'b-hint is-warn' : 'b-hint'} role={hint ? 'status' : undefined}>
+            {hint ??
+              (tool === 'doors'
+                ? 'Click a wall to add a door. Click a door to take it out.'
+                : roomCount
+                  ? 'Drag on empty floor for a new room. Drag a room to move it, its handles to resize.'
+                  : 'Drag on the grid to draw your first room. It snaps to half metres.')}
+          </p>
         </main>
         <aside className="b-right">
           <section className="b-preview" aria-label="3D preview">
@@ -722,7 +722,7 @@ function TracedNote() {
   return (
     <div className="b-traced" role="note" data-testid="builder-traced" data-rooms={traced.rooms} data-doors={traced.doors} data-preview={traced.preview ? 'yes' : 'no'}>
       <p>
-        <b>Traced automatically, check every room before saving.</b>{' '}
+        <b>Traced automatically, check every room before saving.</b>
         <span>
           {plural(traced.rooms, 'room')} and {plural(traced.doors, 'door')} from {traced.file}
           {traced.preview ? ' (preview: a recorded tracing, no model)' : ''}.
