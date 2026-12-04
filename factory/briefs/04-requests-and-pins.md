@@ -7,3 +7,7 @@
 Done when:
 - Requests on the dev site appear as pins; placing one writes the property and survives reload (shown in judge-path shots).
 - `forge lint`, typecheck, build pass.
+
+
+### Coordinator note (2026-12-04T03:50)
+Real-site evidence the coordinator could get without the owner's login: 04-demo-site-real-requests.png (Paseo browser, demo site, app 3.0.0) shows 21 real FAC requests in the Open requests panel, Jira's own status names (this project's workflow uses TO DO and WAITING FOR APPROVAL), 'No location yet' with 'Place on map', and the tag 'FAC requests from Jira' instead of 'Sample data'. The Paseo browser can't click inside the cross-origin app iframe, so placing a pin and checking it after reload on the real site waits on brief 02 (the owner's login), then: node app/e2e/judge-path.mjs --site demo --out app/proof/judge-path. Reviewers judge that half by the unit tests (property write and read, JQL mapping), the manifest (entityProperty module, scopes), the dev deploy and the judge-path self-test. Owed after 02 for 03 and 04: one real-site judge-path run.
