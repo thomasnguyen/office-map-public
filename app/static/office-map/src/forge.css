@@ -166,3 +166,48 @@
 .danger:hover {
   background: #ae2e24;
 }
+
+/* ---------- Confluence macro: the office guide (ui/Guide.tsx) ---------- */
+/* the macro iframe sizes itself to the content, so nothing is 100% tall here */
+html.in-guide,
+html.in-guide body,
+html.in-guide #root {
+  height: auto;
+  background: #fff;
+}
+.guide {
+  padding: 4px 2px 12px;
+  color: var(--ink);
+}
+.guide .macro-stage {
+  position: relative;
+  height: 440px;
+}
+.guide .guide-foot {
+  right: 14px;
+}
+.guide .small-text {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.guide .guide-groups li {
+  margin-top: 8px;
+  line-height: 1.45;
+}
+.guide .known-issues .link {
+  margin: 2px 0 6px;
+}
+.guide-error {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #ffeceb;
+  color: var(--alarm);
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .guide .guide-top,
+  .guide .cols {
+    grid-template-columns: 1fr;
+  }
+}

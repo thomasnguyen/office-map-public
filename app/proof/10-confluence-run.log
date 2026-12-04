@@ -1,0 +1,15 @@
+url: https://one-atlas-mxlo.atlassian.net/wiki/spaces/EO/pages/4227073
+source: FAC requests from Jira · click a room
+known issues: Known issues
+
+No room notes yet. Open requests by room:
+
+Open office · Level 1: 8 open requests. May be one problem, worth checking.
+FAC-272 (real request) · FAC-271 (real request) · FAC-268 (real request)
+--- console (office-map) ---
+error: [office-map] could not read the sample list: ForgeAppError: There was an error invoking the function - Resolver has no definition for 'sampleStatus'.
+    at l (https://cc-fe-bifrost.prod-east.frontend.public.atl-paas.net/assets/master/FocusAreaUpdateEditor.217afcf4.js:46:81150)
+    at async n (https://cc-fe-bifrost.prod-east.frontend.public.atl-paas.net/assets/master/FocusAreaUpdateEditor.217afcf4.js:46:81490)
+    at async https://cc-fe-bifrost.prod-east.frontend.public.atl-paas.net/assets/master/FocusAreaUpdateEditor.217afcf4.js:46:18130
+    at async https://cc-fe-bifrost.prod-east.frontend.public.atl-paas.net/assets/master/FocusAreaUpdateEditor.217afcf4.js:46:17702
+    at async https://cc-fe-bifrost.prod-east.frontend.public.atl-paas.net/assets/master/FocusAreaUpdateEditor.217afcf4.js:43:42626
