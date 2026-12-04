@@ -243,6 +243,11 @@ modules:
       unlicensedAccess:
         - customer
         - unlicensed
+  # brief 20: "Upload a floor plan" traces rooms in a queue consumer (a UI resolver only gets 25 s)
+  consumer:
+    - key: office-map-plan-trace-consumer
+      queue: office-map-plan-trace
+      function: plan-trace
   trigger:
     - key: office-map-copy-portal-spot
       function: copy-spot
@@ -259,6 +264,10 @@ modules:
       handler: index.portalHandler
     - key: copy-spot
       handler: index.copySpotHandler
+    # the floor plan reader: one picture per event, through the ai-proxy Worker (src/planTrace.js)
+    - key: plan-trace
+      handler: index.planTraceConsumer
+      timeoutSeconds: 180
     # the Rovo agent's actions
     - key: fn-get-repeat-problems
       handler: index.rovoGetRepeatProblems
@@ -317,6 +326,12 @@ permissions:
   content:
     styles:
       - unsafe-inline
+  # the floor plan reader's vision model (Cloudflare Workers AI behind the owner's ai-proxy Worker), from the
+  # backend only: AI_PROXY_URL and AI_PROXY_TOKEN are Forge environment variables, never sent to the page
+  external:
+    fetch:
+      backend:
+        - address: officemap-ai-proxy.corgi-quest.workers.dev
 app:
   # Jira stays the required app (it holds the requests); Confluence is optional, for the office guide macro
   compatibility:

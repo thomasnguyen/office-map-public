@@ -1,0 +1,140 @@
+{
+ "file": "harbourside-level-2-scan.jpg",
+ "width": 900,
+ "height": 656,
+ "planW": 20,
+ "planD": 12,
+ "rooms": [
+  {
+   "id": "l2-lounge",
+   "floor": 1,
+   "name": "Breakout lounge",
+   "kind": "lounge",
+   "x0": 0,
+   "z0": 0,
+   "x1": 6,
+   "z1": 5
+  },
+  {
+   "id": "l2-hall",
+   "floor": 1,
+   "name": "Stairs",
+   "kind": "hall",
+   "x0": 0,
+   "z0": 5,
+   "x1": 6,
+   "z1": 8
+  },
+  {
+   "id": "l2-library",
+   "floor": 1,
+   "name": "Quiet library",
+   "kind": "library",
+   "x0": 0,
+   "z0": 8,
+   "x1": 6,
+   "z1": 12
+  },
+  {
+   "id": "l2-open",
+   "floor": 1,
+   "name": "Open office",
+   "kind": "open",
+   "x0": 6,
+   "z0": 0,
+   "x1": 15,
+   "z1": 8
+  },
+  {
+   "id": "l2-board",
+   "floor": 1,
+   "name": "Boardroom",
+   "kind": "meeting",
+   "x0": 15,
+   "z0": 0,
+   "x1": 20,
+   "z1": 8
+  },
+  {
+   "id": "l2-print",
+   "floor": 1,
+   "name": "Print & storage",
+   "kind": "utility",
+   "x0": 6,
+   "z0": 8,
+   "x1": 10,
+   "z1": 12
+  },
+  {
+   "id": "l2-bath",
+   "floor": 1,
+   "name": "Bathrooms",
+   "kind": "bath",
+   "x0": 10,
+   "z0": 8,
+   "x1": 13.5,
+   "z1": 12
+  },
+  {
+   "id": "l2-wellness",
+   "floor": 1,
+   "name": "Wellness room",
+   "kind": "wellness",
+   "x0": 13.5,
+   "z0": 8,
+   "x1": 20,
+   "z1": 12
+  }
+ ],
+ "openings": [
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 3,
+   "z": 5,
+   "width": 1.6
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 3,
+   "z": 8,
+   "width": 1.6
+  },
+  {
+   "floor": 1,
+   "axis": "z",
+   "x": 6,
+   "z": 6.5,
+   "width": 1.6
+  },
+  {
+   "floor": 1,
+   "axis": "z",
+   "x": 15,
+   "z": 4,
+   "width": 1.2
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 8,
+   "z": 8,
+   "width": 1
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 11.7,
+   "z": 8,
+   "width": 1
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 14.3,
+   "z": 8,
+   "width": 0.9
+  }
+ ]
+}

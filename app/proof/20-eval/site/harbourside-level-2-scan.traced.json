@@ -1,0 +1,134 @@
+{
+ "tries": null,
+ "seconds": 11.2,
+ "traced": {
+  "planW": 20,
+  "planD": 14.5,
+  "rooms": [
+   {
+    "id": "l1-breakout-lounge",
+    "floor": 1,
+    "name": "Breakout Lounge",
+    "kind": "lounge",
+    "x0": 0,
+    "z0": 0,
+    "x1": 5,
+    "z1": 5.5
+   },
+   {
+    "id": "l1-open-office",
+    "floor": 1,
+    "name": "Open Office",
+    "kind": "open",
+    "x0": 5,
+    "z0": 0,
+    "x1": 14.5,
+    "z1": 5.5
+   },
+   {
+    "id": "l1-boardroom",
+    "floor": 1,
+    "name": "Boardroom",
+    "kind": "meeting",
+    "x0": 15,
+    "z0": 0,
+    "x1": 20,
+    "z1": 4
+   },
+   {
+    "id": "l1-stairs",
+    "floor": 1,
+    "name": "Stairs",
+    "kind": "hall",
+    "x0": 2.5,
+    "z0": 5.5,
+    "x1": 6,
+    "z1": 9
+   },
+   {
+    "id": "l1-quiet-library",
+    "floor": 1,
+    "name": "Quiet Library",
+    "kind": "library",
+    "x0": 0,
+    "z0": 9,
+    "x1": 6,
+    "z1": 14.5
+   },
+   {
+    "id": "l1-print-storage",
+    "floor": 1,
+    "name": "Print & Storage",
+    "kind": "utility",
+    "x0": 6,
+    "z0": 9,
+    "x1": 10.5,
+    "z1": 14.5
+   },
+   {
+    "id": "l1-bathrooms",
+    "floor": 1,
+    "name": "Bathrooms",
+    "kind": "bath",
+    "x0": 11,
+    "z0": 9,
+    "x1": 14,
+    "z1": 14.5
+   },
+   {
+    "id": "l1-wellness-room",
+    "floor": 1,
+    "name": "Wellness Room",
+    "kind": "wellness",
+    "x0": 14.5,
+    "z0": 9,
+    "x1": 20,
+    "z1": 14.5
+   }
+  ],
+  "openings": [
+   {
+    "floor": 1,
+    "axis": "z",
+    "x": 5,
+    "z": 2.8,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "x",
+    "x": 3.8,
+    "z": 5.5,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "x",
+    "x": 4.3,
+    "z": 9,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "z",
+    "x": 6,
+    "z": 11.8,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "z",
+    "x": 5,
+    "z": 2.8,
+    "width": 1.2
+   }
+  ],
+  "image": {
+   "x": -1.11,
+   "z": -0.81,
+   "w": 22.22,
+   "d": 16.11
+  },
+  "dropped": []
+ }
+}

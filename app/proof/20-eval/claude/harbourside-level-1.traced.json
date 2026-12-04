@@ -1,0 +1,174 @@
+{
+ "tries": 1,
+ "traced": {
+  "planW": 20,
+  "planD": 12,
+  "rooms": [
+   {
+    "id": "l1-kitchen",
+    "floor": 1,
+    "name": "Kitchen",
+    "kind": "kitchen",
+    "x0": 0,
+    "z0": 0,
+    "x1": 6,
+    "z1": 5
+   },
+   {
+    "id": "l1-open-office",
+    "floor": 1,
+    "name": "Open Office",
+    "kind": "open",
+    "x0": 6,
+    "z0": 0,
+    "x1": 15,
+    "z1": 8
+   },
+   {
+    "id": "l1-harbour",
+    "floor": 1,
+    "name": "Harbour",
+    "kind": "meeting",
+    "x0": 15,
+    "z0": 0,
+    "x1": 20,
+    "z1": 4
+   },
+   {
+    "id": "l1-summit",
+    "floor": 1,
+    "name": "Summit",
+    "kind": "meeting",
+    "x0": 15,
+    "z0": 4,
+    "x1": 20,
+    "z1": 8
+   },
+   {
+    "id": "l1-stairs",
+    "floor": 1,
+    "name": "Stairs",
+    "kind": "hall",
+    "x0": 0,
+    "z0": 5,
+    "x1": 6,
+    "z1": 8
+   },
+   {
+    "id": "l1-reception",
+    "floor": 1,
+    "name": "Reception",
+    "kind": "reception",
+    "x0": 0,
+    "z0": 8,
+    "x1": 6,
+    "z1": 12
+   },
+   {
+    "id": "l1-phone-booths",
+    "floor": 1,
+    "name": "Phone Booths",
+    "kind": "booth",
+    "x0": 6,
+    "z0": 8,
+    "x1": 10,
+    "z1": 12
+   },
+   {
+    "id": "l1-bathrooms",
+    "floor": 1,
+    "name": "Bathrooms",
+    "kind": "bath",
+    "x0": 10,
+    "z0": 8,
+    "x1": 13.5,
+    "z1": 12
+   },
+   {
+    "id": "l1-copy-it",
+    "floor": 1,
+    "name": "Copy & IT",
+    "kind": "utility",
+    "x0": 13.5,
+    "z0": 8,
+    "x1": 20,
+    "z1": 12
+   }
+  ],
+  "openings": [
+   {
+    "floor": 1,
+    "axis": "x",
+    "x": 3,
+    "z": 5,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "z",
+    "x": 6,
+    "z": 6.5,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "x",
+    "x": 3,
+    "z": 8,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "z",
+    "x": 15,
+    "z": 2,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "z",
+    "x": 15,
+    "z": 6,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "x",
+    "x": 8,
+    "z": 8,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "x",
+    "x": 11.8,
+    "z": 8,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "x",
+    "x": 14.3,
+    "z": 8,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "x",
+    "x": 3,
+    "z": 12,
+    "width": 1.2
+   }
+  ],
+  "image": {
+   "x": -1.85,
+   "z": -2.71,
+   "w": 23.7,
+   "d": 17.34
+  },
+  "dropped": []
+ },
+ "replies": [
+  "{\"is_floor_plan\":true,\"not_a_plan_reason\":\"\",\"rooms\":[{\"name\":\"Kitchen\",\"kind\":\"kitchen\",\"box\":[78,156,331,447]},{\"name\":\"Stairs\",\"kind\":\"hall\",\"box\":[78,447,331,618]},{\"name\":\"Reception\",\"kind\":\"reception\",\"box\":[78,618,331,848]},{\"name\":\"Open Office\",\"kind\":\"open\",\"box\":[331,156,711,618]},{\"name\":\"Harbour\",\"kind\":\"meeting\",\"box\":[711,156,922,386]},{\"name\":\"Summit\",\"kind\":\"meeting\",\"box\":[711,386,922,618]},{\"name\":\"Phone Booths\",\"kind\":\"booth\",\"box\":[331,618,500,848]},{\"name\":\"Bathrooms\",\"kind\":\"bath\",\"box\":[500,618,648,848]},{\"name\":\"Copy & IT\",\"kind\":\"utility\",\"box\":[648,618,922,848]}],\"front_door\":{\"room\":\"Reception\",\"side\":\"bottom\"},\"doors\":[[\"Kitchen\",\"Stairs\"],[\"Stairs\",\"Open Office\"],[\"Stairs\",\"Reception\"],[\"Open Office\",\"Harbour\"],[\"Open Office\",\"Summit\"],[\"Open Office\",\"Phone Booths\"],[\"Open Office\",\"Bathrooms\"],[\"Open Office\",\"Copy & IT\"]]}"
+ ]
+}

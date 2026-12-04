@@ -35,6 +35,12 @@
 //                           Refuses if the site already has a saved plan. Run office:reset after; a failed chain resets
 //                           by itself if this session saved
 //   office:reset            WRITES: "Reset to sample" in the builder: deletes the saved plan, every map shows the sample office
+//   office:upload:<file>@<w> builder: "Upload a floor plan" with a picture (a name in test/fixtures/plans/, or a path) and the
+//                           building's width in metres; waits for the traced draft. Saves nothing. Writes the draft to
+//                           $TRACE_OUT/<name>.traced.json when TRACE_OUT is set (e2e/plan-trace-eval.mjs --provider site)
+//   office:fix              builder: renames the first traced room the office didn't have to "Training room", a quiet room
+//   office:save             WRITES: "Save office" (says yes if the builder lists requests in removed rooms). office:reset after
+//   office:cancel           builder: Cancel, nothing saved
 //   shot:<file.png>         screenshot the page
 //   wait:<ms>               wait
 //   nav                     press "[": fold (or unfold) Jira's own sidebar, so the app gets the width
@@ -42,7 +48,7 @@
 //
 // Nothing is ever sent from the portal form. Exits 1 on the first failed action.
 import { chromium, request } from 'playwright'
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { queuePageUrl, DEFAULT_AUTH, readLocation, restoreLocation, LOCATION_PROP } from './lib.mjs'
 
@@ -107,9 +113,12 @@ export function parseAction(s) {
     case 'sample':
       if (arg !== 'load' && arg !== 'remove') throw new Error(`sample:load or sample:remove, got ${s}`)
       return { name, op: arg }
-    case 'office':
-      if (!['open', 'setup', 'reset'].includes(arg)) throw new Error(`office:open, office:setup or office:reset, got ${s}`)
+    case 'office': {
+      const up = arg.match(/^upload:(.+)@(\d+(?:\.\d+)?)$/)
+      if (up) return { name, op: 'upload', file: up[1], width: up[2] }
+      if (!['open', 'setup', 'reset', 'fix', 'save', 'cancel'].includes(arg)) throw new Error(`office:open, office:setup, office:reset, office:upload:<file>@<width>, office:fix, office:save or office:cancel, got ${s}`)
       return { name, op: arg }
+    }
     case 'room':
       if (!/^l[12]-[a-z0-9-]+$/.test(arg)) throw new Error(`room:<roomId> like l1-kitchen, got ${s}`)
       return { name, room: arg }
@@ -481,6 +490,67 @@ async function main() {
         await sleep(1200)
         const hasSaved = (await app.getByRole('button', { name: 'Reset to sample', exact: true }).count()) > 0
         if (a.op === 'open') return `office:open: builder open, ${hasSaved ? 'a saved plan' : 'nothing saved yet (the sample office shows)'}; ${await builder.getAttribute('data-rooms')} rooms on the grid`
+        if (a.op === 'upload') {
+          const file = existsSync(a.file) ? resolve(a.file) : resolve(dirname(new URL(import.meta.url).pathname), '../test/fixtures/plans', a.file)
+          if (!existsSync(file)) throw new Error(`no such floor plan: ${a.file}`)
+          await app.getByTestId('upload-plan').click()
+          const dialog = app.locator('[data-testid="builder-upload"]')
+          await dialog.waitFor({ timeout: 10_000 })
+          await app.getByTestId('upload-file').setInputFiles(file)
+          await app.getByTestId('upload-thumb').waitFor({ timeout: 30_000 })
+          await app.getByLabel('Building width in metres', { exact: true }).fill(a.width)
+          await app.getByLabel('Building depth in metres', { exact: true }).fill('')
+          const t0 = Date.now()
+          await dialog.getByRole('button', { name: 'Trace rooms', exact: true }).click()
+          const traced = app.locator('[data-testid="builder-traced"]')
+          const failed = dialog.locator('.b-upload-status.is-error')
+          await Promise.race([traced.waitFor({ timeout: 220_000 }), failed.waitFor({ timeout: 220_000 })])
+          if (await failed.count()) throw new Error(`the reader said: ${(await failed.textContent()).trim()}`)
+          const seconds = Math.round((Date.now() - t0) / 100) / 10
+          await sleep(1500)
+          const draft = await app.evaluate(() => window.__officeMapDraft?.())
+          if (process.env.TRACE_OUT && draft) {
+            mkdirSync(process.env.TRACE_OUT, { recursive: true })
+            const id = file.split('/').pop().replace(/\.\w+$/, '')
+            const f = draft.plan.floors[0].id
+            const traced = { planW: draft.plan.planW, planD: draft.plan.planD, rooms: draft.plan.rooms.filter((r) => r.floor === f), openings: draft.plan.openings.filter((o) => o.floor === f), image: draft.image, dropped: draft.traced?.dropped ?? [] }
+            writeFileSync(resolve(process.env.TRACE_OUT, `${id}.traced.json`), JSON.stringify({ tries: null, seconds, traced }, null, 1))
+          }
+          const names = draft ? draft.plan.rooms.map((r) => r.name).join(', ') : ''
+          return `office:upload: ${await traced.getAttribute('data-rooms')} rooms, ${await traced.getAttribute('data-doors')} doors traced from ${file.split('/').pop()} in ${seconds}s (unsaved draft): ${names}`
+        }
+        if (a.op === 'fix') {
+          const draft = await app.evaluate(() => window.__officeMapDraft?.())
+          const before = new Set(['l1-kitchen', 'l1-hall', 'l1-reception', 'l1-open', 'l1-harbour', 'l1-summit', 'l1-booths', 'l1-bath', 'l1-it', 'l1-open-office', 'l1-corridor', 'l1-bathrooms'])
+          const pick = draft?.plan.rooms.find((r) => !before.has(r.id)) ?? draft?.plan.rooms[0]
+          if (!pick) throw new Error('no room on the draft to fix')
+          await app.getByRole('radio', { name: 'Rooms', exact: true }).click()
+          await app.locator(`[data-room-id="${pick.id}"] .b-room-rect`).click()
+          const fields = app.locator('[data-testid="builder-room"]')
+          await fields.waitFor({ timeout: 5000 })
+          await fields.getByLabel('Name', { exact: true }).fill('Training room')
+          await fields.getByLabel('Kind of room', { exact: true }).selectOption('library')
+          await sleep(800)
+          return `office:fix: ${pick.name} (${pick.id}) is now "Training room" (${await fields.getAttribute('data-room')}), a quiet room`
+        }
+        if (a.op === 'cancel') {
+          await app.getByRole('button', { name: /^(Close|Cancel)$/ }).first().click()
+          await builder.waitFor({ state: 'detached', timeout: 15_000 })
+          return 'office:cancel: builder closed, nothing saved'
+        }
+        if (a.op === 'save') {
+          const rooms = await builder.getAttribute('data-rooms')
+          await app.getByRole('button', { name: 'Save office', exact: true }).click()
+          const ask = app.locator('[data-testid="builder-confirm"][data-kind="save"]')
+          const closed = app.locator('.app[data-office="saved"]')
+          await Promise.race([ask.waitFor({ timeout: 20_000 }), closed.waitFor({ timeout: 20_000 })]).catch(() => {})
+          if (await ask.count()) await ask.getByRole('button', { name: 'Save anyway', exact: true }).click()
+          await closed.waitFor({ timeout: 30_000 })
+          officeSaved = true
+          await app.locator('[data-testid="data-source"][data-source="jira"]').waitFor({ timeout }).catch(() => {})
+          await sleep(3000)
+          return `WROTE office:save: saved the office plan (${rooms} rooms); the map shows ${await app.locator('.app').getAttribute('data-office-rooms')} rooms`
+        }
         if (a.op === 'reset') {
           if (!hasSaved) {
             await app.getByRole('button', { name: /^(Close|Cancel)$/ }).click()

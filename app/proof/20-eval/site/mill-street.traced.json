@@ -1,0 +1,143 @@
+{
+ "tries": null,
+ "seconds": 15.4,
+ "traced": {
+  "planW": 30,
+  "planD": 18,
+  "rooms": [
+   {
+    "id": "l1-reception",
+    "floor": 1,
+    "name": "Reception",
+    "kind": "reception",
+    "x0": 0,
+    "z0": 0,
+    "x1": 5,
+    "z1": 6
+   },
+   {
+    "id": "l1-meeting-room-1",
+    "floor": 1,
+    "name": "Meeting room 1",
+    "kind": "meeting",
+    "x0": 5.5,
+    "z0": 0,
+    "x1": 10.5,
+    "z1": 6
+   },
+   {
+    "id": "l1-meeting-room-2",
+    "floor": 1,
+    "name": "Meeting room 2",
+    "kind": "meeting",
+    "x0": 11,
+    "z0": 0,
+    "x1": 15.5,
+    "z1": 6
+   },
+   {
+    "id": "l1-office",
+    "floor": 1,
+    "name": "Office",
+    "kind": "meeting",
+    "x0": 15.5,
+    "z0": 0,
+    "x1": 19.5,
+    "z1": 6
+   },
+   {
+    "id": "l1-kitchen",
+    "floor": 1,
+    "name": "Kitchen",
+    "kind": "kitchen",
+    "x0": 20,
+    "z0": 0,
+    "x1": 25,
+    "z1": 6
+   },
+   {
+    "id": "l1-bathrooms",
+    "floor": 1,
+    "name": "Bathrooms",
+    "kind": "bath",
+    "x0": 25,
+    "z0": 0,
+    "x1": 30,
+    "z1": 6
+   },
+   {
+    "id": "l1-corridor",
+    "floor": 1,
+    "name": "Corridor",
+    "kind": "hall",
+    "x0": 0,
+    "z0": 7,
+    "x1": 30,
+    "z1": 10
+   },
+   {
+    "id": "l1-open-office",
+    "floor": 1,
+    "name": "Open office",
+    "kind": "open",
+    "x0": 0,
+    "z0": 10,
+    "x1": 17,
+    "z1": 18
+   },
+   {
+    "id": "l1-phone-booths",
+    "floor": 1,
+    "name": "Phone booths",
+    "kind": "booth",
+    "x0": 17.5,
+    "z0": 10,
+    "x1": 20,
+    "z1": 15
+   },
+   {
+    "id": "l1-print-room",
+    "floor": 1,
+    "name": "Print room",
+    "kind": "utility",
+    "x0": 20.5,
+    "z0": 10,
+    "x1": 23.5,
+    "z1": 15
+   },
+   {
+    "id": "l1-boardroom",
+    "floor": 1,
+    "name": "Boardroom",
+    "kind": "meeting",
+    "x0": 23.5,
+    "z0": 10,
+    "x1": 30,
+    "z1": 18
+   }
+  ],
+  "openings": [
+   {
+    "floor": 1,
+    "axis": "x",
+    "x": 8.5,
+    "z": 10,
+    "width": 1
+   },
+   {
+    "floor": 1,
+    "axis": "z",
+    "x": 0,
+    "z": 3,
+    "width": 1.2
+   }
+  ],
+  "image": {
+   "x": -1.74,
+   "z": -1,
+   "w": 34.88,
+   "d": 20
+  },
+  "dropped": []
+ }
+}
