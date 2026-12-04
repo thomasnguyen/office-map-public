@@ -112,6 +112,12 @@ You should see `ok repeat: 3 listed: L2 Bathrooms; L1 Harbour; L1 Kitchen` and `
 
 `npm run dev` in `app/`, then `node app/e2e/local-shot.mjs <outDir> queue=#1040x684 room=@l1-harbour#1040x684 xray=+repeat+insight#1040x684 portal=portal@l1-kitchen#1000x900 guide=guide#1100x900`. It runs on the invented sample office in the browser, so it's for design work only, never proof of the real site. 1040x684 is the size of the app's frame in Jira at a 1440px window.
 
+## The other surfaces' fixed shot set (brief 26)
+
+**Local, no deploy:** `npx vite --config static/office-map/vite.config.ts --port 5194 --strictPort` in `app/`, then `node app/proof/26-local.mjs <outDir> [--only portal,guide,builder]`: sixteen shots of the help center panel (empty, a room and a kind, the hedged line, the duplicate box with a room note, added), the Confluence guide (wide, a room picked, a fixed-width page) and the room builder (empty, a confirm, the sample office, a room picked, doors, the upload dialog, a traced draft, a traced room picked), at 2x.
+
+**Demo site (writes: loads the sample office and saves one room note, removes both before it ends):** take the environment lock, then `node app/proof/26-site.mjs <round> [--settle <seconds>]` writes `app/proof/26-<round>-site/` and `run.log`. `node app/proof/26-pairs.mjs` tiles the before and after rounds side by side.
+
 ## The 3D scene's fixed shot set (brief 22)
 
 **Purpose:** the same six views of the model every time, for judging the scene: Level 1, Level 2, both floors, the stacked pair, a selected request, the help-center map.
@@ -190,6 +196,8 @@ You should see `ok portal: "Report a maintenance issue" form on help center 5, m
 
 **Selectors (inside the panel frame):** `[data-testid="portal-panel"]` with `data-show="yes|no|loading"`, `data-check="done"`, `data-dup="<KEY>"`, `data-join="joined"`. Spot: `[data-testid="portal-where"]` with `data-room`. Kind: `getByRole('radio', { name: 'Plumbing' })`. Duplicate: `[data-testid="portal-dup"]`. Add me: `getByRole('button', { name: 'Add me to FAC-123' })`, then `[data-testid="portal-joined"]`. Floor tabs: Level 1 and Level 2 only.
 
+**Layout (brief 26):** the panel reads as two more fields of JSM's form ("Where is it?", "What kind of problem?"). The map, the picked spot and the floor tabs are one frame (`.portal-frame`); `[data-testid="portal-where"]` is in its foot, with "Clear". A room note for the clicked room sits beside the map (`[data-testid="portal-room-note"]`, the card's header says "Facilities already know about this"). A sample request in the duplicate box carries the Sample tag instead of the "Sample:" prefix.
+
 **Preconditions:** the duplicate box only shows if there's an open request in that room and kind. The demo usually has none, so `drive.mjs` shows "none shown". `drive.mjs` deliberately has no "Add me" or send action: both write to real requests. To prove them, run `node app/e2e/judge-path.mjs --site demo --portal --out <dir>`. It creates a labelled duplicate, clicks Add me, sends, checks, and deletes everything it made.
 
 **Evidence:** `app/proof/14-drive/portal.png`, `app/proof/14-drive/portal-kitchen-plumbing.png`. Add me: `app/proof/06-judge-path-portal/`.
@@ -225,7 +233,7 @@ node app/e2e/drive.mjs --site demo queue sample:load note:make shot:/tmp/note.pn
 
 **Drive:** `node app/e2e/drive.mjs --site demo guide shot:/tmp/guide.png` (read-only). It opens the test page "Sample: Office guide (Office Map test)" whose URL is in `app/proof/10-page-url.txt`; `node app/e2e/confluence-guide.mjs` makes that page if it's missing.
 
-**Selectors (inside the macro frame):** `[data-testid="office-guide"]`, `[data-testid="known-issues"]` (room notes are `.rnote` inside it), `[data-testid="data-source"]`, the same floor tabs.
+**Selectors (inside the macro frame):** `[data-testid="office-guide"]` (with `data-view="1|2|all"`), `[data-testid="known-issues"]` (room notes are `.rnote` inside it), `[data-testid="data-source"]` (in the caption under the map since brief 26), the same floor tabs. Its styles are in `ui/guide.css` (`g-` classes).
 
 **Evidence:** `app/proof/11-shots/5-confluence-guide.png`.
 
@@ -247,7 +255,7 @@ You should see `WROTE office:setup: saved "Sample: Office Map test office" (5 ro
 
 **Selectors (inside the app frame):** the app root `.app[data-office="sample|saved"][data-office-rooms]`; the button `[data-testid="setup-office"]`; the builder `[data-testid="office-builder"]` with `data-floor`, `data-rooms`, `data-doors`, `data-dirty`, `data-busy`; the grid `svg[data-testid="builder-grid"]` with `data-px-per-m`, `data-origin-x`, `data-origin-y` (plan metres to pixels: origin + metres x px-per-m, from the svg's top-left); rooms `[data-room-id]`, edge handles `[data-edge="x0|x1|z0|z1"]`; the picked room's fields `[data-testid="builder-room"][data-room]` (labels "Name", "Kind of room"); width and depth by label "Width in metres" / "Depth in metres"; confirms `[data-testid="builder-confirm"][data-kind="save|reset|sample|blank"]`; the preview `[data-testid="builder-preview"]`.
 
-**Evidence:** `app/proof/19-REPORT.md`, `app/proof/19-site/` (demo run, Dec 4), `app/proof/19-local/`.
+**Evidence:** `app/proof/19-REPORT.md`, `app/proof/19-site/` (demo run, Dec 4), `app/proof/19-local/`. The look since brief 26: `app/proof/26-REPORT.md` (the hint `.b-hint` is under the grid; the ways to start over are text buttons, `.b-quiet`; the room list shows each room's area).
 
 **Gotchas:**
 - Room ids follow the name until the room is first saved, then never change. A drawn room called "Kitchen" is `l1-kitchen`, the same id as the sample's Kitchen, so requests placed there stay placed.

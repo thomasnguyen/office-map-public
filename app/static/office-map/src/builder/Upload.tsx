@@ -94,26 +94,32 @@ export function UploadDialog() {
 
         <div className={pic ? 'b-drop has-pic' : 'b-drop'} onDragOver={(e) => e.preventDefault()} onDrop={(e) => (e.preventDefault(), !busy && void pick(e.dataTransfer.files[0]))}>
           {pic ? <img src={pic.underlay} alt={`The uploaded floor plan, ${file?.name}`} data-testid="upload-thumb" /> : <span className="b-drop-hint">{step.kind === 'reading' ? 'Opening…' : 'PNG, JPEG or a one-page PDF'}</span>}
-          <button className="ghost small" disabled={busy} onClick={() => input.current?.click()}>
-            {pic ? 'Choose another file' : 'Choose a file'}
-          </button>
+          <div className="b-drop-file">
+            {file && pic && <span className="b-drop-name">{file.name}</span>}
+            <button className={pic ? 'b-quiet' : 'ghost small'} disabled={busy} onClick={() => input.current?.click()}>
+              {pic ? 'Choose another file' : 'Choose a file'}
+            </button>
+          </div>
           <input ref={input} type="file" accept={ACCEPT} hidden data-testid="upload-file" onChange={(e) => void pick(e.target.files?.[0])} />
-          {file && pic && <span className="b-drop-name">{file.name}</span>}
         </div>
 
         <div className="b-row b-upload-size">
           <label className="b-num">
             <span>Building width</span>
-            <input aria-label="Building width in metres" type="number" inputMode="decimal" step={0.5} min={LIMITS.minSide} max={LIMITS.maxSide} value={width} disabled={busy} onChange={(e) => setWidth(e.target.value)} />
-            <i aria-hidden>m</i>
+            <span className="b-unit">
+              <input aria-label="Building width in metres" type="number" inputMode="decimal" step={0.5} min={LIMITS.minSide} max={LIMITS.maxSide} value={width} disabled={busy} onChange={(e) => setWidth(e.target.value)} />
+              <i aria-hidden>m</i>
+            </span>
           </label>
           <span className="b-times" aria-hidden>
             ×
           </span>
           <label className="b-num">
             <span>Depth</span>
-            <input aria-label="Building depth in metres" type="number" inputMode="decimal" step={0.5} min={LIMITS.minSide} max={LIMITS.maxSide} placeholder="auto" value={depth} disabled={busy} onChange={(e) => setDepth(e.target.value)} />
-            <i aria-hidden>m</i>
+            <span className="b-unit">
+              <input aria-label="Building depth in metres" type="number" inputMode="decimal" step={0.5} min={LIMITS.minSide} max={LIMITS.maxSide} placeholder="auto" value={depth} disabled={busy} onChange={(e) => setDepth(e.target.value)} />
+              <i aria-hidden>m</i>
+            </span>
           </label>
         </div>
         <p className="b-upload-help">Outside wall to outside wall. Leave the depth empty to follow the drawing.</p>
