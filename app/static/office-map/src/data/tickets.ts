@@ -23,6 +23,8 @@ export interface Ticket {
   /** people added to the request besides the reporter */
   participants: number
   channel: Channel
+  /** a request "Load sample office" created on the site: invented, its summary starts "Sample:" */
+  sample?: boolean
 }
 
 export const CATEGORIES: Record<Category, { label: string; color: string; noun: string }> = {

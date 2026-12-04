@@ -1,0 +1,40 @@
+
+> office-map@0.1.0 test
+> node --test "test/*.test.mjs"
+
+✔ JQL reads one project, newest first, and refuses anything that is not a project key (1.070333ms)
+✔ property path is the issue property endpoint, key escaped (0.092625ms)
+✔ JSM status categories map to the three map states; the pill keeps Jira's own name (0.287625ms)
+✔ a stored spot is used only if the room exists and x, z are numbers (0.07775ms)
+✔ pin colour guess from the words; unknown words are Other (0.584959ms)
+✔ requests from the search become tickets with their spots; no spot means "Place on map" (0.379958ms)
+✔ pages through the search with nextPageToken (0.894458ms)
+✔ if Jira ignores `properties` in the search, each spot is read from the issue (0.199917ms)
+✔ placing writes officeMap.location, and the next load (a reload) shows the pin (0.274791ms)
+✔ a spot outside the plan is refused before any call (0.346375ms)
+✔ Jira errors come back in words, with the HTTP status (0.368625ms)
+✔ scopes: read and write Jira work, app storage, nothing else (0.874584ms)
+✔ officeMap.location is indexed for JQL: room, x, z (0.215458ms)
+✔ loads the prototype office: 25 requests, labelled, "Sample:" summaries, spots, and the same statuses (10.257209ms)
+✔ undo deletes exactly the 25 it created; real requests survive, including one labelled office-map-sample by hand (1.195333ms)
+✔ a stale key (deleted by hand already) is skipped, not an error, and nothing else is touched (0.714875ms)
+✔ the record alone is not enough: a recorded issue that lost its label or mark, or moved project, is kept (1.021792ms)
+✔ a tampered record naming real requests deletes nothing (0.141625ms)
+✔ a record for another project, or a malformed one, counts as no record (0.0815ms)
+✔ a failed delete stays in the record so the next undo tries again (0.571458ms)
+✔ loading twice is refused while sample requests exist (0.456167ms)
+✔ transitions come from the workflow: a resolution screen is filled, a two-step workflow is walked (1.544875ms)
+✔ a workflow with no Done status: the requests are still created and the ones that should be resolved stay open, named (0.668917ms)
+✔ no Labels field on the create screen: created without the label, undo relies on the record and the sample mark (0.734291ms)
+✔ a create screen with a field the sample cannot fill: refused before anything is created (0.132083ms)
+✔ partly failed bulk create: the ones made are recorded and mapped to the right sample request (0.377375ms)
+✔ if the record cannot be saved, the requests just created are deleted again (0.421125ms)
+✔ issue type: Service request first, never a sub-task (0.087209ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 98.963417

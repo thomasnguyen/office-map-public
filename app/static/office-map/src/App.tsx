@@ -64,16 +64,19 @@ function SourceTag() {
   const source = useStore((s) => s.source)
   const key = useStore((s) => s.projectKey)
   const count = useStore((s) => s.tickets.length)
+  const samples = useStore((s) => s.tickets.filter((t) => t.sample).length)
+  const standIn = useStore((s) => s.standIn)
+  const where = standIn ? ' (local stand-in, not a site)' : ''
   const text =
     source === 'loading'
       ? 'Loading requests…'
       : source === 'jira'
-        ? `${key} requests from Jira`
-        : key
-          ? `Sample data · ${key} has no requests yet`
-          : 'Sample data'
+        ? count === 0
+          ? `${key} has no requests yet${where}`
+          : `${key} requests from Jira${where}${samples ? ` · ${samples} sample` : ''}`
+        : 'Sample data'
   return (
-    <span data-testid="data-source" data-source={source} data-count={source === 'loading' ? undefined : count}>
+    <span data-testid="data-source" data-source={source} data-count={source === 'loading' ? undefined : count} data-sample={source === 'loading' ? undefined : samples}>
       {text}
     </span>
   )

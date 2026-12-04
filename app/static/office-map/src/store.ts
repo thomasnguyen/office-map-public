@@ -4,13 +4,15 @@ import { SEED_NOTES, type RoomNote } from './data/notes'
 import { SEED_TICKETS, type Category, type Ticket } from './data/tickets'
 import { computeInsights } from './insights'
 import { fetchRequests, saveLocation } from './data/jira'
-import { inForge, jiraFetch, projectKey } from './forge'
+import { loadSampleOffice, removeSampleOffice } from './data/sample'
+import { STAND_IN, inJira, jiraFetch, projectKey, sampleStore } from './forge'
 
 export type View = FloorId | 'all'
 
 /**
- * Where the requests on the map come from. 'sample': the invented office (outside Jira, or the
- * project has no requests yet), always labelled as sample. 'jira': the project's real requests.
+ * Where the requests on the map come from. 'sample': the invented office kept in this browser
+ * (outside Jira), always labelled as sample. 'jira': the project's requests, read from Jira. Among
+ * them can be sample requests "Load sample office" created; each of those is marked `sample`.
  */
 export type Source = 'loading' | 'sample' | 'jira'
 
@@ -63,6 +65,18 @@ interface State {
   /** request keys whose new spot is being written to Jira right now */
   saving: Record<string, true>
   loadRequests: () => Promise<void>
+  /** true when the requests come from the self-test's local stand-in, not a real site */
+  standIn: boolean
+  /** how many sample requests Office Map created in this project (from app storage) */
+  sampleCount: number
+  /** "Load sample office" or its undo is running */
+  sampleBusy: 'load' | 'remove' | null
+  /** what the running load or undo is doing, in words */
+  sampleProgress: string | null
+  /** how the last load or undo went, in words */
+  sampleMessage: string | null
+  loadSample: () => Promise<void>
+  removeSample: () => Promise<void>
   view: View
   history: boolean
   mode: 'browse' | 'report' | 'place'
@@ -190,10 +204,11 @@ function openingDrops(tickets: Ticket[]): Record<string, number> {
 }
 
 // Inside Jira, start empty and load the project's requests; never flash the sample office first.
-const forge = inForge()
+const forge = inJira()
 const initial = forge ? [] : load()
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 export const useStore = create<State>((set, get) => ({
   tickets: initial,
@@ -202,20 +217,69 @@ export const useStore = create<State>((set, get) => ({
   jiraError: null,
   saving: {},
 
+  standIn: STAND_IN,
+  sampleCount: 0,
+  sampleBusy: null,
+  sampleProgress: null,
+  sampleMessage: null,
+
   loadRequests: async () => {
     if (!forge) return
     let key: string | null = null
     try {
       key = await projectKey()
-      const tickets = await fetchRequests(jiraFetch, key)
-      if (tickets.length) return set({ tickets, source: 'jira', projectKey: key, jiraError: null, drops: openingDrops(tickets) })
-      // an empty project: the sample office, labelled as sample (brief 05 adds "Load sample office")
-      const sample = load()
-      set({ tickets: sample, notes: loadNotes(), source: 'sample', projectKey: key, jiraError: null, drops: openingDrops(sample) })
+      // an empty project shows an empty map and "Load sample office"; nothing invented is shown as if it were on the site
+      const [tickets, record] = await Promise.all([
+        fetchRequests(jiraFetch, key),
+        sampleStore.get(key).catch((e) => {
+          console.error('[office-map] could not read the sample record:', e)
+          return null
+        }),
+      ])
+      set({ tickets, source: 'jira', projectKey: key, jiraError: null, drops: openingDrops(tickets), sampleCount: record?.issues.length ?? 0 })
     } catch (e) {
       console.error('[office-map] could not read requests:', e)
       set({ tickets: [], source: 'jira', projectKey: key, jiraError: `Couldn't read ${key ?? 'the'} requests. ${message(e)}` })
     }
+  },
+
+  loadSample: async () => {
+    const key = get().projectKey
+    if (!forge || !key || get().sampleBusy) return
+    set({ sampleBusy: 'load', sampleProgress: 'Starting…', sampleMessage: null, jiraError: null })
+    try {
+      const r = await loadSampleOffice(jiraFetch, sampleStore, key, (sampleProgress) => set({ sampleProgress }))
+      const parts = [`Added ${plural(r.created.length, 'sample request')} to ${key}.`]
+      if (r.resolved) parts.push(`${r.resolved} moved to a Done status through ${key}'s workflow.`)
+      if (r.notMoved.length) parts.push(`${plural(r.notMoved.length, 'request')} stayed in ${key}'s first status: ${r.notMoved[0].why}.`)
+      if (r.createErrors.length) parts.push(`Jira refused some: ${r.createErrors[0]}`)
+      if (!r.labelled) parts.push(`${key}'s create screen has no Labels field, so they aren't labelled; their summaries still start with "Sample:".`)
+      set({ sampleMessage: parts.join(' ') })
+    } catch (e) {
+      console.error('[office-map] could not load the sample office:', e)
+      set({ jiraError: `The sample office wasn't added. ${message(e)}` })
+    }
+    set({ sampleBusy: null, sampleProgress: null })
+    await get().loadRequests()
+  },
+
+  removeSample: async () => {
+    const key = get().projectKey
+    if (!forge || !key || get().sampleBusy) return
+    set({ sampleBusy: 'remove', sampleProgress: 'Starting…', sampleMessage: null, jiraError: null, selectedTicket: null, selectedRoom: null, mode: 'browse', placingKey: null })
+    try {
+      const r = await removeSampleOffice(jiraFetch, sampleStore, key, (sampleProgress) => set({ sampleProgress }))
+      const parts = [`Deleted ${plural(r.deleted.length, 'sample request')}. Other ${key} requests weren't touched.`]
+      if (r.gone.length) parts.push(`${plural(r.gone.length, 'was', 'were')} already deleted.`)
+      if (r.kept.length) parts.push(`Left ${r.kept.map((k) => k.key).join(', ')} alone: ${r.kept[0].why}.`)
+      if (r.failed.length) parts.push(`Couldn't delete ${r.failed.map((k) => k.key).join(', ')}: ${r.failed[0].why}. Try again later.`)
+      set({ sampleMessage: parts.join(' ') })
+    } catch (e) {
+      console.error('[office-map] could not remove the sample office:', e)
+      set({ jiraError: `The sample requests weren't removed. ${message(e)}` })
+    }
+    set({ sampleBusy: null, sampleProgress: null })
+    await get().loadRequests()
   },
   view: 1,
   history: false,

@@ -11,6 +11,11 @@
 // 5. the app frame requests a missing file on another origin (a 404): expect exit 1.
 // 6. a page with no canvas: expect exit 1 (missing element).
 // 7. no auth file: expect exit 0 and no screenshots.
+// 8. the app on its local stand-in for Jira (`?standin`): a FAC project with three requests, one labelled
+//    office-map-sample by hand. --sample-office loads the sample office, then removes it: expect exit 0,
+//    11 screenshots, the same three requests before and after.
+// 9. the same on an empty stand-in project (`?standin=empty`), like a judge's new site: nothing to place,
+//    so 8 screenshots, and no requests left after the undo.
 import { createServer } from 'node:http'
 import { readFile, mkdtemp, mkdir, writeFile } from 'node:fs/promises'
 import { existsSync, readdirSync } from 'node:fs'
@@ -56,7 +61,7 @@ const host = await serve((req, res) => {
     ? '<!doctype html><title>no app</title><p>queue page without Office Map</p>'
     : `<!doctype html><title>Queue</title><style>body{margin:0}iframe{position:fixed;inset:0;border:0;width:100%;height:100%}</style>
        <script>console.error("selftest: host page noise")</script>
-       <iframe src="${cdnUrl}/${u.searchParams.get('inject') ? '?inject=' + u.searchParams.get('inject') : ''}"></iframe>`
+       <iframe src="${cdnUrl}/${u.searchParams.get('inject') ? '?inject=' + u.searchParams.get('inject') : u.searchParams.has('standin') ? '?standin=' + u.searchParams.get('standin') : ''}"></iframe>`
   res.writeHead(200, { 'content-type': 'text/html' }).end(html)
 })
 hostUrl = `http://localhost:${host.address().port}` // different origin from the 127.0.0.1 "CDN"
@@ -73,6 +78,8 @@ const cases = [
   { name: 'app-404-other-origin', url: `${hostUrl}/?inject=cross404`, auth: emptyAuth, wantExit: 1, wantText: 'selftest-missing-on-another-origin.png' },
   { name: 'missing-canvas', url: `${hostUrl}/no-canvas`, auth: emptyAuth, wantExit: 1, wantText: 'no visible 3D canvas', extra: ['--timeout', '5000'] },
   { name: 'no-auth', url: `${hostUrl}/`, auth: join(outRoot, 'does-not-exist.json'), wantExit: 0, wantShots: 0 },
+  { name: 'sample-office-standin', url: `${hostUrl}/?standin`, auth: emptyAuth, wantExit: 0, wantShots: 11, wantText: 'other requests, same as before', extra: ['--sample-office'] },
+  { name: 'sample-office-empty-standin', url: `${hostUrl}/?standin=empty`, auth: emptyAuth, wantExit: 0, wantShots: 8, wantText: '0 other requests, same as before', extra: ['--sample-office'] },
 ]
 /** async, so this process keeps serving the pages while the judge path loads them */
 function run(argv) {
