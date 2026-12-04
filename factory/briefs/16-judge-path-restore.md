@@ -9,3 +9,7 @@ The judge-path test's "place on map" step puts a pin on the first real open requ
 
 Done when:
 - Two gate-style runs of judge-path leave the census of `officeMap.location` values on FAC identical before and after.
+
+
+### Coordinator note (2026-12-04T07:22)
+Merged: the coordinator resolved conflicts with 11 (kept both: the restore wrapper plus 11's showList; drive flags and finally blocks combined). Gate PASS with 'read officeMap.location on 21 listed ... put back'. The last leftover (FAC-272 from the 07:17 gate run for 11) was removed by the coordinator under the lock; the census is 0 locations, SAME as census-final.
