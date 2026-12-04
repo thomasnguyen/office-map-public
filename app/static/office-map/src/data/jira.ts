@@ -9,6 +9,9 @@
 // tests run it against a fake Jira (app/test/jira.test.mjs) and the app passes the bridge's requestJira.
 import { ROOMS } from './office.ts'
 import type { Category, Channel, Status, Ticket } from './tickets.ts'
+import { APP_PROPERTY_KEY, guessCategory, parsePanelProperty } from '../../../../shared/portal.js'
+
+export { guessCategory }
 
 export const LOCATION_PROPERTY = 'officeMap.location'
 /**
@@ -61,7 +64,8 @@ export function searchBody(projectKey: string, nextPageToken?: string) {
   return {
     jql: requestsJql(projectKey),
     fields: FIELDS,
-    properties: [LOCATION_PROPERTY, SAMPLE_PROPERTY],
+    // the app-id property is where the help center's map panel leaves its spot (shared/portal.js)
+    properties: [LOCATION_PROPERTY, SAMPLE_PROPERTY, APP_PROPERTY_KEY],
     maxResults: 100,
     ...(nextPageToken ? { nextPageToken } : {}),
   }
@@ -89,21 +93,6 @@ export function parseLocation(raw: unknown): PinLocation | null {
 export function locationValue(loc: PinLocation): PinLocation {
   const r = (n: number) => Math.round(n * 100) / 100
   return { roomId: loc.roomId, x: r(loc.x), z: r(loc.z) }
-}
-
-/**
- * Map colour from the words in the request. JSM requests don't carry the map's six kinds, so this is
- * a guess used only for the pin colour and icon; anything it can't place is "Other".
- */
-export function guessCategory(text: string): Category {
-  const s = text.toLowerCase()
-  if (/\b(hdmi|projector|screen|monitor|tv|display|speaker|microphone|camera|video|zoom|av)\b/.test(s)) return 'av'
-  if (/\b(toilet|tap|sink|leak\w*|drip\w*|water|drain\w*|flood\w*|plumb\w*|pipe|dishwasher)\b/.test(s)) return 'plumbing'
-  if (/\b(cold|freezing|hot|warm|heat\w*|cool\w*|air ?con\w*|a\/c|hvac|temperature|thermostat|draft|draught)\b/.test(s)) return 'hvac'
-  if (/\b(light|lights|bulb|power|socket|outlet|electric\w*|flicker\w*|badge|plug|burnt|burning)\b/.test(s)) return 'electrical'
-  if (/\b(clean\w*|spill\w*|stain\w*|bins?|rubbish|trash|mess|dirty|smell\w*|vacuum)\b/.test(s)) return 'cleaning'
-  if (/\b(chair|desk|table|sofa|couch|furniture|shelf|shelves|cabinet|drawer|wobbl\w*|locker)\b/.test(s)) return 'furniture'
-  return 'other'
 }
 
 /** JSM status categories: To Do -> waiting, In Progress -> in progress, Done -> resolved. */
@@ -141,11 +130,12 @@ export function issueToTicket(issue: JiraIssue, now: number, location: PinLocati
   const created = f.created ? Date.parse(f.created) : NaN
   const summary = f.summary ?? '(no summary)'
   const sample = parseSampleMarker(issue.properties?.[SAMPLE_PROPERTY])
+  const panel = parsePanelProperty(issue.properties?.[APP_PROPERTY_KEY])
   return {
     key: issue.key,
     summary,
     // a sample request keeps the kind of problem it had in the sample office; a real one gets the guess
-    category: sample?.category ?? guessCategory(`${f.issuetype?.name ?? ''} ${summary}`),
+    category: sample?.category ?? panel?.category ?? guessCategory(`${f.issuetype?.name ?? ''} ${summary}`),
     status: statusOf(f.status),
     statusName: f.status?.name,
     roomId: location?.roomId ?? null,
@@ -195,8 +185,10 @@ export async function fetchRequests(fetch: JiraFetch, projectKey: string, now = 
   // Jira returns a `properties` object on each issue when it honoured the request. If none came
   // back at all, ask for each spot directly rather than show every request as unplaced.
   const honoured = issues.some((i) => i.properties !== undefined)
+  // A request raised in the help center has its spot in the panel's property until the trigger copies
+  // it to officeMap.location (src/portal.js); read either, officeMap.location first.
   const locations = honoured
-    ? issues.map((i) => parseLocation(i.properties?.[LOCATION_PROPERTY]))
+    ? issues.map((i) => parseLocation(i.properties?.[LOCATION_PROPERTY]) ?? parseLocation(parsePanelProperty(i.properties?.[APP_PROPERTY_KEY])))
     : await Promise.all(issues.map((i) => readLocation(fetch, i.key)))
   return issues.slice(0, MAX_REQUESTS).map((i, n) => issueToTicket(i, now, locations[n]))
 }

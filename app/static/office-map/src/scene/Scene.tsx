@@ -2,7 +2,7 @@ import { CameraControls, Html } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { FLOOR_GAP, FLOOR_NAMES, PLAN_D, PLAN_W, WALL_H, toWorldX, toWorldZ, type Room } from '../data/office'
+import { FLOOR_GAP, FLOOR_NAMES, PLAN_D, PLAN_W, ROOMS, WALL_H, toWorldX, toWorldZ, type Room } from '../data/office'
 import { CATEGORIES } from '../data/tickets'
 import { computeInsights, type Insight } from '../insights'
 import { noteFor, useStore } from '../store'
@@ -101,6 +101,29 @@ function CameraDirector() {
   })
 
   return <CameraControls ref={ref} makeDefault minDistance={4} maxDistance={90} maxPolarAngle={Math.PI * 0.47} smoothTime={0.5} />
+}
+
+/**
+ * For the judge-path script only: where a point of a room is on the canvas right now, in CSS pixels
+ * from the canvas's top-left, so the script can click the map the way a person does (the click still
+ * goes through the 3D picking). `fx`/`fz` are 0..1 across the room. Only there when the script set
+ * `window.__officeMapE2E` before the page loaded (Playwright's addInitScript); never in normal use.
+ */
+function ScreenProbe() {
+  const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
+  useEffect(() => {
+    if (!(window as unknown as { __officeMapE2E?: boolean }).__officeMapE2E) return
+    const w = window as unknown as { __officeMapScreenPoint?: (roomId: string, fx?: number, fz?: number) => { x: number; y: number } | null }
+    w.__officeMapScreenPoint = (roomId, fx = 0.5, fz = 0.5) => {
+      const room = ROOMS.find((r) => r.id === roomId)
+      if (!room) return null
+      const p = new THREE.Vector3(toWorldX(room.x0 + (room.x1 - room.x0) * fx), room.floor === 2 ? lift.y : 0, toWorldZ(room.z0 + (room.z1 - room.z0) * fz)).project(camera)
+      return { x: ((p.x + 1) / 2) * size.width, y: ((1 - p.y) / 2) * size.height }
+    }
+    return () => void delete w.__officeMapScreenPoint
+  }, [camera, size])
+  return null
 }
 
 /** drives Level 2's lift and the x-ray amount every frame */
@@ -371,6 +394,7 @@ export function Scene() {
           <DraftPin />
           {insight && <XrayPipe key={insight.id} insight={insight} />}
           <CameraDirector />
+          <ScreenProbe />
         </Canvas>
       </LabelLayer.Provider>
       <div ref={layer} className="label-layer" />

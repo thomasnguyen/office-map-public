@@ -7,6 +7,7 @@ import {
   LOCATION_PROPERTY, fetchRequests, guessCategory, issueToTicket, parseLocation, propertyPath,
   readLocation, requestsJql, saveLocation, searchBody, statusOf,
 } from '../static/office-map/src/data/jira.ts'
+import { APP_PROPERTY_KEY } from '../shared/portal.js'
 
 const NOW = Date.parse('2026-12-03T12:00:00Z')
 
@@ -70,7 +71,7 @@ test('JQL reads one project, newest first, and refuses anything that is not a pr
   assert.throws(() => requestsJql('FAC" OR project = "HR'))
   assert.throws(() => requestsJql('fac'))
   const body = searchBody('FAC', 'tok')
-  assert.deepEqual(body.properties, ['officeMap.location', 'officeMap.sample'])
+  assert.deepEqual(body.properties, ['officeMap.location', 'officeMap.sample', APP_PROPERTY_KEY])
   assert.deepEqual(body.fields, ['summary', 'status', 'created', 'reporter', 'issuetype'])
   assert.equal(body.nextPageToken, 'tok')
   assert.equal('nextPageToken' in searchBody('FAC'), false)
@@ -114,7 +115,7 @@ test('requests from the search become tickets with their spots; no spot means "P
   const jira = fakeJira({ issues: SITE })
   const tickets = await fetchRequests(jira.fetch, 'FAC', NOW)
   assert.equal(jira.calls.length, 1, 'one search call, spots came back with it')
-  assert.deepEqual(jira.calls[0].body.properties, ['officeMap.location', 'officeMap.sample'])
+  assert.deepEqual(jira.calls[0].body.properties, ['officeMap.location', 'officeMap.sample', APP_PROPERTY_KEY])
   assert.deepEqual(tickets.map((t) => t.key), ['FAC-3', 'FAC-2', 'FAC-1'])
   const [a, b, c] = tickets
   assert.deepEqual([a.roomId, a.x, a.z], ['l1-harbour', 17.5, 2])

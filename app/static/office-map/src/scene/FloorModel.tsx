@@ -148,6 +148,12 @@ function RoomSlab({ room, visible, inColumn }: { room: Room; visible: boolean; i
   )
 }
 
+/**
+ * Where a room's label sits front to back (0 = back wall, 1 = front). Narrow rooms side by side get
+ * staggered so their labels don't run into each other on a small map ("Phone booths" / "Bathrooms").
+ */
+const LABEL_DEPTH: Record<string, number> = { 'l1-booths': 0.3, 'l1-bath': 0.72, 'l2-print': 0.3, 'l2-bath': 0.72 }
+
 export function FloorModel({ floor, visible, showLabels, column }: { floor: FloorId; visible: boolean; showLabels: boolean; column: Set<string> | null }) {
   const group = useRef<THREE.Group>(null)
   const labels = useLabelLayer()
@@ -193,7 +199,7 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
       {rooms.map((room) => (
         <Html portal={labels}
           key={room.id}
-          position={[toWorldX((room.x0 + room.x1) / 2), 0.1, toWorldZ(room.kind === 'hall' ? room.z1 - 0.6 : (room.z0 + room.z1) / 2)]}
+          position={[toWorldX((room.x0 + room.x1) / 2), 0.1, toWorldZ(room.kind === 'hall' ? room.z1 - 0.6 : room.z0 + (room.z1 - room.z0) * (LABEL_DEPTH[room.id] ?? 0.5))]}
           center
           zIndexRange={[10, 0]}
           style={{ pointerEvents: 'none' }}

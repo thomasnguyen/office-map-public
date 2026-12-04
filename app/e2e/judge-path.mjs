@@ -6,21 +6,26 @@
 // With --sample-office it then clicks "Load sample office", checks the sample requests arrive labelled
 // as sample, clicks "Remove sample requests", confirms, and checks only those went: the project's other
 // requests are the same before and after. This creates and deletes issues on the site.
+// With --portal it walks the help center instead (e2e/portal-path.mjs): raises a request through the
+// map panel on the raise-request form, checks its spot is saved on the issue, and "Add me" on a
+// duplicate it made for the purpose. Every request it raises says "Sample:" and is labelled
+// office-map-sample; it deletes them (by key, from this run) and checks the project is as it was.
 // Writes numbered 1440x900 screenshots and summary.json to --out.
 // Exits 1 on a console error from the app, a missing element or a login wall.
 // Exits 0 with no shots if there's no saved login yet (run save-session.mjs first).
 //
 //   node app/e2e/judge-path.mjs --out <dir> [--site dev|demo] [--project FAC] [--url <page>]
-//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office]
+//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal]
 //
 // --strict also fails on console errors from Jira's own page, not only from the Office Map frame.
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { parseArgs, queuePageUrl, DEFAULT_AUTH } from './lib.mjs'
+import { parseArgs, queuePageUrl, appId, DEFAULT_AUTH } from './lib.mjs'
+import { runPortal } from './portal-path.mjs'
 
 const args = parseArgs(process.argv.slice(2), {
-  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool',
+  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool',
 })
 if (!args.out) { console.error('usage: judge-path.mjs --out <dir> [--site dev|demo]'); process.exit(2) }
 const outDir = resolve(args.out)
@@ -101,6 +106,33 @@ let source = null
 let sourceText = null
 let placed = null
 let sampleOffice = null
+let portal = null
+let portalOrigin = null
+
+/** The first frame with `selector` in it (the Forge iframes load late). */
+async function findFrameWith(selector) {
+  const until = Date.now() + timeout
+  while (Date.now() < until) {
+    for (const f of page.frames()) {
+      if (await f.locator(selector).count().catch(() => 0)) {
+        portalOrigin ??= new URL(f.url()).origin
+        return f
+      }
+    }
+    await page.waitForTimeout(500)
+  }
+  throw new Error(`nothing matching ${selector} in any frame after ${timeout} ms`)
+}
+
+if (args.portal) {
+  console.log(`Judge path, help center: ${new URL(target).origin}`)
+  // turns on the map's screen probe (window.__officeMapScreenPoint) in every frame, for this run only
+  await context.addInitScript(() => { window.__officeMapE2E = true })
+  portal = await runPortal({
+    page, context, step, shot, timeout, authFile, appId: appId(), queueUrl: target, findFrame: findFrameWith, log: (m) => console.log(m),
+    origin: new URL(target).origin, projectKey: args.project ?? 'FAC',
+  })
+} else {
 console.log(`Judge path: ${target}`)
 await step('open-queue-page', async () => {
   await page.goto(target, { waitUntil: 'domcontentloaded', timeout })
@@ -139,6 +171,7 @@ await (async () => {
 })() &&
 await placeAndReload() &&
 (!args['sample-office'] || await loadAndUndoSample())
+}
 
 /** The data tag's numbers and the keys of the real (not sample) requests in the queue right now. */
 async function snapshot() {
@@ -263,14 +296,14 @@ async function placeAndReload() {
 }
 
 // Sort errors: the app's own frame (or everything with --strict) fails the run; Jira's own noise is listed.
-const appOrigin = app ? new URL(app.url()).origin : null
+const appOrigin = app ? new URL(app.url()).origin : portalOrigin
 const fromApp = (e) => appOrigin && (e.url.startsWith(appOrigin) || (e.kind === 'exception' && e.text.includes(appOrigin)) ||
   (failedBy.has(e.url) && failedBy.get(e.url) === app))
 const blocking = errors.filter((e) => args.strict || fromApp(e) || (app && app === page.mainFrame()))
 const hostNoise = errors.filter((e) => !blocking.includes(e))
 
 const summary = {
-  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice,
+  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal,
   shots, failures, appConsoleErrors: blocking, hostPageConsoleErrors: hostNoise.length,
 }
 writeFileSync(resolve(outDir, 'summary.json'), JSON.stringify(summary, null, 2))

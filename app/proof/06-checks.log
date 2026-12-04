@@ -1,0 +1,11 @@
+== typecheck
+> office-map@0.1.0 typecheck
+> tsc -p static/office-map/tsconfig.json
+
+== build
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 177ms
+== forge lint
+
+No issues found.
+

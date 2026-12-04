@@ -42,7 +42,7 @@ function readConfig() {
   return JSON.parse(readFileSync(file, 'utf8'))
 }
 
-function appId() {
+export function appId() {
   const m = readFileSync(resolve(appDir, 'manifest.yml'), 'utf8').match(/ari:cloud:ecosystem::app\/([0-9a-f-]+)/)
   if (!m) throw new Error('no app id in manifest.yml')
   return m[1]
