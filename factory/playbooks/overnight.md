@@ -46,3 +46,11 @@ If a tab or you hit a usage limit: `node factory/loop.mjs pause claude` (or `cod
 Nothing blocks on them except: logins and anything only a human can do (say exactly what), anything public, billing. Everything else: act and log.
 
 **Reply each iteration in three lines:** counts by state · what closed and its proof · what's waiting on the owner.
+
+## Speed mode (owner's call, 2026-12-04)
+It's a hackathon entry: the owner cares about the look, the app generally working, and speed. Not about gritty details.
+- **Two lanes at once** when briefs don't depend on each other. Give them a shared data contract in their prompts, and merge `main` into a lane before its checks. Run the scripted gate for one lane at a time. Lanes share the development environment, so each worker redeploys right before its real-site run.
+- **One reviewer**: `<id> · Review: Opus` only, at the hackathon bar. FAIL only for a Done-when line not shown working on the real site, something visibly broken or ugly, an honesty-rule break, or real data or privacy harm. Everything else is a note. No Astra, no tie-break.
+- **One send-back.** If it still fails, the coordinator decides: merge with the note, or block. Don't run a second full round for nits.
+- **Workers**: medium thinking, a few unit tests rather than suites, one real-site click-through as proof, about 30 minutes per brief.
+- Keep the safety rules that protect real data: label test data, delete only what you created, and never touch secrets.
