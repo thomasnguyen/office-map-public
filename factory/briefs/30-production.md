@@ -8,3 +8,7 @@ Operational, done by the Stage 1 orchestrator (permissions in `factory/playbooks
 
 Done when:
 - `forge variables list -e production` shows both variables (token encrypted), the production deploy succeeded, and the install link is recorded in README.md, FOR-REVIEWERS.md and docs/devpost/story.md.
+
+
+### Coordinator note (2026-12-04T19:48)
+Done 2026-12-04. New office_map token minted, Worker hash updated, encrypted AI_PROXY_TOKEN set in development and production (same token), AI_PROXY_URL set in production. Proxy proven by a read-only trace on the demo site (8 rooms, 19 s). Production deployed twice (before and after brief 31). Sharing with anyone on; link in factory/state/install-link.txt and README, FOR-REVIEWERS, judges.md, story.md. Install page: support/privacy/terms at officemap-1pt.pages.dev (Cloudflare Pages, owner-approved), stores personal data Yes, no email shown. Screenshot factory/state/proof/30-distribution-settings.png.
