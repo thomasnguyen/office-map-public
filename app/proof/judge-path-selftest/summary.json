@@ -1,12 +1,12 @@
 {
-  "target": "http://localhost:56072/",
-  "finishedAt": "2026-12-04T03:13:59.247Z",
-  "appFrame": "http://127.0.0.1:56071/",
-  "fps": 3,
+  "target": "http://localhost:56822/",
+  "finishedAt": "2026-12-04T03:25:09.725Z",
+  "appFrame": "http://127.0.0.1:56821/",
+  "fps": 2,
   "shots": [
     {
       "file": "01-queue-page-office-map.png",
-      "note": "Office Map on the queue page, Level 1, 3 fps"
+      "note": "Office Map on the queue page, Level 1, 2 fps"
     },
     {
       "file": "02-level-2.png",

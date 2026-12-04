@@ -45,7 +45,18 @@ const errors = []
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push({ kind: 'console', text: m.text(), url: m.location().url || '' })
 })
-page.on('pageerror', (e) => errors.push({ kind: 'exception', text: String(e.stack || e), url: '' }))
+// weberror, not pageerror: it carries the throwing script's URL, so a throw of a non-Error (a string,
+// a rejected promise) from the Office Map frame is still matched to the app origin.
+context.on('weberror', (w) => {
+  const e = w.error()
+  errors.push({ kind: 'exception', text: String(e?.stack || e?.message || e), url: w.location()?.url || '' })
+})
+/** Failed requests and the frame that made them. Chromium logs "Failed to load resource" with the
+ *  resource's URL as the location, which can be on another origin than the frame that asked for it. */
+const failedBy = new Map()
+const noteFailed = (req) => { try { failedBy.set(req.url(), req.frame()) } catch { /* service worker request */ } }
+page.on('response', (r) => { if (r.status() >= 400) noteFailed(r.request()) })
+page.on('requestfailed', noteFailed)
 
 const shots = []
 const failures = []
@@ -115,7 +126,8 @@ await (async () => {
 
 // Sort errors: the app's own frame (or everything with --strict) fails the run; Jira's own noise is listed.
 const appOrigin = app ? new URL(app.url()).origin : null
-const fromApp = (e) => appOrigin && (e.url.startsWith(appOrigin) || (e.kind === 'exception' && e.text.includes(appOrigin)))
+const fromApp = (e) => appOrigin && (e.url.startsWith(appOrigin) || (e.kind === 'exception' && e.text.includes(appOrigin)) ||
+  (failedBy.has(e.url) && failedBy.get(e.url) === app))
 const blocking = errors.filter((e) => args.strict || fromApp(e) || (app && app === page.mainFrame()))
 const hostNoise = errors.filter((e) => !blocking.includes(e))
 
@@ -129,5 +141,5 @@ await browser.close()
 for (const e of blocking) console.error(`console ${e.kind}: ${e.text.split('\n')[0]}  (${e.url || 'no url'})`)
 if (hostNoise.length) console.log(`(${hostNoise.length} console errors from the host page outside Office Map, not counted. --strict fails on them.)`)
 const ok = failures.length === 0 && blocking.length === 0
-console.log(`${ok ? 'PASS' : 'FAIL'}: ${shots.length} screenshots in ${outDir}, ${failures.length} failed steps, ${blocking.length} app console errors`)
+console.log(`${ok ? 'PASS' : 'FAIL'}: ${shots.length} screenshots in ${outDir}, ${failures.length} failed steps, ${blocking.length} failing console errors`)
 process.exit(ok ? 0 : 1)

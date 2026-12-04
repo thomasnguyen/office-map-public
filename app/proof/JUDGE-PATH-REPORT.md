@@ -3,7 +3,7 @@
 ## What's built
 - `app/e2e/save-session.mjs [--site dev|demo]`: opens a headed Chromium at Office Map's queue page. The owner logs in. When the window closes (or Enter is pressed in the terminal), it writes the session to `<main repo>/factory/state/auth.json` (mode 600, gitignored) and prints only the cookie count.
 - `app/e2e/judge-path.mjs --out <dir> [--site dev|demo]`: loads that session, opens the queue page and finds the frame that holds the 3D canvas (the Forge iframe on Jira). It waits for the floor tabs, the "Sample data" tag and the first fps reading, then takes 4 numbered 1440x900 shots: Level 1, Level 2, Both floors, back to Level 1. It also writes `summary.json`.
-  - Exits 1 on: a failed step (missing canvas or tab), a console error or uncaught exception from the Office Map frame, or a redirect to an Atlassian login page (expired session).
+  - Exits 1 on: a failed step (missing canvas or tab), a redirect to an Atlassian login page (expired session), or an error from the Office Map frame. That means a console error logged by the frame, or an uncaught exception or unhandled rejection whose script is on the frame's origin. Exceptions come from `context.on('weberror')`, which gives the script URL even when a string is thrown rather than an Error. A "Failed to load resource" error counts as the app's when the app frame made that request, even on another origin. The script records the requesting frame of every response at 400 or above and every failed request.
   - Console errors from Jira's own page are counted but don't fail the run. Jira logs its own errors, which would make the check fail every time. `--strict` makes them fail the run too.
   - No `auth.json`: it prints where it looked and the login command, then exits 0 with no shots.
 - `app/e2e/selftest.mjs`: proves the above without a login (see below).
@@ -11,13 +11,18 @@
 - `playwright` 1.65.2 added to devDependencies. Scripts: `npm run e2e:browsers | e2e:session | e2e:judge | e2e:selftest`.
 
 ## Proven
-- `node --check` passes on all four files. `npm run typecheck`, `npm run build` and `forge lint` ("No issues found") pass.
+- `node --check` passes on all four files in `app/e2e/`. `npm run typecheck`, `npm run build` and `forge lint` ("No issues found") pass.
 - No-session path: `node app/e2e/judge-path.mjs --out /tmp/jp` printed `No saved login at factory/state/auth.json` and exited 0 (`judge-path-selftest/no-session-run.log`).
-- Local self-test, `node app/e2e/selftest.mjs`: SELFTEST PASS, 4 of 4 cases (`judge-path-selftest/selftest.log`). It serves the real built app on 127.0.0.1 inside an iframe on a localhost "host page" (different origin, like Jira and the Forge CDN):
-  1. App in iframe, host page logs its own console error: exit 0, 4 screenshots, 1 host error counted but not failed.
-  2. App frame logs a console error: exit 1, and the error is named.
-  3. Page with no canvas: exit 1, "no visible 3D canvas in any frame".
-  4. No auth file: exit 0, 0 screenshots.
+- Local self-test, `node app/e2e/selftest.mjs`: SELFTEST PASS, 7 of 7 cases (`judge-path-selftest/selftest.log`). It serves the real built app on 127.0.0.1 inside an iframe on a localhost "host page" (different origin, like Jira and the Forge CDN). The host page always logs one console error of its own.
+  1. Clean app in iframe: exit 0, 4 screenshots, the host error counted but not failed.
+  2. Same with `--strict`: exit 1, the host error named.
+  3. App frame logs a console error: exit 1.
+  4. App frame throws a string: exit 1.
+  5. App frame loads an image that 404s on another origin (the host's): exit 1, the URL named.
+  6. Page with no canvas: exit 1, "no visible 3D canvas in any frame".
+  7. No auth file: exit 0, 0 screenshots.
+  Cases 3 to 6 must also print the expected error text, so a crash for another reason doesn't count as a pass.
+- The self-test doesn't cover unhandled rejections, Errors thrown with `new Error`, or a 404 on the app's own origin. The review's scratch harness (`/tmp/jp-tiebreak/harness.mjs`) covers them: run against this lane, all four exited 1, but that harness isn't part of the lane.
 - Screenshots from case 1: `judge-path-selftest/01-queue-page-office-map.png` … `04-back-to-level-1.png`, plus `summary.json`. The map is 640px tall by design (`forge.css` fixes the height for Jira's iframe), so the bottom of each 900px shot is white.
 - Headless fps is 3 to 21. That's software WebGL (SwiftShader), not a real-site number.
 

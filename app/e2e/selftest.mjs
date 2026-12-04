@@ -5,9 +5,12 @@
 //
 // 1. host page on one origin with the app in an iframe on another, like Jira and the Forge CDN.
 //    The host page logs a console error of its own: expect exit 0 and 4 screenshots.
-// 2. same, but the app frame logs a console error: expect exit 1.
-// 3. a page with no canvas: expect exit 1 (missing element).
-// 4. no auth file: expect exit 0 and no screenshots.
+// 2. same, with --strict: the host page's error fails the run, expect exit 1.
+// 3. the app frame logs a console error: expect exit 1.
+// 4. the app frame throws a string (not an Error): expect exit 1.
+// 5. the app frame requests a missing file on another origin (a 404): expect exit 1.
+// 6. a page with no canvas: expect exit 1 (missing element).
+// 7. no auth file: expect exit 0 and no screenshots.
 import { createServer } from 'node:http'
 import { readFile, mkdtemp, mkdir, writeFile } from 'node:fs/promises'
 import { existsSync, readdirSync } from 'node:fs'
@@ -23,19 +26,24 @@ if (!existsSync(join(build, 'index.html'))) { console.error(`no build at ${build
 const args = parseArgs(process.argv.slice(2), { out: 'str' })
 const outRoot = resolve(args.out ?? (await mkdtemp(join(tmpdir(), 'jp-selftest-'))))
 
+let hostUrl = ''
+const INJECT = {
+  consoleError: () => '<script>console.error("selftest: error inside the app frame")</script>',
+  throwString: () => '<script>setTimeout(() => { throw "selftest: string thrown in the app frame" }, 50)</script>',
+  cross404: () => `<img src="${hostUrl}/selftest-missing-on-another-origin.png">`,
+}
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json' }
 function serve(handler) {
   return new Promise((ok) => { const s = createServer(handler); s.listen(0, '127.0.0.1', () => ok(s)) })
 }
-// "Forge CDN": the built app. ?error=1 adds a console.error inside the app frame.
+// "Forge CDN": the built app. ?inject=<key> adds a script or tag that misbehaves inside the app frame.
 const cdn = await serve(async (req, res) => {
   const u = new URL(req.url, 'http://x')
   const path = u.pathname === '/' ? '/index.html' : u.pathname
   try {
     let body = await readFile(join(build, path))
-    if (path === '/index.html' && u.searchParams.get('error')) {
-      body = body.toString().replace('<head>', '<head><script>console.error("selftest: error inside the app frame")</script>')
-    }
+    const inject = INJECT[u.searchParams.get('inject')]
+    if (path === '/index.html' && inject) body = body.toString().replace('<head>', '<head>' + inject())
     res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(body)
   } catch { res.writeHead(404).end() }
 })
@@ -43,14 +51,15 @@ const cdnUrl = `http://127.0.0.1:${cdn.address().port}`
 // "Jira": a host page that frames the app and logs an error of its own, like Jira's console does.
 const host = await serve((req, res) => {
   const u = new URL(req.url, 'http://x')
+  if (u.pathname !== '/' && u.pathname !== '/no-canvas') return res.writeHead(404).end()
   const html = u.pathname === '/no-canvas'
     ? '<!doctype html><title>no app</title><p>queue page without Office Map</p>'
     : `<!doctype html><title>Queue</title><style>body{margin:0}iframe{position:fixed;inset:0;border:0;width:100%;height:100%}</style>
        <script>console.error("selftest: host page noise")</script>
-       <iframe src="${cdnUrl}/${u.searchParams.get('error') ? '?error=1' : ''}"></iframe>`
+       <iframe src="${cdnUrl}/${u.searchParams.get('inject') ? '?inject=' + u.searchParams.get('inject') : ''}"></iframe>`
   res.writeHead(200, { 'content-type': 'text/html' }).end(html)
 })
-const hostUrl = `http://localhost:${host.address().port}` // different origin from the 127.0.0.1 "CDN"
+hostUrl = `http://localhost:${host.address().port}` // different origin from the 127.0.0.1 "CDN"
 
 await mkdir(outRoot, { recursive: true })
 const emptyAuth = join(outRoot, 'empty-auth.json')
@@ -58,7 +67,10 @@ await writeFile(emptyAuth, JSON.stringify({ cookies: [], origins: [] }))
 const jp = resolve(here, 'judge-path.mjs')
 const cases = [
   { name: 'app-in-iframe', url: `${hostUrl}/`, auth: emptyAuth, wantExit: 0, wantShots: 4 },
-  { name: 'app-console-error', url: `${hostUrl}/?error=1`, auth: emptyAuth, wantExit: 1, wantText: 'selftest: error inside the app frame' },
+  { name: 'host-error-strict', url: `${hostUrl}/`, auth: emptyAuth, wantExit: 1, wantText: 'selftest: host page noise', extra: ['--strict'] },
+  { name: 'app-console-error', url: `${hostUrl}/?inject=consoleError`, auth: emptyAuth, wantExit: 1, wantText: 'selftest: error inside the app frame' },
+  { name: 'app-throws-string', url: `${hostUrl}/?inject=throwString`, auth: emptyAuth, wantExit: 1, wantText: 'string thrown in the app frame' },
+  { name: 'app-404-other-origin', url: `${hostUrl}/?inject=cross404`, auth: emptyAuth, wantExit: 1, wantText: 'selftest-missing-on-another-origin.png' },
   { name: 'missing-canvas', url: `${hostUrl}/no-canvas`, auth: emptyAuth, wantExit: 1, wantText: 'no visible 3D canvas', extra: ['--timeout', '5000'] },
   { name: 'no-auth', url: `${hostUrl}/`, auth: join(outRoot, 'does-not-exist.json'), wantExit: 0, wantShots: 0 },
 ]
