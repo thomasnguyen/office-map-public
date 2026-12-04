@@ -6,3 +6,7 @@
 
 Done when:
 - `node app/e2e/judge-path.mjs --out /tmp/jp` runs; with a session it writes at least 2 screenshots of the real site.
+
+
+### Coordinator note (2026-12-04T03:15)
+The 'with a session it writes at least 2 screenshots of the real site' half of Done when depends on brief 02 (the owner's one login, a human row that doesn't hold up the queue). Reviewers judge it by the local self-test (built app in a cross-origin iframe) and the no-session path. The real-site run is owed after 02: node app/e2e/judge-path.mjs --site demo --out /tmp/jp. The dev-site project key FAC is unverified.
