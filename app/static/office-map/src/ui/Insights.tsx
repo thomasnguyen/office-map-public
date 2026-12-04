@@ -8,8 +8,8 @@ import { REPEAT_MIN, WINDOW_DAYS, computeInsights } from '../insights'
 import { noteFor, useStore } from '../store'
 import { BackIcon, CloseIcon } from './icons'
 import { NoteIcon } from './Note'
-import { CategoryIcon } from './Queue'
-import { useRepeatList } from './repeatList'
+import { CategoryIcon, useChatOpen } from './Queue'
+import { NARROW, useRepeatList } from './repeatList'
 
 export function Insights() {
   const tickets = useStore((s) => s.tickets)
@@ -23,6 +23,8 @@ export function Insights() {
   // inside Jira the list starts as a pill, so the office is what you see first
   const hidden = useRepeatList((s) => s.hidden)
   const setHidden = useRepeatList((s) => s.setHidden)
+  // the agent's chat takes the right of a narrow map: the list steps back for it, as it does for a room
+  const chatOpen = useChatOpen()
   if (insights.length === 0 || mode !== 'browse') return null
   const activeInsight = insights.find((i) => i.id === active)
 
@@ -48,7 +50,7 @@ export function Insights() {
     )
 
   // one supporting panel at a time: with a room open, the list steps back to a pill
-  if (hidden || roomOpen)
+  if (hidden || roomOpen || (NARROW() && chatOpen))
     return (
       <button className="insights-pill" onClick={() => setHidden(false)} data-testid="repeat-problems" data-state="pill" data-count={insights.length}>
         <span className="pill-dot" /> {insights.length === 1 ? '1 repeat problem' : `${insights.length} repeat problems`}
@@ -68,15 +70,14 @@ export function Insights() {
           <CategoryIcon category={i.category} />
           <div>
             <div className="ins-h">{i.title}</div>
-            <div className="ins-n">{i.count} requests</div>
+            <div className="ins-n">
+              {i.count} {CATEGORIES[i.category].noun} requests
+            </div>
             {i.stacked && (
               <div className="ins-s">
                 {i.stacked.count} more directly {i.stacked.room.floor < i.room.floor ? 'below' : 'above'} on {FLOOR_NAMES[i.stacked.room.floor]}
               </div>
             )}
-            <div className="ins-w">
-              {CATEGORIES[i.category].label} · last {WINDOW_DAYS} days
-            </div>
             {noteFor(notes, i.room.id, i.category) && (
               <div className="ins-known">
                 <NoteIcon size={14} /> Has a room note
@@ -86,7 +87,7 @@ export function Insights() {
         </button>
       ))}
       <div className="ins-foot">
-        {REPEAT_MIN}+ requests of one kind in one room within {WINDOW_DAYS} days
+        {REPEAT_MIN} or more requests of one kind in one room, last {WINDOW_DAYS} days
       </div>
     </div>
   )

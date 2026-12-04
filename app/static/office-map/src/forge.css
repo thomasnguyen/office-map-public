@@ -268,34 +268,6 @@
   font-size: 11.5px;
 }
 
-/* Confluence guide: "Not working right now" as whole rows */
-.guide .guide-row {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: start;
-  padding: 7px 0;
-  line-height: 1.4;
-  border-top: 1px solid #ebecf0;
-}
-.guide .guide-row:first-child {
-  border-top: 0;
-}
-.guide .guide-row .category-icon {
-  margin-top: 2px;
-}
-.guide .guide-row-sum {
-  display: block;
-  color: var(--ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.guide .guide-row-status {
-  font-size: 12px;
-  white-space: nowrap;
-}
-
 /* read out, not drawn */
 .vh {
   position: absolute;
@@ -539,57 +511,4 @@ html.in-guide #root {
 .guide {
   padding: 4px 2px 12px;
   color: var(--ink);
-}
-.guide .macro-stage {
-  position: relative;
-  height: 440px;
-}
-.guide .guide-foot {
-  right: 14px;
-}
-.macro-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.guide .small-text {
-  font-size: 12px;
-  line-height: 1.5;
-}
-.guide .guide-groups li {
-  margin-top: 0;
-  padding: 8px 0;
-  line-height: 1.45;
-  border-top: 1px solid #ebecf0;
-}
-.guide .guide-groups li:first-child {
-  border-top: 0;
-}
-.guide .guide-count {
-  float: right;
-  font-size: 12px;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-.guide .plain.links {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 16px;
-}
-.guide .known-issues .link {
-  margin: 2px 0 6px;
-}
-.guide-error {
-  margin: 12px 0 0;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: #ffeceb;
-  color: var(--alarm);
-  font-size: 13px;
-}
-@media (max-width: 760px) {
-  .guide .guide-top,
-  .guide .cols {
-    grid-template-columns: 1fr;
-  }
 }

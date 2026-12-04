@@ -29,6 +29,6 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 22-scene-nine | done | ui | The 3D office, to a 9 |
 | 23-readme-partysim | done | docs | The README, built like PartySim's |
 | 24-perf | running | hard | Quiet when idle, instant when switching floors |
-| 25-panels-clean | running | ui | The queue page, cleaner everywhere |
+| 25-panels-clean | done | ui | The queue page, cleaner everywhere |
 | 26-surfaces-clean | done | ui | Help center, Confluence guide and room builder, cleaner |
 | 27-fable-review | queued | ui | Fable reviews the whole app and fixes what it finds |
