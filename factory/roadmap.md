@@ -41,3 +41,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 36-one-click-tour | done | ui | One click to try it, and a tour inside the app |
 | 37-tour-polish | done | ui | The tour lands in one click each |
 | 37b-fresh-shots | doing | ui | Guide screenshots from the fresh site (brief 37 item 6) |
+| 38-create-space | doing | ui hard | No service space? Office Map makes one |
