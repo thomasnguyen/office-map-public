@@ -4,7 +4,7 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 
 | id | status | tags | title |
 |---|---|---|---|
-| 00-accounts | gate |  | Atlassian account, dev site, API token, forge login, Rovo demo site |
+| 00-accounts | done |  | Atlassian account, dev site, API token, forge login, Rovo demo site |
 | 01-forge-hello-3d | queued | hard | Forge app: the prototype's 3D office on a JSM queue page, deployed to the dev site |
 | 03-judge-path | queued |  | Judge-path test: install-to-demo click-through with screenshots on the dev site |
 | 02-browser-session | human | | Save a logged-in browser session for screenshots and judge-path tests |

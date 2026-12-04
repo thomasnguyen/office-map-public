@@ -5,7 +5,7 @@ set -e
 HERE=${0:A:h}
 REPO=${HERE:h:h}
 AGENTS=~/Library/LaunchAgents
-PATHS="/opt/homebrew/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+PATHS="/opt/homebrew/opt/node@24/bin:/opt/homebrew/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 mkdir -p "$AGENTS" "$REPO/factory/state"
 for job in tick digest; do
   plist="$AGENTS/com.officemap.factory.$job.plist"
