@@ -6,6 +6,9 @@
 // With --sample-office it then clicks "Load sample office", checks the sample requests arrive labelled
 // as sample, clicks "Remove sample requests", confirms, and checks only those went: the project's other
 // requests are the same before and after. This creates and deletes issues on the site.
+// With --notes it walks room notes (e2e/notes-path.mjs): loads the sample office, resolves a sample
+// request, saves and approves a room note, checks it on the room and on the help center form, then
+// deletes that note and removes the sample office.
 // With --portal it walks the help center instead (e2e/portal-path.mjs): raises a request through the
 // map panel on the raise-request form, checks its spot is saved on the issue, and "Add me" on a
 // duplicate it made for the purpose. Every request it raises says "Sample:" and is labelled
@@ -15,7 +18,7 @@
 // Exits 0 with no shots if there's no saved login yet (run save-session.mjs first).
 //
 //   node app/e2e/judge-path.mjs --out <dir> [--site dev|demo] [--project FAC] [--url <page>]
-//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal]
+//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes]
 //
 // --strict also fails on console errors from Jira's own page, not only from the Office Map frame.
 import { chromium } from 'playwright'
@@ -23,9 +26,10 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs, queuePageUrl, appId, DEFAULT_AUTH } from './lib.mjs'
 import { runPortal } from './portal-path.mjs'
+import { runNotes } from './notes-path.mjs'
 
 const args = parseArgs(process.argv.slice(2), {
-  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool',
+  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool',
 })
 if (!args.out) { console.error('usage: judge-path.mjs --out <dir> [--site dev|demo]'); process.exit(2) }
 const outDir = resolve(args.out)
@@ -72,9 +76,9 @@ page.on('requestfailed', noteFailed)
 const shots = []
 const failures = []
 let n = 0
-async function shot(name, note) {
+async function shot(name, note, target = page) {
   const file = `${String(++n).padStart(2, '0')}-${name}.png`
-  await page.screenshot({ path: resolve(outDir, file) })
+  await target.screenshot({ path: resolve(outDir, file) })
   shots.push({ file, note })
   console.log(`  ${file}  ${note}`)
 }
@@ -108,6 +112,7 @@ let placed = null
 let sampleOffice = null
 let portal = null
 let portalOrigin = null
+let notes = null
 
 /** The first frame with `selector` in it (the Forge iframes load late). */
 async function findFrameWith(selector) {
@@ -124,7 +129,14 @@ async function findFrameWith(selector) {
   throw new Error(`nothing matching ${selector} in any frame after ${timeout} ms`)
 }
 
-if (args.portal) {
+if (args.notes) {
+  console.log(`Judge path, room notes: ${new URL(target).origin}`)
+  await context.addInitScript(() => { window.__officeMapE2E = true })
+  notes = await runNotes({
+    page, context, step, shot, timeout, authFile, queueUrl: target, findFrame: findFrameWith, log: (m) => console.log(m),
+    origin: new URL(target).origin, projectKey: args.project ?? 'FAC',
+  })
+} else if (args.portal) {
   console.log(`Judge path, help center: ${new URL(target).origin}`)
   // turns on the map's screen probe (window.__officeMapScreenPoint) in every frame, for this run only
   await context.addInitScript(() => { window.__officeMapE2E = true })
@@ -303,7 +315,7 @@ const blocking = errors.filter((e) => args.strict || fromApp(e) || (app && app =
 const hostNoise = errors.filter((e) => !blocking.includes(e))
 
 const summary = {
-  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal,
+  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes,
   shots, failures, appConsoleErrors: blocking, hostPageConsoleErrors: hostNoise.length,
 }
 writeFileSync(resolve(outDir, 'summary.json'), JSON.stringify(summary, null, 2))

@@ -3,6 +3,7 @@
 // Outside Forge (`?portal` in vite dev or the self-test) a local preview answers instead, and says so.
 import { PANEL_FIELD, panelValue } from '../../../../shared/portal.js'
 import type { Category } from '../data/tickets'
+import type { StoredNote } from '../data/notes'
 import { inForge } from '../forge'
 
 /** Shown only when the customer can already open that request in the help center (src/portal.js). */
@@ -81,4 +82,13 @@ export async function openRequest(key: string): Promise<void> {
   const id = ctx.extension?.portal?.id
   if (id == null) return
   await b.router.navigate(`/servicedesk/customer/portal/${encodeURIComponent(String(id))}/${encodeURIComponent(key)}`)
+}
+
+/** The room's approved notes, newest first (src/notes.js getRoomNotes; drafts never reach the help center). */
+export async function roomNotes(roomId: string): Promise<StoredNote[]> {
+  if (LOCAL_PREVIEW) {
+    if (roomId !== 'l1-kitchen') return []
+    return [{ id: 'note-preview', roomId, text: "The dishwasher's drain filter clogs. If it stops draining midweek, clear the filter before calling a plumber.", author: 'Local preview', fromKey: null, createdAt: new Date().toISOString(), approved: true, category: 'plumbing' }]
+  }
+  return (await (await bridge()).invoke('getRoomNotes', { roomId })) as StoredNote[]
 }

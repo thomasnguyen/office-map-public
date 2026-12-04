@@ -6,6 +6,7 @@
 import { DEFAULT_PROJECT_KEY, isProjectKey, type JiraFetch } from './data/jira'
 import { parseBatch, type BeginResult, type SampleStore } from './data/sample'
 import { standIn, standInFetch, standInStore } from './standin'
+import type { StoredNote } from './data/notes'
 
 /** True inside a Forge Custom UI iframe. */
 export function inForge(): boolean {
@@ -55,3 +56,36 @@ export async function projectKey(): Promise<string> {
   const key = ctx.extension?.project?.key
   return typeof key === 'string' && isProjectKey(key) ? key : DEFAULT_PROJECT_KEY
 }
+
+/** Room notes in app storage (src/notes.js). The stand-in and the sample office outside Jira keep them in this tab. */
+export interface NotesApi {
+  list: () => Promise<StoredNote[]>
+  save: (n: { roomId: string; text: string; fromKey: string | null; category: string; author: string; approved: boolean }) => Promise<StoredNote>
+  approve: (roomId: string, id: string) => Promise<StoredNote>
+  remove: (roomId: string, id: string) => Promise<void>
+}
+
+const localNotes: StoredNote[] = []
+export const notesApi: NotesApi = STAND_IN
+  ? {
+      list: async () => [...localNotes],
+      save: async (n) => {
+        const note: StoredNote = { ...n, id: `note-${Date.now().toString(36)}`, createdAt: new Date().toISOString(), category: n.category as StoredNote['category'] }
+        localNotes.unshift(note)
+        return note
+      },
+      approve: async (_roomId, id) => {
+        const n = localNotes.find((x) => x.id === id)!
+        n.approved = true
+        return n
+      },
+      remove: async (_roomId, id) => void localNotes.splice(localNotes.findIndex((x) => x.id === id), 1),
+    }
+  : {
+      list: async () => (await (await bridge()).invoke('listNotes', { drafts: true })) as StoredNote[],
+      save: async (n) => (await (await bridge()).invoke('saveRoomNote', n)) as StoredNote,
+      approve: async (roomId, id) => (await (await bridge()).invoke('approveRoomNote', { roomId, id })) as StoredNote,
+      remove: async (roomId, id) => {
+        await (await bridge()).invoke('deleteRoomNote', { roomId, id })
+      },
+    }

@@ -4,3 +4,7 @@ Port Room memory from the prototype (`../office-map-poc/src/ui/Resolve.tsx`, `sr
 
 Done when:
 - Resolve a request on the dev site → save a note → reporting in that room shows it (shots).
+
+
+### Coordinator note (2026-12-04T06:13)
+Merged in speed mode on the Opus PASS plus a local typecheck, build and test; the scripted gate covers it next via lane 10's run. Notes: the approver shows as 'Facilities' (the /myself name came back empty in Forge); no shot yet of the note on an open request's card.

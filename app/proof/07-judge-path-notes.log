@@ -1,0 +1,15 @@
+Judge path, room notes: https://one-atlas-mxlo.atlassian.net
+  sample office loaded: FAC requests from Jira · 25 sample
+  01-notes-resolve.png  Resolve FAC-373 in Bathrooms: "What fixed it?"
+  FAC-373 resolved (Jira: Resolved); drafted note: "Sample: reset the unit and checked it again an hour later."
+  02-notes-drafted.png  FAC-373 is Resolved: the room note is drafted from the fix
+  03-notes-draft-saved.png  draft room note on Bathrooms, not shown to reporters yet
+  04-notes-approved.png  approved: the room note on Bathrooms
+  05-notes-room-after-reload.png  reloaded: the note is still on Bathrooms (app storage)
+  help center "Report a maintenance issue": Room note · Level 2 Bathrooms Sample: reset the unit and checked it again an hour later. Repeat problem: 6 plumbing requests here in 90 days, plus 2 in Level 1 Bathrooms directly below. From the facilities team, after an earlier fix here
+  06-notes-help-center.png  help center: reporting Plumbing in Bathrooms shows the approved room note
+  deleted note note-mx8l5jjl-3brkkp
+  sample office removed; 21 other open requests, same as before
+  07-notes-cleaned-up.png  clean-up: note deleted, sample office removed
+(23 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+PASS: 7 screenshots in factory/state/lanes/07-room-notes/app/proof/07-notes-run, 0 failed steps, 0 failing console errors
