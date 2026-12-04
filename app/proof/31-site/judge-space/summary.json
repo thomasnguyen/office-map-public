@@ -1,0 +1,41 @@
+{
+  "target": "https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449",
+  "finishedAt": "2026-12-04T19:10:17.414Z",
+  "appFrame": "https://xvadhg-sd334vzrw-12m2zitsj3--1v6s3a-jq7rqp8lj-1t0mn2rbhb.cdn.prod.atlassian-dev.net/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449/7fbdad61-9786-4269-9a87-9906e8006057/main/_ctx_H4sIAAAAAAACAzVPS26DMBC9y6yDD8COGvejombhVl1UFRqZgVoxHmobGhTl7rUjZfdm9L4XoClQjFB_XQCHoWAqF_A4WkMzLhXaagl83oXhMNnqd6WYxB-HE4UoBtrg-wAGE00cdqj96twBrNeGF1If7f2T9oWghkf1Lp_7h0a-qre21y-tgmvW_3BMHufCYE8VJoexms-OxQ1Gi154SlCcY0LnMFn2kv1op1v3E-VsaLru-Nl3xyfdN1IqrbNgQ7dm3xRWKkmzNYGj8lum51kDXP8BDMM6hQQBAAA/?platformFeatureFlags=forge-ui-iframe-analytics%2Cforge-ui-bridge-core-reset%2Cforge-ui-iframe-ufo-perf-observers%2Cplatform-dst-lozenge-tag-badge-visual-uplifts%2Cplatform-dst-motion-uplift-popup%2Cplatform-dst-motion-uplift-modal%2Cplatform-dst-motion-uplift-spotlight%2Cplatform-dst-motion-uplift%2Cplatform-dst-motion-theme-default%2Cplatform-dst-motion-uplift-input%2Cplatform-dst-motion-uplift-labels%2Cplatform-dst-motion-uplift-tab%2Cplatform_design_system_toggle_motion%2Cplatform-dst-motion-lozenge-truncation-fix%2Cplatform-dst-motion-isolate-presence%2Cplatform-dst-use-motion&initialSurfaceTheme=light",
+  "fps": null,
+  "source": null,
+  "sourceText": null,
+  "placed": null,
+  "sampleOffice": null,
+  "portal": null,
+  "notes": null,
+  "agent": null,
+  "space": {
+    "before": "nothing chosen",
+    "requestType": "Report a maintenance issue",
+    "link": "Office Map uses Facilities · Change",
+    "projectKey": "FAC",
+    "helpCenter": "chosen"
+  },
+  "shots": [
+    {
+      "file": "01-space-prompt.png",
+      "note": "nothing chosen yet: \"Office Map isn't set to a service space yet.New requestsQuestions for facilitiesReport a maintenance issueRequest a moveRequest a new officeRequest a room inspectionRequest Access BadgeRequest an eventRequest an office bicycleEmailed requestPick up EquipmentPrep Facilities DemoReclaim AssetRoutine maintenanceUse this space for Office Map\""
+    },
+    {
+      "file": "02-space-chosen.png",
+      "note": "\"Office Map uses Facilities · Change\""
+    },
+    {
+      "file": "03-space-change.png",
+      "note": "Change: \"Office Map uses Facilities.New requestsQuestions for facilitiesReport a maintenance issueRequest a moveRequest a new officeRequest a room inspectionRequest Access BadgeRequest an eventRequest an office bicycleEmailed requestPick up EquipmentPrep Facilities DemoReclaim AssetRoutine maintenanceUse this space for Office MapCancel\""
+    },
+    {
+      "file": "04-space-help-center.png",
+      "note": "help center 5, \"Report a maintenance issue\": the map panel shows as the space Office Map uses"
+    }
+  ],
+  "failures": [],
+  "appConsoleErrors": [],
+  "hostPageConsoleErrors": 10
+}

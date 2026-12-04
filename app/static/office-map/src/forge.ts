@@ -3,7 +3,7 @@
 // of sample requests (through the app's resolver, src/index.js).
 // @forge/bridge is loaded only inside Forge: it throws on import anywhere else (vite dev, the
 // judge-path self-test), and those run on sample data, or on the local stand-in below.
-import { DEFAULT_PROJECT_KEY, isProjectKey, type JiraFetch } from './data/jira'
+import { DEFAULT_PROJECT_KEY, pageProjectKey, type JiraFetch } from './data/jira'
 import { parseBatch, type BeginResult, type SampleStore } from './data/sample'
 import type { StoredNote } from './data/notes'
 import type { FloorId, OfficePlan } from './data/office'
@@ -63,15 +63,82 @@ export const sampleStore: SampleStore = STAND_IN
     }
 
 /**
- * The project whose requests go on the map: the one the queue page is in. The app's default
- * (`DEFAULT_PROJECT_KEY`, "FAC") is only for a page that doesn't say.
+ * The project whose requests go on the map: the one the queue page is in. A page without one (the Confluence
+ * guide) reads the service space an admin chose (brief 31, src/space.js); the app's default
+ * (`DEFAULT_PROJECT_KEY`) is only for a site where nobody has chosen one yet.
  */
 export async function projectKey(): Promise<string> {
   if (STAND_IN) return DEFAULT_PROJECT_KEY
   const ctx = (await (await bridge()).view.getContext()) as { extension?: { project?: { key?: unknown } } }
-  const key = ctx.extension?.project?.key
-  return typeof key === 'string' && isProjectKey(key) ? key : DEFAULT_PROJECT_KEY
+  return pageProjectKey(ctx.extension?.project?.key, () => spaceApi.get())
 }
+
+/** The service space Office Map works with, chosen by an admin on the queue page (src/space.js). */
+export interface SpaceSetting {
+  projectKey: string
+  projectName: string
+  serviceDeskId: string | null
+  requestTypeId: string | null
+  requestTypeName: string
+  setAt: string
+  setBy: string
+}
+export interface SpaceSetup {
+  space: SpaceSetting | null
+  /** the queue page's project */
+  here: string | null
+  hereName?: string
+  /** an admin of this space: sees the prompt and "Change" */
+  canChoose: boolean
+  requestTypes: { id: string; name: string }[]
+}
+export interface SpaceApi {
+  get: () => Promise<SpaceSetting | null>
+  setup: () => Promise<SpaceSetup>
+  choose: (requestTypeId: string) => Promise<SpaceSetting | null>
+  clear: () => Promise<void>
+}
+
+// outside Forge (vite dev, the stand-in): this browser, with the demo's request types; `?viewer` is a non-admin
+const LOCAL_SPACE = 'office-map.space.v1'
+const LOCAL_TYPES = [
+  { id: '44', name: 'Report a maintenance issue' },
+  { id: '45', name: 'Request a new desk or chair' },
+  { id: '46', name: 'Ask a question' },
+]
+const localSpace: SpaceApi = {
+  get: async () => {
+    try {
+      return JSON.parse(localStorage.getItem(LOCAL_SPACE) ?? 'null') as SpaceSetting | null
+    } catch {
+      return null
+    }
+  },
+  setup: async () => {
+    const admin = !new URLSearchParams(location.search).has('viewer')
+    return { space: await localSpace.get(), here: DEFAULT_PROJECT_KEY, hereName: 'Facilities', canChoose: admin, requestTypes: admin ? LOCAL_TYPES : [] }
+  },
+  choose: async (requestTypeId) => {
+    await new Promise((r) => setTimeout(r, 300))
+    const t = LOCAL_TYPES.find((x) => x.id === requestTypeId)
+    if (!t) throw new Error("That request type isn't one of this space's.")
+    const space: SpaceSetting = { projectKey: DEFAULT_PROJECT_KEY, projectName: 'Facilities', serviceDeskId: '5', requestTypeId: t.id, requestTypeName: t.name, setAt: new Date().toISOString(), setBy: 'local' }
+    localStorage.setItem(LOCAL_SPACE, JSON.stringify(space))
+    return space
+  },
+  clear: async () => localStorage.removeItem(LOCAL_SPACE),
+}
+
+export const spaceApi: SpaceApi = !inForge()
+  ? localSpace
+  : {
+      get: async () => ((await (await bridge()).invoke('getSpace', {})) as { space: SpaceSetting | null }).space ?? null,
+      setup: async () => (await (await bridge()).invoke('spaceSetup', {})) as SpaceSetup,
+      choose: async (requestTypeId) => ((await (await bridge()).invoke('chooseSpace', { requestTypeId })) as { space: SpaceSetting | null }).space,
+      clear: async () => {
+        await (await bridge()).invoke('clearSpace', {})
+      },
+    }
 
 /** Room notes in app storage (src/notes.js). The stand-in and the sample office outside Jira keep them in this tab. */
 export interface NotesApi {

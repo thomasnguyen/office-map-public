@@ -57,7 +57,11 @@ const needsConsent = (e) => e?.name === 'NEEDS_AUTHENTICATION_ERR'
 /** A project the help center map belongs on: its name or key says Facilities, or it already has requests on the map. */
 const FACILITIES = /facilit/i
 
-export function portalResolvers(jira, asUser) {
+/**
+ * chosenSpace(): the service space an admin chose for Office Map (src/space.js), or null. Its help center
+ * always gets the map; the old rules below still apply to the rest.
+ */
+export function portalResolvers(jira, asUser, { chosenSpace = async () => null } = {}) {
   async function serviceDesk(portalId) {
     const sd = await body(await jira(`/rest/servicedeskapi/servicedesk/${encodeURIComponent(portalId)}`, { headers: { Accept: 'application/json' } }), 'Reading the help center')
     if (typeof sd.projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,49}$/.test(sd.projectKey)) throw new Error('the help center has no project')
@@ -138,6 +142,8 @@ export function portalResolvers(jira, asUser) {
     /** Whether this help center gets the map at all. */
     portalSetup: async (req) => {
       const { projectKey, projectName } = await serviceDesk(portalIdOf(req))
+      const chosen = await chosenSpace().catch(() => null)
+      if (chosen?.projectKey === projectKey) return { show: true, chosen: true }
       if (projectKey === 'FAC' || FACILITIES.test(projectKey) || FACILITIES.test(projectName)) return { show: true }
       const res = await jira('/rest/api/3/search/jql', {
         method: 'POST',

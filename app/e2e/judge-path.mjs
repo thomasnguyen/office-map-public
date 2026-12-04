@@ -17,12 +17,16 @@
 // map panel on the raise-request form, checks its spot is saved on the issue, and "Add me" on a
 // duplicate it made for the purpose. Every request it raises says "Sample:" and is labelled
 // office-map-sample; it deletes them (by key, from this run) and checks the project is as it was.
+// With --space it checks the service space picker (brief 31) on the queue page: with nothing chosen, the prompt
+// "Use this space for Office Map" and a click on it (the page's space, the prompt's request type); with one chosen,
+// "Office Map uses <Space> · Change", Change and Cancel. Then the help center form: the map shows, as the chosen
+// space. It writes only the app's own setting (KVS settings:space), never Jira data.
 // Writes numbered 1440x900 screenshots and summary.json to --out.
 // Exits 1 on a console error from the app, a missing element or a login wall.
 // Exits 0 with no shots if there's no saved login yet (run save-session.mjs first).
 //
 //   node app/e2e/judge-path.mjs --out <dir> [--site dev|demo] [--project FAC] [--url <page>]
-//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo]
+//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo] [--space]
 //
 // --strict also fails on console errors from Jira's own page, not only from the Office Map frame.
 import { chromium, request } from 'playwright'
@@ -34,7 +38,7 @@ import { runNotes } from './notes-path.mjs'
 import { runAgent } from './agent-path.mjs'
 
 const args = parseArgs(process.argv.slice(2), {
-  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool',
+  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool', space: 'bool',
 })
 if (!args.out) { console.error('usage: judge-path.mjs --out <dir> [--site dev|demo]'); process.exit(2) }
 const outDir = resolve(args.out)
@@ -119,6 +123,7 @@ let portal = null
 let portalOrigin = null
 let notes = null
 let agent = null
+let space = null
 
 /** The first frame with `selector` in it (the Forge iframes load late). */
 async function findFrameWith(selector) {
@@ -140,6 +145,59 @@ if (args.rovo) {
   agent = await runAgent({
     page, context, step, shot, timeout, authFile, queueUrl: target, findFrame: findFrameWith, log: (m) => console.log(m),
     origin: new URL(target).origin, outDir,
+  })
+} else if (args.space) {
+  console.log(`Judge path, service space picker: ${new URL(target).origin}`)
+  space = {}
+  await step('space-queue-page', async () => {
+    await page.goto(target, { waitUntil: 'domcontentloaded', timeout })
+    app = await findFrameWith('[data-testid="space-prompt"], [data-testid="space-link"]')
+    await app.locator('canvas').first().waitFor({ timeout })
+    await page.waitForTimeout(2500)
+  }) &&
+  await step('space-choose', async () => {
+    const prompt = app.locator('[data-testid="space-prompt"]')
+    const link = app.locator('[data-testid="space-link"]')
+    if (await prompt.count()) {
+      space.before = 'nothing chosen'
+      await shot('space-prompt', `nothing chosen yet: "${(await prompt.textContent()).replace(/\s+/g, ' ').trim()}"`)
+      space.requestType = await prompt.getByLabel('Request type for new requests').evaluate((el) => el.selectedOptions[0]?.textContent ?? '')
+      await prompt.getByRole('button', { name: 'Use this space for Office Map', exact: true }).click()
+      await link.waitFor({ timeout: 30_000 })
+      await page.waitForTimeout(800)
+    } else space.before = 'already chosen'
+    space.link = (await link.textContent()).replace(/\s+/g, ' ').trim()
+    space.projectKey = await link.getAttribute('data-space')
+    await shot('space-chosen', `"${space.link}"`)
+    await link.getByRole('button', { name: 'Change', exact: true }).click()
+    await prompt.waitFor({ timeout: 10_000 })
+    await page.waitForTimeout(500)
+    await shot('space-change', `Change: "${(await prompt.textContent()).replace(/\s+/g, ' ').trim()}"`)
+    await prompt.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await link.waitFor({ timeout: 10_000 })
+  }) &&
+  await step('space-help-center', async () => {
+    const api = await request.newContext({ baseURL: new URL(target).origin, storageState: authFile, extraHTTPHeaders: { Accept: 'application/json' } })
+    const sd = (await (await api.get('/rest/servicedeskapi/servicedesk?limit=100')).json()).values.find((v) => v.projectKey === space.projectKey)
+    const types = (await (await api.get(`/rest/servicedeskapi/servicedesk/${sd.id}/requesttype?limit=100`)).json()).values
+    await api.dispose()
+    const rt = types.find((t) => t.name === space.requestType) ?? types.find((t) => /maintenance/i.test(t.name)) ?? types[0]
+    await page.goto(`${new URL(target).origin}/servicedesk/customer/portal/${sd.id}`, { waitUntil: 'domcontentloaded', timeout })
+    await page.getByRole('button', { name: 'Only necessary' }).click({ timeout: 15_000 }).catch(() => {})
+    const tile = page.getByRole('link', { name: rt.name, exact: true }).filter({ visible: true }).first()
+    await tile.waitFor({ timeout })
+    await page.waitForTimeout(1500)
+    await tile.click()
+    await page.waitForURL(/\/create\/\d+/, { timeout })
+    await page.waitForTimeout(2000)
+    await page.mouse.wheel(0, 1500)
+    const panel = await findFrameWith('[data-testid="portal-panel"][data-show="yes"]')
+    await panel.locator('canvas').first().waitFor({ timeout })
+    await (await panel.frameElement()).scrollIntoViewIfNeeded()
+    await page.waitForTimeout(2500)
+    space.helpCenter = await panel.evaluate(() => document.documentElement.dataset.officeMapSpace ?? '?')
+    if (space.helpCenter !== 'chosen') throw new Error(`the help center panel shows, but not as the chosen space (${space.helpCenter})`)
+    await shot('space-help-center', `help center ${sd.id}, "${rt.name}": the map panel shows as the space Office Map uses`)
   })
 } else if (args.notes) {
   console.log(`Judge path, room notes: ${new URL(target).origin}`)
@@ -382,7 +440,7 @@ const blocking = errors.filter((e) => args.strict || fromApp(e) || (app && app =
 const hostNoise = errors.filter((e) => !blocking.includes(e))
 
 const summary = {
-  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes, agent,
+  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes, agent, space,
   shots, failures, appConsoleErrors: blocking, hostPageConsoleErrors: hostNoise.length,
 }
 writeFileSync(resolve(outDir, 'summary.json'), JSON.stringify(summary, null, 2))

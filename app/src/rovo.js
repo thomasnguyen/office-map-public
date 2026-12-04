@@ -9,6 +9,7 @@ import { APP_PROPERTY_KEY, LOCATION_PROPERTY, SAMPLE_PROPERTY, categoryOfIssue, 
 import { CATEGORY_LABEL, CATEGORY_NOUN, FLOOR_NAMES, ROOMS, categoryOf, floorOf, roomById, roomCentre, roomName, roomsIn, stackedRooms } from '../shared/office.js'
 import { WINDOW_DAYS, computeInsights } from '../shared/insights.js'
 
+/** only when no service space is chosen (src/space.js), so the demo site keeps working */
 export const DEFAULT_PROJECT = 'FAC'
 export const SAMPLE_LABEL = 'office-map-sample'
 export const SAMPLE_PREFIX = 'Sample: '
@@ -64,7 +65,11 @@ function pickRoom(text, floor) {
   return { room: rooms[0] }
 }
 
-export function officeAgent({ jira, confluence, notes, accountId, projectKey = DEFAULT_PROJECT, now = Date.now() }) {
+/**
+ * requestType: { serviceDeskId, requestTypeId } when an admin chose this space and a request type for it
+ * (src/space.js): create-request then raises a help-center request of that type. Without it, a plain issue.
+ */
+export function officeAgent({ jira, confluence, notes, accountId, projectKey = DEFAULT_PROJECT, requestType = null, now = Date.now() }) {
   if (!PROJECT_KEY.test(projectKey)) throw new Error('not a Jira project key')
   let cache = null
 
@@ -237,6 +242,28 @@ export function officeAgent({ jira, confluence, notes, accountId, projectKey = D
       const cat = categoryOf(category) ?? categoryOf(text) ?? 'other'
       // a request whose summary starts "Sample:" is a test: labelled like the sample office's, so it can be found and removed
       const sample = /^sample:/i.test(text)
+      // the chosen request type's form may need fields the agent can't fill (Jira answers 400): then a plain issue, as before
+      const viaDesk = requestType
+        ? await jira('/rest/servicedeskapi/request', {
+            method: 'POST',
+            headers: JSON_HEADERS,
+            body: JSON.stringify({ serviceDeskId: requestType.serviceDeskId, requestTypeId: requestType.requestTypeId, requestFieldValues: { summary: text } }),
+          })
+        : null
+      if (viaDesk?.status === 400) console.warn(`[office-map] the chosen request type in ${projectKey} refused the request (HTTP 400); raising a plain issue instead`)
+      if (viaDesk && viaDesk.status !== 400) {
+        const properties = { [LOCATION_PROPERTY]: roomCentre(p.room) }
+        if (sample) properties[SAMPLE_PROPERTY] = { v: 1, category: cat, channel: 'portal', batch: 'rovo' }
+        const made = await body(viaDesk, `Raising the request in ${projectKey}`)
+        const key = String(made?.issueKey ?? '')
+        if (!ISSUE_KEY.test(key)) throw new Error(`Jira didn't say which request it raised in ${projectKey}`)
+        if (sample) await body(await jira(`/rest/api/3/issue/${key}`, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ update: { labels: [{ add: SAMPLE_LABEL }] } }) }), `Labelling ${key}`)
+        for (const [prop, value] of Object.entries(properties)) {
+          await body(await jira(`/rest/api/3/issue/${key}/properties/${prop}`, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(value) }), `Pinning ${key} to the room`)
+        }
+        cache = null
+        return { answer: `Raised ${key} "${text}" in ${roomName(p.room)}. Facilities will see it in their queue, pinned to the room.`, key, room: p.room.id, sample }
+      }
       const meta = await body(await jira(`/rest/api/3/issue/createmeta/${projectKey}/issuetypes?maxResults=50`, { headers: { Accept: 'application/json' } }), `Reading ${projectKey}'s request types`)
       const types = (meta.issueTypes ?? meta.values ?? []).filter((t) => !t.subtask)
       const type = types.find((t) => /service request/i.test(t.name)) ?? types.find((t) => /^task$/i.test(t.name)) ?? types[0]

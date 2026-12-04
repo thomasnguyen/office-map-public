@@ -43,6 +43,12 @@
 //   office:fix              builder: renames the first traced room the office didn't have to "Training room", a quiet room
 //   office:save             WRITES: "Save office" (says yes if the builder lists requests in removed rooms). office:reset after
 //   office:cancel           builder: Cancel, nothing saved
+//   space                   queue page: what Office Map's service space is (brief 31): the prompt "Use this space for
+//                           Office Map", or "Office Map uses <Space> · Change". Admins of the space only; reads only
+//   space:change            queue page: click "Change" (opens the prompt again; nothing saved)
+//   space:choose[:<type>]   WRITES the app's setting (not Jira data): pick the request type (by name; default the
+//                           prompt's own pick) and click "Use this space for Office Map", for the page's space
+//   space:clear             WRITES the app's setting: back to "nothing chosen" (through the e2e hook), so the prompt shows
 //   shot:<file.png>         screenshot the page
 //   wait:<ms>               wait
 //   nav                     press "[": fold (or unfold) Jira's own sidebar, so the app gets the width
@@ -130,6 +136,12 @@ export function parseAction(s) {
       if (arg !== 'make' && arg !== 'remove') throw new Error(`note:make or note:remove, got ${s}`)
       return { name, op: arg }
     case 'guide': return { name }
+    case 'space': {
+      if (!arg) return { name, op: 'read' }
+      const m = arg.match(/^(change|clear|choose)(?::(.+))?$/)
+      if (!m || (m[2] && m[1] !== 'choose')) throw new Error(`space, space:change, space:choose[:<request type>] or space:clear, got ${s}`)
+      return { name, op: m[1], ...(m[2] ? { type: m[2] } : {}) }
+    }
     case 'repeat':
       if (arg && !/^[1-9]$/.test(arg)) throw new Error(`repeat or repeat:<1-9>, got ${s}`)
       return { name, n: arg ? Number(arg) : 0 }
@@ -343,7 +355,8 @@ async function main() {
         await (await app.frameElement()).scrollIntoViewIfNeeded()
         await sleep(2500)
         where = 'portal'
-        return `portal: "${rt.name}" form on help center ${sd.id}, map panel showing`
+        const how = await app.evaluate(() => document.documentElement.dataset.officeMapSpace ?? '?')
+        return `portal: "${rt.name}" form on help center ${sd.id}, map panel showing (${how === 'chosen' ? "the space Office Map uses" : how === 'rule' ? 'by the old Facilities rule' : how})`
       }
       case 'note': {
         if (a.op === 'remove') {
@@ -486,6 +499,41 @@ async function main() {
         const state = /Draft/.test(rowText) ? 'draft' : /DISABLED/.test(rowText) ? 'disabled' : 'enabled'
         where = 'automation'
         return `automation: "${AUTOMATION_RULE}" in ${flags.project}, ${state}`
+      }
+      case 'space': {
+        await needQueue()
+        const prompt = app.locator('[data-testid="space-prompt"]')
+        const link = app.locator('[data-testid="space-link"]')
+        const state = async () => {
+          const until = Date.now() + 30_000
+          while (Date.now() < until) {
+            if (await prompt.count()) return `prompt (${await prompt.getAttribute('data-state')}): "${(await prompt.textContent()).replace(/\s+/g, ' ').trim()}"`
+            if (await link.count()) return `link: "${(await link.textContent()).replace(/\s+/g, ' ').trim()}" (space ${await link.getAttribute('data-space')}, request type ${await link.getAttribute('data-request-type')})`
+            await sleep(500)
+          }
+          throw new Error('neither the space prompt nor "Office Map uses …" showed: only admins of this space see them')
+        }
+        if (a.op === 'read') return `space: ${await state()}`
+        if (a.op === 'clear') {
+          await state()
+          await app.evaluate(() => window.__officeMapClearSpace())
+          await prompt.waitFor({ timeout: 15_000 })
+          await sleep(500)
+          return `WROTE space:clear: nothing chosen; ${await state()}`
+        }
+        if (!(await prompt.count())) {
+          await link.getByRole('button', { name: 'Change', exact: true }).click()
+          await prompt.waitFor({ timeout: 10_000 })
+          await sleep(400)
+        }
+        if (a.op === 'change') return `space:change: ${await state()}`
+        const select = prompt.getByLabel('Request type for new requests')
+        if (a.type) await select.selectOption({ label: a.type })
+        const picked = await select.evaluate((el) => el.selectedOptions[0]?.textContent ?? '')
+        await prompt.getByRole('button', { name: 'Use this space for Office Map', exact: true }).click()
+        await link.waitFor({ timeout: 30_000 })
+        await sleep(500)
+        return `WROTE space:choose: "${picked}"; ${await state()}`
       }
       case 'office': {
         await needQueue()

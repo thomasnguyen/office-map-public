@@ -63,10 +63,15 @@ export async function checkRoom(roomId: string, category: Category): Promise<Roo
   return { duplicate: r.duplicate ?? null, nearby: !!r.nearby }
 }
 
-/** Whether this help center gets the map: a Facilities project, or one that already has requests on the map. */
+/**
+ * Whether this help center gets the map: the service space an admin chose for Office Map (brief 31), else a
+ * Facilities project, or one that already has requests on the map. Which of those is on the page's root as
+ * data-office-map-space="chosen|rule|no" for the e2e checks.
+ */
 export async function shouldShow(): Promise<boolean> {
   if (LOCAL_PREVIEW) return true
-  const r = (await (await bridge()).invoke('portalSetup', {})) as { show?: boolean }
+  const r = (await (await bridge()).invoke('portalSetup', {})) as { show?: boolean; chosen?: boolean }
+  document.documentElement.dataset.officeMapSpace = r.chosen ? 'chosen' : r.show ? 'rule' : 'no'
   return !!r.show
 }
 
