@@ -14,7 +14,7 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 07-room-notes | done |  | Room notes: resolve, draft, approve, and show them everywhere |
 | 14-feature-map | done |  | Feature map and drive script, so agents get around the app fast |
 | 08-rovo-agent | done | needs-claude hard | Rovo agent "Office Map agent" with read and write actions |
-| 09-automation-note | queued |  | Rovo in Automation: an internal note on new requests (read-only actions) |
+| 09-automation-note | ready |  | Rovo in Automation: an internal note on new requests (read-only actions) |
 | 10-confluence-guide | done |  | Confluence macro: the live office guide with known issues |
 | 11-design-pass | running | ui | Design pass on the real app against the prototype |
 | 12-readme-devpost | queued | docs | README and Devpost story drafts in the owner's voice |
