@@ -48,7 +48,11 @@ function CameraDirector() {
     if (!c || aspect < 1) return
     const { left, right } = inset()
     const perPx = (2 * dist.current * Math.tan((FOV * Math.PI) / 360)) / size.height
-    void c.setFocalOffset((-(left - right) / 2) * perPx, 0, 0, anim)
+    // the two-floor view hangs its count to the right of the pipe: on a narrow map (inside Jira) slide the
+    // pair left so the count stays in the picture
+    const free = size.width - left - right
+    const extra = focus?.side ? Math.min(130, Math.max(0, (900 - free) * 0.4)) : 0
+    void c.setFocalOffset((-(left - right) / 2 + extra) * perPx, 0, 0, anim)
   }
 
   const frame = (anim: boolean) => {
@@ -60,23 +64,33 @@ function CameraDirector() {
       // panels over the map narrow what is free: pull back a little so the whole floor still shows
       const { left, right } = inset()
       const free = (size.width - left - right) / size.height
-      if (free < 1.3) m = Math.min(1.3, 1.3 / free)
+      // inside Jira the map is narrow, so a list on the left can leave under half of it: pull back far enough to clear it
+      if (free < 1.3) m = Math.min(1.55, 1.3 / free)
     }
     const set = (px: number, py: number, pz: number, tx: number, ty: number, tz: number) => {
       dist.current = Math.hypot(px - tx, py - ty, pz - tz)
       void c.setLookAt(px, py, pz, tx, ty, tz, anim)
     }
     if (focus) {
-      const d = 12.4 * CAM_K * focus.dist * (aspect < 1 ? Math.min(1.5, m * 0.8) : 1)
+      // a close-up beside a panel on a narrow map: back off a little so the whole room stays clear of the panel
+      const { left, right } = aspect >= 1 ? inset() : { left: 0, right: 0 }
+      const clear = (size.width - left - right) / size.height
+      const back = aspect >= 1 && clear < 0.8 ? Math.min(1.3, 0.8 / clear) : 1
+      const d = 12.4 * CAM_K * focus.dist * back * (aspect < 1 ? Math.min(1.5, m * 0.8) : 1)
       if (focus.side) set(focus.x - d * 0.38, focus.y + d * 0.52, focus.z + d * 0.77, focus.x, focus.y - 0.2, focus.z)
       else set(focus.x + d * 0.35, focus.y + d * 0.95, focus.z + d * 0.75, focus.x, focus.y, focus.z)
     } else if (view === 'all') {
       const k = CAM_K * m
       set(0.5 - 21.5 * k, FLOOR_GAP / 2 + 12.8 * k, 27 * k, 0.5, FLOOR_GAP / 2, 0)
     } else {
-      const k = CAM_K * m * (aspect < 1 ? 1 : 0.93)
+      // a wide, short map (the help center panel) is limited by its height: come closer so the floor fills it
+      const wide = aspect > 1.9 ? Math.max(0.74, 1.9 / aspect) : 1
+      const k = CAM_K * m * (aspect < 1 ? 1 : 0.93) * wide
       const tx = aspect < 1 ? 0 : -0.4
-      set(tx + 0.2 * k, 23 * k, 0.6 + 18.9 * k, tx, 0, 0.6)
+      // a map closer to square (the queue page inside Jira) is limited by its width: look from a little higher,
+      // so the floor uses the height instead of leaving bands of mat above and below
+      const high = aspect >= 1 && aspect < 1.5 ? Math.min(1, (1.5 - aspect) / 0.25) : 0
+      set(tx + 0.2 * k, (23 + 2.6 * high) * k, 0.6 + (18.9 - 3.6 * high) * k, tx, 0, 0.6 + 0.35 * high)
     }
     applyOffset(anim)
   }

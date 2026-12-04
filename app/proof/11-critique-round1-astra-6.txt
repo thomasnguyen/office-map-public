@@ -1,0 +1,58 @@
+**1. First read**
+
+Inside the app, I see a ticket queue beside a small office model. The queue competes successfully with the thing that makes this product different.
+
+Image 3 changes that: **“8 plumbing requests” plus two connected rooms** reads immediately. That is the memorable frame. The other frames look like supporting administration.
+
+**2. What works**
+
+- The white model, blue drafting mat and restrained furniture belong together. It feels credible inside Jira without becoming another flat Jira screen.
+- The x-ray has a clear visual argument: two floors, matching rooms, one vertical connection. Teal carries the association well.
+- Room names stay readable over the geometry. The selected Harbour outline is especially clear.
+- The large **8** earns its size. This is the strongest hierarchy anywhere in the screenshots.
+
+**3. Faults, ranked by visibility**
+
+1. **The strongest scene is squeezed by persistent queue clutter.**  
+   In image 3, the queue still occupies 320px even after becoming faded and unusable-looking. The sample-management footer remains conspicuously dark beneath it.  
+   **Fix:** Automatically collapse the queue on the stacked-pair beat using its existing collapse affordance. Reclaim that width for the two rooms and their count. Hide the sample-management block during the tour.
+
+2. **The camera does not consistently accommodate floating panels.**  
+   In image 2, the repeat panel covers much of the model’s left side. In image 4, the selected room is pressed against the left boundary while the panel consumes the right. These look like overlays placed over a scene, despite the specified camera choreography.  
+   **Fix:** Frame the model within the actual unobstructed rectangle. Reserve the panel’s 320px plus a 24px gutter; keep the entire selected room and its outline at least 24px inside the remaining viewport.
+
+3. **The guide’s “Known issues” section visibly has no room knowledge.**  
+   “No room notes yet” followed by repeated “May be one problem, worth checking” makes the final surface look unfinished and mechanically generated. The signature green RoomNote is absent from all five frames.  
+   **Fix:** Make one approved note part of the demonstrated journey, then show that exact RoomNote in Confluence. Use the specified 15px fix lead, green header and evidence footer. Remove the repeated speculative boilerplate from room summaries.
+
+4. **The default map wastes vertical space while its useful details remain small.**  
+   Image 1 has a broad empty mat band above the building and another below it. The office reads as a thumbnail in a large viewport.  
+   **Fix:** Increase the default model’s projected height by roughly 15%, adjusting the angle and framing to preserve the full perimeter. Keep approximately 32px between the building and the bottom controls.
+
+5. **Sample scaffolding overwhelms the product story.**  
+   “Sample:” appears in titles, a purple SAMPLE badge repeats the message, the header reports samples, and the footer explains creation and removal. Unlocated requests such as “(real request)” make the queue feel arbitrary.  
+   **Fix:** Keep one discreet “Demo office · 25 requests” indicator. Move reset/removal controls into a menu. On the demo path, lead with located requests that correspond to visible pins. Use clean synthetic titles and fictional author names.
+
+6. **The repeat-problem panel spends its best space on prose.**  
+   Image 2 makes the viewer read a paragraph before understanding the cross-floor relationship. Its grey cards also create a generic dashboard treatment; image 3 adds a bordered card inside the floating card, contrary to the binding system.  
+   **Fix:** Use one white panel with hairline-separated rows. Lead with **“Bathrooms · 8 plumbing requests”**, followed by **“6 on Level 2 · 2 directly below · 90 days.”** Keep the cautious interpretation underneath at 13px.
+
+7. **Resolved history looks disabled rather than informative.**  
+   In image 4, three resolved requests fade into the panel. Their historical significance disappears, although it is central to detecting repetition.  
+   **Fix:** Keep history text at full opacity in `#44546f`; mute only secondary metadata. Compress resolved requests into tighter rows so the current request and any room note have room to lead.
+
+8. **The Confluence guide is a dense export rather than a composed destination.**  
+   Long issue keys, repeated statuses and wrapping lists compete with the model. “Known issues” and “Not working right now” appear to cover much of the same territory.  
+   **Fix:** Put approved room notes beside the map, then a compact current-request list below. Show three requests initially with “View all”; move issue keys to secondary source links. Give the room directory consistent rows rather than a loose stack of links.
+
+**4. One idea that would add wow**
+
+Make the **x-ray become room memory** in one continuous shot.
+
+Lift Level 2 over 900ms; turn surrounding rooms to glass; land the eight pins with the specified 5% squash while the count advances. Hold the final composition. After human approval of the drafted note, fade in the thin green room line over 360ms and ring its label icon once. Then show the identical card in Confluence.
+
+That makes the memorable result more than a spatial visualization: the viewer sees a discovered pattern become reusable knowledge. No extra decorative effects needed.
+
+**5. Camera-readiness: 6/10**
+
+The x-ray frame is an **8/10**. The surrounding frames lose impact to queue clutter, sample administration, obstructed framing and the missing room-note payoff. Motion quality cannot be judged from these stills.

@@ -1,0 +1,9 @@
+# Thu Dec  3 22:39:44 PST 2026
+
+Upgrading your app on the Atlassian site.
+
+WARNING: You are about to install a development app to a production site. If you do not intend to test your app, we strongly recommend that you deploy your app to production and install the production version instead.
+Upgrading your app in development...
+✔ Upgrade complete!
+
+Your app in the development environment is now the latest in Jira on one-atlas-mxlo.atlassian.net.

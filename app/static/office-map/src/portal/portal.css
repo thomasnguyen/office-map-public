@@ -64,8 +64,14 @@ html.in-portal #root {
   color: var(--ink-2);
 }
 .portal-where b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--ink);
   font-weight: 600;
+}
+.portal-where b svg {
+  color: var(--blue);
 }
 
 .portal-label {

@@ -1,0 +1,61 @@
+// Screenshots of the local preview (npm run dev, port 5191), for design work without a deploy.
+// Outside Forge the app runs on the invented sample office, so these are never proof of the real site.
+//   node e2e/local-shot.mjs <outDir> [name=query[@room][+repeat][+insight][#WxH]] ...
+// +sample (with the standin query) loads the sample office into the local stand-in project.
+// +repeat opens the Repeat problems list; +insight then picks the first one (the both-floors view).
+// e.g. node e2e/local-shot.mjs /tmp/shots queue= room=@l1-harbour portal=portal@l1-kitchen guide=guide#1200x1100
+import { chromium } from 'playwright'
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const [outDir, ...specs] = process.argv.slice(2)
+if (!outDir || !specs.length) {
+  console.error('usage: local-shot.mjs <outDir> name=query[@room][#WxH] ...')
+  process.exit(2)
+}
+mkdirSync(outDir, { recursive: true })
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
+for (const spec of specs) {
+  const [, name, query = '', room, steps = '', size] = spec.match(/^([\w-]+)=([^@#+]*)(?:@([\w-]+))?((?:\+\w+)*)(?:#(\d+x\d+))?$/) ?? []
+  if (!name) throw new Error(`bad spec ${spec}`)
+  const [width, height] = (size ?? '1440x900').split('x').map(Number)
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
+  await context.addInitScript(() => {
+    window.__officeMapE2E = true
+  })
+  const page = await context.newPage()
+  page.on('pageerror', (e) => console.log(`[${name}] page error: ${e.message}`))
+  await page.goto(`http://localhost:5191/${query ? `?${query}` : ''}`)
+  await page.locator('canvas').first().waitFor({ timeout: 30_000 })
+  await page.waitForTimeout(3500)
+  if (room) {
+    for (const [fx, fz] of [[0.5, 0.5], [0.35, 0.6], [0.6, 0.4]]) {
+      const pt = await page.evaluate(([r, a, b]) => window.__officeMapScreenPoint?.(r, a, b), [room, fx, fz])
+      if (!pt) break
+      await page.locator('canvas').first().click({ position: pt })
+      await page.waitForTimeout(1800)
+      if (await page.locator('[data-testid="room-panel"], [data-testid="portal-where"][data-room]:not([data-room=""])').count()) break
+    }
+  }
+  if (steps.includes('+sample')) {
+    // with ?standin: load the sample office into the stand-in project
+    await page.getByRole('button', { name: 'Load sample office', exact: true }).click()
+    await page.locator('[data-testid="sample-office"][data-busy="idle"]:not([data-sample-count="0"])').waitFor({ timeout: 60_000 })
+    await page.waitForTimeout(2500)
+  }
+  if (steps.includes('+repeat')) {
+    // on a wide page the list is already open
+    const pill = page.locator('[data-testid="repeat-problems"][data-state="pill"]')
+    if (await pill.count()) await pill.click()
+    await page.waitForTimeout(4500) // the camera pulls back to clear the list
+  }
+  if (steps.includes('+insight')) {
+    await page.locator('[data-testid="repeat-problems"] .insight').first().click()
+    await page.waitForTimeout(5000)
+  }
+  const file = resolve(outDir, `${name}.png`)
+  await page.screenshot({ path: file, fullPage: query.includes('guide') || query.includes('portal') })
+  console.log(`shot ${file}`)
+  await context.close()
+}
+await browser.close()

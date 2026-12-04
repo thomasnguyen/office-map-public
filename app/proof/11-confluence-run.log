@@ -1,0 +1,23 @@
+url: https://one-atlas-mxlo.atlassian.net/wiki/spaces/EO/pages/4227073
+source: FAC requests from Jira · 13 sample · click a room
+known issues: Known issues
+
+No room notes yet. Open requests by room:
+
+Open office · Level 1: 10 open requests. May be one problem, worth checking.
+FAC-418 Sample: Light flickering above pod 3 · FAC-272 (real request) · FAC-271 (real request)
+Kitchen · Level 1: 2 open requests. May be one problem, worth checking.
+FAC-424 Sample: Kitchen tap drips all night · FAC-422 Sample: Coffee machine leaking onto the bench
+Bathrooms · Level 1: 2 open requests. May be one problem, worth checking.
+FAC-420 Sample: Water stain spreading on bathroom ceiling · FAC-414 Sample: Drip from the ceiling above the sinks
+Bathrooms · Level 2: 1 open request
+FAC-425 Sample: Toilet 2 blocked again
+Reception · Level 1: 1 open request
+FAC-423 Sample: Front door badge reader is slow
+--- console (office-map) ---
+error: [office-map] could not read room notes: ForgeAppError: There was an error invoking the function - Resolver has no definition for 'listNotes'.
+    at l (https://cc-fe-bifrost.prod-east.frontend.public.atl-paas.net/assets/master/FocusAreaUpdateEditor.217afcf4.js:46:81150)
+    at async n (https://cc-fe-bifrost.prod-east.frontend.public.atl-paas.net/assets/master/FocusAreaUpdateEditor.217afcf4.js:46:81490)
+    at async https://cc-fe-bifrost.prod-east.frontend.public.atl-paas.net/assets/master/FocusAreaUpdateEditor.217afcf4.js:46:18130
+    at async https://cc-fe-bifrost.prod-east.frontend.public.atl-paas.net/assets/master/FocusAreaUpdateEditor.217afcf4.js:46:17702
+    at async https://cc-fe-bifrost.prod-east.frontend.public.atl-paas.net/assets/master/FocusAreaUpdateEditor.217afcf4.js:43:42626

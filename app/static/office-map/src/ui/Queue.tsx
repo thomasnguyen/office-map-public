@@ -1,20 +1,21 @@
 // The request list beside the map, ported from the prototype's queue: open requests first (the ones
 // with no spot at the top, each with "Place on map"), resolved ones when history is on.
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { CATEGORIES, SEED_TICKETS, STATUS_LABEL, ageLabel, type Category, type Ticket } from '../data/tickets'
 import { SAMPLE_LABEL } from '../data/sample'
 import { computeInsights, roomLabel } from '../insights'
 import { useStore } from '../store'
-import { BoltIcon, ChairIcon, ChevronLeftIcon, DropletIcon, MailIcon, MonitorIcon, PinIcon, SprayBottleIcon, ThermometerIcon } from './icons'
+import { NARROW, useRepeatList } from './repeatList'
+import { BoltIcon, ChairIcon, ChevronLeftIcon, DropletIcon, HelpIcon, MailIcon, MonitorIcon, PinIcon, SprayBottleIcon, ThermometerIcon } from './icons'
 
-const ICONS = { hvac: ThermometerIcon, plumbing: DropletIcon, electrical: BoltIcon, cleaning: SprayBottleIcon, av: MonitorIcon, furniture: ChairIcon }
+// every kind has its own drawn icon; "Other" (a request the app couldn't sort into a kind) gets the plain question mark
+const ICONS = { hvac: ThermometerIcon, plumbing: DropletIcon, electrical: BoltIcon, cleaning: SprayBottleIcon, av: MonitorIcon, furniture: ChairIcon, other: HelpIcon }
 
 export function CategoryIcon({ category, size = 16 }: { category: Category; size?: number }) {
   const color = CATEGORIES[category].color
-  if (category === 'other') return <span className="category-icon" title="Other"><span className="dot" style={{ background: color }} /></span>
   const Icon = ICONS[category]
   return (
-    <span className="category-icon" style={{ color }}>
+    <span className="category-icon" style={{ color }} title={CATEGORIES[category].label}>
       <Icon size={size} />
     </span>
   )
@@ -38,15 +39,28 @@ export function Queue() {
   const jiraError = useStore((s) => s.jiraError)
   const mode = useStore((s) => s.mode)
   const activeInsight = useStore((s) => s.activeInsight)
-  const [open, setOpen] = useState(true)
+  const [wanted, setOpen] = useState(true)
+  const view = useStore((s) => s.view)
+  const insights = useMemo(() => computeInsights(tickets), [tickets])
+  const repeatHidden = useRepeatList((s) => s.hidden)
+  const roomOpen = useStore((s) => !!s.selectedRoom || !!s.resolving)
   const focusKeys = useMemo(() => {
-    const i = computeInsights(tickets).find((x) => x.id === activeInsight)
+    const i = insights.find((x) => x.id === activeInsight)
     if (!i?.stacked) return null
     const rooms = new Set([i.room.id, i.stacked.room.id])
     return new Set(tickets.filter((t) => t.roomId && rooms.has(t.roomId) && t.category === i.category).map((t) => t.key))
-  }, [tickets, activeInsight])
+  }, [tickets, insights, activeInsight])
+  // One list at a time on a narrow map (inside Jira): while "Repeat problems" is open, and in the two-floor
+  // view of one, this list steps aside so the office keeps the room. It comes back when you close them.
+  const repeatListOpen = NARROW() && !repeatHidden && !roomOpen && mode === 'browse' && insights.length > 0
+  const aside = !!(focusKeys && view === 'all') || repeatListOpen
+  // the chevron still works while the list is aside: it brings the list back until the map changes again
+  const [peek, setPeek] = useState(false)
+  useEffect(() => setPeek(false), [aside])
+  const open = aside ? peek : wanted
   const list = useMemo(() => {
-    const live = tickets.filter((t) => t.status !== 'done').sort((a, b) => Number(!!a.roomId) - Number(!!b.roomId) || a.daysAgo - b.daysAgo)
+    // newest first, as a queue reads; on the same day the ones with no spot yet lead
+    const live = tickets.filter((t) => t.status !== 'done').sort((a, b) => a.daysAgo - b.daysAgo || Number(!!a.roomId) - Number(!!b.roomId))
     const done = history ? tickets.filter((t) => t.status === 'done').sort((a, b) => a.daysAgo - b.daysAgo) : []
     return [...live, ...done]
   }, [tickets, history])
@@ -54,7 +68,7 @@ export function Queue() {
 
   return (
     <aside className={`queue ${open ? '' : 'collapsed'}`}>
-      <button className="queue-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button className="queue-head" onClick={() => (aside ? setPeek(!open) : setOpen(!open))} aria-expanded={open} aria-label={open ? undefined : 'Show open requests'}>
         <span className="queue-title">Open requests</span>
         <span className="count">{source === 'loading' ? '…' : openCount}</span>
         <span className="chev">
@@ -95,28 +109,40 @@ export function Queue() {
                   )}
                   <StatusPill t={t} />
                 </div>
-                <div className="summary">{t.summary}</div>
-                <div className="meta">
-                  {t.sample && (
-                    <span className="sample-tag" title={`Made up by "Load sample office" (label ${SAMPLE_LABEL})`}>
-                      Sample
-                    </span>
+                <div className="summary">
+                  {/* a sample row carries the Sample tag below, so its "Sample:" prefix is read out but not drawn twice */}
+                  {t.sample && t.summary.startsWith('Sample: ') ? (
+                    <>
+                      <span className="vh">Sample: </span>
+                      {t.summary.slice(8)}
+                    </>
+                  ) : (
+                    t.summary
                   )}
-                  <span className="where">{roomLabel(t.roomId)}</span> · {saving[t.key] ? 'saving…' : ageLabel(t.daysAgo)}
-                  {t.participants > 0 && <span className="plus"> · {people(t.participants)}</span>}
                 </div>
-                {(unplaced || roomOnly) && t.status !== 'done' && (
-                  <button
-                    className="place"
-                    disabled={mode !== 'browse'}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      startPlacing(t.key)
-                    }}
-                  >
-                    <PinIcon size={16} /> {unplaced ? 'Place on map' : 'Pin the exact spot'}
-                  </button>
-                )}
+                <div className="meta">
+                  <span className="meta-text">
+                    {t.sample && (
+                      <span className="sample-tag" title={`Made up by "Load sample office" (label ${SAMPLE_LABEL})`}>
+                        Sample
+                      </span>
+                    )}
+                    <span className="where">{roomLabel(t.roomId)}</span> · {saving[t.key] ? 'saving…' : ageLabel(t.daysAgo)}
+                    {t.participants > 0 && <span className="plus"> · {people(t.participants)}</span>}
+                  </span>
+                  {(unplaced || roomOnly) && t.status !== 'done' && (
+                    <button
+                      className="place"
+                      disabled={mode !== 'browse'}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        startPlacing(t.key)
+                      }}
+                    >
+                      <PinIcon size={16} /> {unplaced ? 'Place on map' : 'Pin the exact spot'}
+                    </button>
+                  )}
+                </div>
               </li>
             )
           })}
@@ -183,10 +209,8 @@ function SampleOffice() {
         <p role="status">A sample office is being loaded or removed in {key} right now, maybe in another tab. Reload in a minute.</p>
       ) : count > 0 || batches > 0 ? (
         <>
-          <p>
-            {count > 0
-              ? `${many(count)} from Office Map ${count === 1 ? 'is' : 'are'} in ${key}. Their summaries start with "Sample:".`
-              : `An earlier sample load in ${key} didn't finish. Remove clears it.`}
+          <p title={count > 0 ? `Made up by Office Map. In Jira their summaries start with "Sample:" and they carry the label ${SAMPLE_LABEL}.` : undefined}>
+            {count > 0 ? `${many(count)} in ${key}, tagged Sample.` : `An earlier sample load in ${key} didn't finish. Remove clears it.`}
           </p>
           <button className="ghost small" onClick={() => setConfirming(true)}>
             Remove sample requests
