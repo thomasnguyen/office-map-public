@@ -1,0 +1,55 @@
+**1. First read**
+
+“A useful 3D office floor plan.” The architecture reads before the problems. Desks, partitions and room labels register immediately; material quality and lighting do not.
+
+Image 4 is the memorable frame: two isolated bathrooms, teal outlines, one connection. Image 3 has the strongest architectural silhouette. Images 1 and 2 feel like operational screenshots rather than homepage imagery. Image 5 exposes the model’s weakest finish through its close crop.
+
+**2. What works**
+
+- **The model has a coherent identity.** White walls, birch furniture and blue-grey fittings belong together. It avoids the neon digital-twin cliché.
+- **Rooms have recognizable uses.** Kitchen counters, meeting tables, reception and bathroom stalls communicate without needing every label.
+- **The stacked floors have real depth.** Image 3’s separation, slab edges and shadows make the building feel physical.
+- **Pins mostly read quickly.** Teal plumbing pins are especially clear against the pale interiors. Their silhouettes work at this scale.
+- **Image 6 is composed well for its job.** The full floor fits comfortably, labels are restrained, and the selected meeting room is easy to find.
+
+**3. Faults, ranked by visibility**
+
+1. **The lighting makes the model look chalky and flattened.**  
+   White walls, floors and furniture merge into a similar milky value. Furniture often looks pasted onto the floor because contact shadows are weak.  
+   **Fix:** Reduce ambient fill roughly 20%; strengthen one warm directional key. Add short-range contact shadows beneath chairs, cabinets and wall junctions, with a reach of approximately 10–20 cm. Keep broad cast shadows soft. The model needs darker contacts, not darker overall exposure.
+
+2. **Glazing creates visual grime instead of architectural clarity.**  
+   Particularly in images 1, 2 and 5, transparent surfaces overlap furniture and wall edges into grey streaks and washed-out patches. The perimeter becomes harder to parse than the rooms.  
+   **Fix:** Make glass nearly clear—around 6–10% opacity—with restrained blue-grey framing. Remove broad white reflection bands across occupied interiors. Preserve one clean top edge and occasional mullions; avoid several competing outlines along the same boundary.
+
+3. **The camera framing alternates between distant and crowded.**  
+   Images 1 and 2 leave substantial empty mat above the model while compressing the furniture into tiny repeated shapes. Image 5 swings to a crop that loses the building’s edges and pushes useful content beneath the panel. Image 3 hides much of the lower floor behind the upper slab.  
+   **Fix:** Enlarge the single-floor models about 10% and move them upward 25–35 px at this capture size. In image 5, pull back about 15% and frame the selected kitchen within the unobstructed area. For image 3, increase floor separation around 15% and slightly raise the viewing angle so the lower floor has more visible interior.
+
+4. **Furniture detail is plentiful but mechanically repetitive.**  
+   The desk field reads as duplicated monitor-chair stamps. Sofas and cabinetry look like softened blocks; close viewing offers little material reward. This repetition is the strongest procedural-render tell.  
+   **Fix:** Give desktop edges a visible 2–3 cm thickness, add narrow cabinet reveals, and use small bevels that catch the key light. Introduce three restrained workstation arrangements and chair rotations within ±8°. Differentiate upholstery, painted cabinetry and birch through roughness before adding more objects.
+
+5. **Pins and labels sometimes obscure the rooms they explain.**  
+   Kitchen pins compete with the countertop and table. Bathroom pins overlap partitions. In image 4, the upper cluster is difficult to count, while its left-hand label sits well away from the room.  
+   **Fix:** Keep pin heads within a consistent 26–30 px range in overview shots. Apply screen-space separation to clustered pins while retaining their location anchors. Attach room labels consistently just outside the nearest visible room edge, with an 8–12 px gap. Keep the selected-room label clear of its blue outline.
+
+6. **The drafting mat is too assertive in the x-ray frame.**  
+   Image 4’s large diagonal grey lines compete with the teal pipe. The ghost building reads partly as background clutter rather than a precise retained structure.  
+   **Fix:** Reduce mat line contrast by roughly half. Keep ghost wall-top outlines at a consistent, faint 1 px screen weight, and fade ghost furniture almost completely. The two rooms and their connection should own the remaining contrast.
+
+7. **Floor washes muddy the material palette.**  
+   The open offices look mauve, and the bathrooms salmon. At a glance, it is difficult to distinguish room material from issue heat.  
+   **Fix:** Bring base floors closer to neutral white and cool grey. Use the prescribed heat colours as a lighter, cleaner wash—start around 8–12% opacity for large rooms—so birch remains recognizably birch and issue colour has a clear meaning.
+
+**4. One idea that would add wow**
+
+Make image 4 look like a **precision architectural sectional model**.
+
+Give each isolated bathroom a crisp white cut edge and a subtly recessed slab underside. Let a soft directional shadow visibly separate each plate from the ghost building. Align both rooms’ vertical centres and run the teal connector through that alignment, leaving every pin head readable.
+
+That would turn the existing strong concept into a frame with physical credibility: two locations, one vertical relationship, immediately understood.
+
+**5. Camera-readiness: 6.5/10**
+
+Image 4 is closest to a signature product frame; image 3 is the best general architectural view. The model has a distinctive concept and useful detail, but flat light, confused glazing and inconsistent framing keep these below homepage-ready quality. The biggest gain will come from lighting and glass, before adding any more geometry.

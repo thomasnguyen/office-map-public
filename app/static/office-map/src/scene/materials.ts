@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { RoomKind } from '../data/office'
+import type { Finish } from './parts'
 import birchUrl from './textures/birch-top.webp'
 import carpetUrl from './textures/carpet.webp'
 import fabricUrl from './textures/fabric.webp'
@@ -64,13 +65,38 @@ export const FLOOR_SURFACE: Record<RoomKind, Surface> = {
   hall: 'terrazzo',
 }
 
-/** floors that carry their own colour in the texture: the room's tint is only blended in lightly */
-export const OWN_COLOUR: Partial<Record<Surface, true>> = { oak: true, tile: true, terrazzo: true }
+// ---------- finishes: one material per finish, colour on the vertices (see parts.ts) ----------
 
-const WOODS = new Set(['#e4d5bd', '#d6c4a6', '#e6dccd'])
-const FABRICS = new Set(['#8792a5', '#b7c3d1', '#c9d2dd'])
-/** which texture a furniture colour gets, if any */
-export const surfaceOf = (c: string): Surface | null => (WOODS.has(c) ? 'birch' : FABRICS.has(c) ? 'fabric' : null)
+/** how see-through a pane is before anything fades it */
+export const GLASS_OPACITY = 0.1
+
+export function finishMaterial(f: Finish): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true })
+  if (f === 'matte') m.roughness = 0.86
+  else if (f === 'satin') m.roughness = 0.36
+  else if (f === 'metal') {
+    m.roughness = 0.4
+    m.metalness = 0.3
+  } else if (f === 'leaf') m.roughness = 0.74
+  else if (f === 'wood') {
+    m.map = surfaceMap('birch')
+    m.roughness = surfaceRoughness('birch')
+  } else if (f === 'fabric') {
+    m.map = surfaceMap('fabric')
+    m.roughness = 1
+  } else if (f === 'paint') {
+    m.map = surfaceMap('paint')
+    m.roughness = surfaceRoughness('paint')
+  } else {
+    // glass: a clear sheet that picks up the sky. It never writes depth, so what is behind it still draws
+    m.roughness = 0.05
+    m.transparent = true
+    m.opacity = GLASS_OPACITY
+    m.depthWrite = false
+    m.envMapIntensity = 1.5
+  }
+  return m
+}
 
 // ---------- geometry ----------
 

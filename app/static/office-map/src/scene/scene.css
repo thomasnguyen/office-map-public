@@ -1,0 +1,86 @@
+/* Labels and marks that belong to the 3D model. Loaded by Scene.tsx, after the app's own styles. */
+
+/* a room's name: a small white tag, fine hairline, with the number of open requests in the heat colour */
+.label-layer .room-label {
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 620;
+  line-height: 16px;
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.95);
+  padding: 2px 8px;
+  border-radius: 6px;
+  /* a hairline and the smallest lift: a tag lying on the model, not a card floating over it */
+  box-shadow:
+    0 0 0 1px rgb(9 30 66 / 0.09),
+    0 1px 2px rgb(9 30 66 / 0.14);
+}
+.label-layer .room-label .label-note {
+  margin-right: 0;
+  color: var(--memory);
+}
+.label-layer .room-label .label-open {
+  min-width: 16px;
+  height: 16px;
+  margin-right: -3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.label-open[data-level='1'] {
+  background: #c27a00;
+}
+.label-open[data-level='2'] {
+  background: #d9601c;
+}
+.label-open[data-level='3'] {
+  background: #d23a2f;
+}
+
+/* the floor's name, set on the mat like a drawing's title */
+.label-layer .floor-tag {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+  background: #2f456b;
+  padding: 3px 9px;
+  border-radius: 5px;
+  box-shadow: 0 2px 6px -1px rgb(9 30 66 / 0.3);
+}
+
+/* the mat runs to the horizon and the corners of the picture fall off a little, like a photograph of a model */
+.scene-wrap {
+  background: #a3b9d8;
+  /* the labels and the vignette stack inside the map, never against the panels that float over it */
+  isolation: isolate;
+}
+/* a label that would poke out from under a floating panel steps away instead */
+.label-layer .room-label,
+.label-layer .floor-tag {
+  transition: opacity var(--dur-instant) var(--ease-glide);
+}
+.label-layer [data-under='1'],
+.label-layer .room-label.is-aside {
+  opacity: 0;
+}
+.scene-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 105% at 50% 46%, rgb(24 44 84 / 0) 56%, rgb(24 44 84 / 0.16) 100%);
+}
+.label-layer {
+  z-index: 1;
+}
+
+/* on the help-center form the floor tabs sit right where the floor's name would: one of them is enough */
+.portal .label-layer .floor-tag {
+  display: none;
+}

@@ -1,0 +1,57 @@
+**1. First read**
+
+A convincing office dollhouse with maintenance pins. The architecture reads immediately; the expensive materials and lighting do not. It feels like a well-built application scene, below a high-end architectural product render.
+
+Frame 3 sells the building. Frame 4 sells the product’s distinctive insight. Frame 5 has the strongest sense of physical depth. Frames 1, 2 and 6 flatten the model enough that the furniture becomes visual texture.
+
+**2. What works**
+
+- **The building feels furnished and occupied.** Kitchen cabinets, meeting tables, reception, bathroom partitions and storage give rooms distinct functions without relying entirely on labels.
+- **The restrained palette holds together.** Birch, white walls and blue-grey chairs belong to the same model. The teal plumbing pins stand out without making the scene look electronic.
+- **The floor separation in frame 3 is memorable.** Two recognisable office plates communicate the building structure instantly.
+- **The blue wall-top selection in frame 5 works.** It follows the architecture cleanly and preserves the room’s interior.
+- **The stacked bathroom composition has a clear visual argument.** Two rooms, one vertical connection, eight requests. This is the frame worth investing in.
+
+**3. Faults, ranked by visibility**
+
+1. **The light makes too much of the model look grey and dusty.**  
+   White walls, glass, desks and floors merge into a similar middle value, especially in frames 1 and 2. Dark wall tops sometimes read as dirty edges rather than precise plan lines.  
+   **Fix:** increase the warm key relative to the ambient fill by roughly 20%; keep broad wall faces near white; concentrate contact shadows beneath furniture and at wall junctions. Keep the `#8a97ab` tops, but reduce broad dark bevels around them. Aim for a bright upper surface, a readable shaded side and a tight grounding shadow.
+
+2. **The glazing reads as cloudy plastic.**  
+   Perimeter panes and internal partitions add overlapping grey bands. Frame 5 makes this particularly obvious along the front façade; in frame 3 they obscure the lower floor.  
+   **Fix:** reduce glass opacity to approximately 6–10%, remove broad face shading, and retain thin mullions and a restrained edge reflection. Chairs should remain clearly legible through a pane. Glass needs to reveal the model, not veil it.
+
+3. **The x-ray loses too much of the building.**  
+   Frame 4 reads as two detached bathroom boxes above a faint diagram. The connection is clear, but the architectural context that makes it impressive is barely present. The thick teal perimeter also competes with the pipe.  
+   **Fix:** retain the full floor silhouettes and surrounding wall-top outlines at about 15–20% opacity. Use a 2px apparent teal room outline and a 4px connector at this capture size. Keep the bathrooms opaque. That would read as seeing through a building rather than extracting two rooms.
+
+4. **The cameras alternate between too flat and too crowded.**  
+   Frames 1 and 2 have nearly horizontal front edges and compressed wall heights. Frame 5 has useful depth, but the model pushes into the bottom-right edge and under the panel. Frame 3’s upper slab hides much of the lower office.  
+   **Fix:** retain the 30° lens; add roughly 10° of yaw to the single-floor overview and lower its elevation by about 5°. In frame 5, pull back 10–12% and frame the model in the available area. For both floors, increase vertical separation around 15% so more lower-floor furniture survives the overlap.
+
+5. **The pins look more like glossy game markers than architectural annotations.**  
+   Their thick rims, pale highlights and variable apparent sizes attract attention before the rooms. In frame 4, several overlapping bathroom pins become a cluster of teal medallions.  
+   **Fix:** use a matte category-colour face, a thin white rim and no bright central highlight. Target 26–30px pins in overviews, with 13–14px symbols. Separate projected centres by at least 10px where possible, keeping each tip anchored to its location. Preserve a small contact shadow.
+
+6. **Repeated furniture exposes the procedural construction.**  
+   The open office is a field of identical desks, monitors and chairs. Plants repeat as small green blobs. This is the strongest “generated scene” tell—not the overall concept.  
+   **Fix:** create three restrained workstation arrangements: monitor plus keyboard, laptop plus notebook, and dual monitor. Vary chair pull-out by 10–20cm and rotation by no more than 8°. Give tables a thin bevel and a visible underside; give upholstered seating a subtle seam. Spend detail on silhouette and contact, not scattered clutter.
+
+7. **Labels cover precisely the depth they should help explain.**  
+   In frames 1 and 2, the central row of white labels interrupts partitions and circulation. Frame 6’s labels feel small against the substantial map.  
+   **Fix:** position room labels consistently over clear floor patches, with at least 8px between a label and a pin or wall edge. Use 12px semibold type and a 20–22px label height at this output size. Reduce label shadows so they read as annotations rather than floating buttons.
+
+8. **The mat competes with the model in the close views.**  
+   Frame 4 contains conspicuous diagonal lines and mottled blue-grey areas; the faint dimension markings elsewhere add little usable scale.  
+   **Fix:** reduce grid contrast by about half in close views, keep line weight near 1px, and suppress illegible dimensions. Let the slab’s soft cast shadow establish its position above the mat.
+
+**4. One idea that would add wow**
+
+Make frame 4 a **precise architectural cutaway**: the complete building remains as fine, pale wall-top lines, while the two bathrooms retain full material, furniture and shadow. A single matte teal connector passes through the visible gap between their floor plates.
+
+The memorable image should be “the same problem across two storeys of this building.” Right now, it is closer to “two bathroom models connected by a line.”
+
+**5. Camera-readiness: 7/10**
+
+The concept and modelling are strong enough to carry a demo. The cloudy glazing, flat overview lighting and uneven framing keep these from being homepage-ready architectural renders. Frame 3 is the strongest architectural shot; frame 4 has the highest ceiling.

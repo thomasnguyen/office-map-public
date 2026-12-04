@@ -1,0 +1,57 @@
+**1. First read**
+
+A credible office miniature with useful pins. The architecture reads before the problems in frames 1–3 and 6; the teal rooms and giant **8** win in frame 4. Frame 5 reads as a zoomed-in office cropped by a panel.
+
+The memorable image is the stacked bathroom pair. The others look like a competent office-planning renderer. They do not yet have the material precision or controlled lighting of a high-end architectural model.
+
+**2. What works**
+
+- **The building feels inhabited.** Desk equipment, meeting chairs, kitchen tables, bathroom partitions and the stair give it recognizable purpose and scale.
+- **The restrained palette fits Jira.** Birch, white and blue-grey make the coloured pins easy to find without turning the building into a toy.
+- **Frame 3 has the strongest architectural composition.** The separated slabs explain two floors immediately. Window repetition and exposed edges give the building useful depth.
+- **Frame 4 has a distinct product idea.** Two isolated rooms, their vertical relationship and the request count make an intelligible visual argument.
+- **Frame 6 is the cleanest overall framing.** The whole building fits, labels remain readable, and the selected room is obvious.
+
+**3. Faults, ranked by visual impact**
+
+1. **Light and materials collapse into grey-beige mush.**  
+   Most noticeable in frames 1, 2 and 5: white walls, floors and furniture merge, while broad shadows muddy the interiors. The desks feel more detailed than the lighting can reveal.  
+   **Fix:** keep white walls, but reduce the warm key’s saturation and increase neutral fill slightly. Concentrate contact shadows beneath furniture and at wall junctions; soften the larger cast shadows. Give birch a restrained directional grain and glazing a faint cool reflection. Avoid adding texture everywhere.
+
+2. **The wall caps overpower the model.**  
+   Thick blue-grey bands outline almost every room. In frame 5 especially, they resemble chunky extruded geometry rather than a finely made architectural model.  
+   **Fix:** retain the prescribed `#8a97ab`, but narrow the visible cap band by roughly 30%. Add a small bevel to catch light along its edge. Keep exterior walls visibly thicker than internal partitions.
+
+3. **The selected-request camera sacrifices the building.**  
+   Frame 5 clips the front and right sides heavily, and the panel hides much of the remaining model. The selected kitchen sits near the upper edge rather than becoming a composed focal point. Frames 1 and 2 also push the right façade close to the boundary.  
+   **Fix:** pull frame 5 back approximately 20% and aim the camera at the centre of the unobstructed map area. Keep the kitchen outline at least 32px from the top and panel. Give overview views a minimum 24px margin around the entire slab.
+
+4. **The pins are oversized relative to their rooms.**  
+   Frame 3’s pins compete with the architecture; frame 4’s six upper pins crowd out the bathroom itself. Their swollen heads and long tails introduce the strongest toy-like note.  
+   **Fix:** reduce overview pins by 20–25%, narrow the head slightly and shorten the tail. Preserve a crisp white category icon. In the bathroom close-up, space the pins so each silhouette remains separate at final screenshot size.
+
+5. **The x-ray loses too much building context.**  
+   Frame 4 is memorable, but its surroundings become a tangle of pale diagonal planes. The highlighted rooms can read as two floating boxes rather than rooms within an office. The connecting pipe also overlaps pin silhouettes.  
+   **Fix:** retain continuous wall-top outlines at roughly 25% opacity while pushing nonessential furniture toward 5–8%. Keep one exterior corner and both slab edges legible. Offset the camera enough to expose the pipe between the pins; keep it a uniform 3–4px screen-space width.
+
+6. **Furniture repetition exposes the asset kit.**  
+   The desk banks are too mechanically identical, and several chairs and upholstered pieces read as blunt blocks. This is most apparent in frames 2 and 5.  
+   **Fix:** improve three frequently seen assets: task chairs with separated seat/back/base, monitors with thin stands, and sofas with restrained cushion seams. Rotate a minority of chairs by 5–12° and vary a few monitor angles. Add no random clutter.
+
+7. **Labels obscure the spaces they identify.**  
+   The badges are legible, but rows of white pills flatten the model’s depth. Bathroom labels cover useful interior detail; some labels sit against wall edges with little breathing room.  
+   **Fix:** use consistent 24px-high labels, lighter shadows and an 8–12px visual gap from wall caps. Anchor them over quieter floor areas. Keep count badges aligned and a consistent size.
+
+8. **The base lacks a crisp material finish.**  
+   The slab edges and surrounding shadows look soft and slightly uneven, particularly in frames 1–3. The mat’s grid becomes more prominent than necessary in the x-ray.  
+   **Fix:** give the base a clean 2–3mm bevel, a distinct thin underside and a tighter contact shadow. Reduce mat-grid opacity by about one-third in close views.
+
+**4. One idea that would add wow**
+
+Make the x-ray look like a **precision architectural cutaway**: two beautifully finished white bathroom volumes, razor-clean teal top edges, a clearly exposed vertical connector, and the rest of the building preserved as a faint but continuous structural drawing.
+
+The payoff is the contrast between **solid rooms and ghosted architecture**. It would make frame 4 feel deliberately crafted rather than produced by lowering the opacity of everything else.
+
+**5. Camera-readiness**
+
+**7/10 overall.** Frame 3 is the strongest architectural shot; frame 4 is the most memorable product shot. Neither reaches 9 yet. Lighting separation, wall-edge refinement and camera composition would improve these screenshots more than adding further objects or effects.

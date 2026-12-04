@@ -82,7 +82,12 @@ export function stepRooms(dt: number) {
 // ---------- floor switch: the old floor's walls sink into the plan, the new floor's rise out of it ----------
 
 const SINK_MS = 130
-const RISE_MS = 280
+const RISE_MS = 300
+/** the rooms of a floor rise one after another, left to right, over this long */
+const WAVE_MS = 190
+/** the first time the model stands up it takes its time: once per page */
+const HERO = 2.3
+let risen = false
 type Presence = { v: number; from: number; to: number; t0: number }
 export const presence: Record<number, Presence> = { 1: { v: 0, from: 0, to: 0, t0: 0 }, 2: { v: 0, from: 0, to: 0, t0: 0 } }
 
@@ -96,6 +101,19 @@ export function setPresence(floor: number, on: boolean, wait: boolean) {
   p.t0 = performance.now() + (on && wait ? SINK_MS : 0)
 }
 
+/**
+ * How far one room's walls and furniture have risen out of the plan, 0..1. `along` is where the room sits in the
+ * wave (0 = first, 1 = last), so a floor stands up as a sweep across the plan and not as one block.
+ */
+export function standing(floor: number, along: number, now: number): number {
+  const p = presence[floor]
+  if (reducedMotion) return p.to
+  if (p.to <= p.from) return p.v
+  const k = risen ? 1 : HERO
+  const t = clamp01((now - p.t0 - along * WAVE_MS * k) / (RISE_MS * k))
+  return p.from + (p.to - p.from) * (1 - Math.pow(1 - t, 4))
+}
+
 export function stepPresence(now: number) {
   for (const f of [1, 2]) {
     const p = presence[f]
@@ -106,5 +124,11 @@ export function stepPresence(now: number) {
     const t = clamp01((now - p.t0) / (p.to > p.from ? RISE_MS : SINK_MS))
     // sinking is a plain ease-in; rising lands with the glide curve
     p.v = p.from + (p.to - p.from) * (p.to > p.from ? 1 - Math.pow(1 - t, 4) : t * t)
+    if (p.to === 1 && !risen && now - p.t0 > (RISE_MS + WAVE_MS) * HERO) risen = true
   }
 }
+
+// ---------- a machine that can't keep up ----------
+
+/** set by the scene when it has dropped its extras (a software renderer, an old laptop): furniture then stops casting shadows too */
+export const perf = { low: false }

@@ -1,0 +1,33 @@
+**1. First read**
+
+**C > B > A.** C is closest to a photographed white architectural model. White walls hold their identity, the birch furniture separates, and the interiors retain depth. B is cleaner than A but slightly bleached: floors, furniture and walls converge. A has the strongest depth but too much grey shadow pooling inside rooms.
+
+The differences are subtle. C wins on balance, not a dramatic transformation.
+
+**2. What works**
+
+C’s close-up is the strongest frame. The reception desk, perimeter glazing and bathroom partitions read as distinct physical layers. The blue-grey wall tops give the white construction definition. Birch contributes enough warmth without making the entire office beige.
+
+**3. Faults, ranked by visibility**
+
+These are relative tuning targets from the images, not measured renderer settings.
+
+1. **The white walls still read slightly grey.** In C, raise the key strength roughly **10–15%**, keeping its colour near neutral white with only a faint warmth—approximately **5200–5600 K**. Avoid warming the whole scene to brighten it.
+
+2. **The pale floors compete with the walls.** Make near-white floor materials **8–10% darker**, retaining their room tints. Keep walls at `#ffffff`. The open office particularly needs this material separation; more shadow is not the fix.
+
+3. **Broad interior shadows still dirty the model.** Raise the neutral hemisphere fill about **8%**; keep the directional cool fill faint. Aim to lighten the deepest broad shadows by **15–20%**, without flattening the narrow joins.
+
+4. **Furniture needs firmer contact with the floor.** Add restrained contact shading beneath chair feet, desk supports and wall bases: approximately **2–5 cm reach**, **10–15% darkening**, fading quickly. Avoid ambient-occlusion halos around entire furniture groups.
+
+5. **Cast shadows are too uniformly soft.** Reduce the key’s effective source size about **15%**. Keep edges reasonably defined close to objects and soft farther away. Under the model base, use a narrow darker contact edge transitioning into a much lighter broad shadow; eliminate the grey skirt.
+
+**4. One idea that would add wow**
+
+Give the model a **single coherent, oblique studio-light direction**: let the window mullions cast delicate diagonal shadows across the open-office floor. Keep those shadows around **10–12% darker than the lit floor**, with softened edges. That precise, physically legible detail would sell “photographed miniature” more effectively than stronger overall contrast.
+
+**5. Camera-readiness**
+
+**C: 8/10. B: 7.5/10. A: 7/10.**
+
+C gets to 9 through whiter lit walls, slightly darker floor materials and tighter contact shading—not more global brightness.

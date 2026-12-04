@@ -1,7 +1,7 @@
 import { CameraControls, Html } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { EffectComposer, N8AO, SMAA } from '@react-three/postprocessing'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { FLOOR_GAP, FLOOR_NAMES, PLAN_D, PLAN_W, ROOMS, WALL_H, roomAt, toWorldX, toWorldZ, type Room } from '../data/office'
@@ -10,12 +10,16 @@ import { computeInsights, type Insight } from '../insights'
 import { noteFor, useStore } from '../store'
 import { RoomNote } from '../ui/Note'
 import { FloorModel } from './FloorModel'
-import { CAM_K, DROP_MS, FOV, clamp01, easeGlide, lift, presence, reducedMotion, setLiftTarget, setPresence, stepLift, stepPresence, stepRooms, stepXray, xray } from './motion'
+import { BOARD, Ground } from './Ground'
+import { CAM_K, DROP_MS, FOV, clamp01, easeGlide, lift, perf, presence, reducedMotion, setLiftTarget, setPresence, stepLift, stepPresence, stepRooms, stepXray, xray } from './motion'
 import { NoteMarks } from './Notes'
 import { DraftPin, Pins } from './Pins'
 import { LabelLayer, useLabelLayer } from './labels'
+import './scene.css'
 
 const TEAL = '#0e9f9f'
+/** which cut of the model this is: the shot scripts wait for it, so a round is never shot on the build before */
+const MODEL = 'maquette-7'
 
 const UP = new THREE.Vector3(0, 1, 0)
 
@@ -62,7 +66,7 @@ function fitBox(box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, w: n
 }
 
 /** room between the model and whatever it sits next to: a panel, a control, the map's edge */
-const INSET = 32
+const INSET = 26
 
 function CameraDirector() {
   const ref = useRef<CameraControls>(null)
@@ -98,7 +102,7 @@ function CameraDirector() {
         const r = el.getBoundingClientRect()
         if (r.width && r.top > s.top + s.height * 0.7) bottom = Math.max(bottom, s.bottom - r.top)
       }
-      top = 28
+      top = 14
     }
     return { left, right, top, bottom }
   }
@@ -116,7 +120,7 @@ function CameraDirector() {
   }
 
   /** an overview: the whole of `box`, seen from `dir`, fitted to the free rectangle with the inset all round */
-  const overview = (box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, anim: boolean) => {
+  const overview = (box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, anim: boolean, up = 0) => {
     const c = ref.current!
     const { left, right, top, bottom } = inset()
     const pad = Math.min(INSET, size.width * 0.04)
@@ -127,9 +131,11 @@ function CameraDirector() {
     const p = dir.clone().normalize().multiplyScalar(fit.D).add(target)
     void c.setLookAt(p.x, p.y, p.z, target.x, target.y, target.z, anim)
     // slide the picture so the model's middle lands on the free rectangle's middle
-    const sx = (left - right) / 2 - fit.cx
+    // (a touch left of centre: the model's shadow falls to the right and weighs that side down)
+    const sx = (left - right) / 2 - fit.cx - Math.min(10, size.width * 0.012)
     // beside a panel, which hangs from the top, the model sits a little above the middle of what is free
-    const sy = (top - bottom) / 2 - fit.cy - (left || right ? h * 0.06 : 0)
+    // (`up`: a floor on its own sits a little above the middle, leaving the mat below it for the ruler)
+    const sy = (top - bottom) / 2 - fit.cy - (left || right ? h * 0.06 : 0) - up
     void c.setFocalOffset(-sx * fit.perPx, -sy * fit.perPx, 0, anim)
   }
 
@@ -141,9 +147,10 @@ function CameraDirector() {
     const room = focus && !focus.side ? roomAt(floor, focus.x + PLAN_W / 2, focus.z + PLAN_D / 2) : undefined
     if (focus && room && aspect >= 1) {
       // one request comes a little closer than its whole room
-      const around = roomView ? 3.4 : 3
-      // the strip stops at the outside walls: a corner room is framed with the rooms beside it, not with empty mat
-      const edge = 0.35
+      const around = roomView ? 4.6 : 4.4
+      // the strip stops a little way past the outside walls: a corner room is framed with the rooms beside it and
+      // a margin of mat, so it sits inside the picture and not jammed into its corner
+      const edge = 0.9
       const box = new THREE.Box3(
         new THREE.Vector3(Math.max(-PLAN_W / 2 - edge, toWorldX(room.x0) - around), focus.y - 0.2, Math.max(-PLAN_D / 2 - edge, toWorldZ(room.z0) - around)),
         new THREE.Vector3(Math.min(PLAN_W / 2 + edge, toWorldX(room.x1) + around), focus.y + WALL_H + 0.9, Math.min(PLAN_D / 2 + edge, toWorldZ(room.z1) + around)),
@@ -166,14 +173,15 @@ function CameraDirector() {
       else set(focus.x + d * 0.35, focus.y + d * 0.95, focus.z + d * 0.75, focus.x, focus.y, focus.z)
       applyOffset(anim)
     } else if (view === 'all') {
-      const box = new THREE.Box3(new THREE.Vector3(-PLAN_W / 2 - 0.2, -0.3, -PLAN_D / 2 - 0.2), new THREE.Vector3(PLAN_W / 2 + 0.2, FLOOR_GAP + WALL_H + 0.3, PLAN_D / 2 + 0.2))
+      const box = new THREE.Box3(new THREE.Vector3(-PLAN_W / 2 - BOARD, -0.4, -PLAN_D / 2 - BOARD), new THREE.Vector3(PLAN_W / 2 + BOARD, FLOOR_GAP + WALL_H + 0.3, PLAN_D / 2 + BOARD))
       overview(box, new THREE.Vector3(0, FLOOR_GAP / 2, 0), new THREE.Vector3(-21.5, 20, 27), anim)
     } else {
       // a map closer to square (the queue page inside Jira) is limited by its width: look from a little higher,
       // so the floor uses the height instead of leaving bands of mat above and below
       const high = aspect >= 1 && aspect < 1.5 ? Math.min(1, (1.5 - aspect) / 0.25) : 0
-      const box = new THREE.Box3(new THREE.Vector3(-PLAN_W / 2 - 0.1, -0.3, -PLAN_D / 2 - 0.1), new THREE.Vector3(PLAN_W / 2 + 0.1, WALL_H + 0.1, PLAN_D / 2 + 0.1))
-      overview(box, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.2, 23 + 2.6 * high, 18.9 - 3.6 * high), anim)
+      // the whole base board, so the model's stand never runs up against the edge of the map
+      const box = new THREE.Box3(new THREE.Vector3(-PLAN_W / 2 - BOARD * 0.5, -0.3, -PLAN_D / 2 - BOARD * 0.5), new THREE.Vector3(PLAN_W / 2 + BOARD * 0.5, WALL_H + 0.1, PLAN_D / 2 + BOARD * 0.5))
+      overview(box, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.2, 23 + 2.6 * high, 18.9 - 3.6 * high), anim, Math.min(18, size.height * 0.028))
     }
   }
 
@@ -225,7 +233,7 @@ function ScreenProbe() {
 }
 
 /** drives Level 2's lift, the floor switch, room hover and the x-ray amount every frame */
-function Drivers({ columnOn }: { columnOn: boolean }) {
+function Drivers({ columnOn, sun }: { columnOn: boolean; sun: RefObject<THREE.DirectionalLight | null> }) {
   const view = useStore((s) => s.view)
   useEffect(() => {
     setLiftTarget(view === 'all' ? FLOOR_GAP : 0)
@@ -245,6 +253,8 @@ function Drivers({ columnOn }: { columnOn: boolean }) {
     stepPresence(now)
     stepRooms(step)
     stepXray(step)
+    // in the x-ray the ghosted building should not carry the pair's shadows across the picture
+    if (sun.current) sun.current.shadow.intensity = LOOK.shadow * (1 - 0.7 * xray.v)
   })
   return null
 }
@@ -257,7 +267,7 @@ function Daylight() {
     const pmrem = new THREE.PMREMGenerator(gl)
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
     scene.environment = env
-    scene.environmentIntensity = 0.22
+    scene.environmentIntensity = LOOK.env
     return () => {
       scene.environment = null
       env.dispose()
@@ -265,6 +275,30 @@ function Daylight() {
     }
   }, [gl, scene])
   return null
+}
+
+/**
+ * The light, in one place. Chosen on a taste sheet of three set-ups (app/proof/22-taste-light): soft daylight won
+ * over a hard warm key and a flat studio, then took the critic's notes: a near-neutral key a little stronger, a
+ * little more fill, lighter cast shadows, and contact shading kept to a few centimetres so it reads as contact
+ * and never as a grey halo round the furniture.
+ */
+const LOOK = {
+  // (round 3 showed the critic's notes on light swinging between "washed out" and "muddy", so the depth now comes
+  // from materials first: floors a clear step darker than walls and furniture, and the light only has to model them)
+  sky: '#eef3fb',
+  ground: '#b7c5df',
+  hemi: 0.4,
+  sun: 3.1,
+  sunColor: '#fff4e4',
+  env: 0.18,
+  /** how dark the sun's cast shadows fall, 0..1 */
+  shadow: 0.62,
+  shadowRadius: 3.8,
+  // wide and soft: at overview size a tight radius is a pixel or two and reads as no contact shading at all
+  ao: 3.6,
+  aoColor: '#1a2540',
+  aoRadius: 0.7,
 }
 
 type Quality = 'high' | 'low'
@@ -303,88 +337,6 @@ function Governor({ onLow }: { onLow: () => void }) {
   return null
 }
 
-/** the cutting mat the model sits on: a pale sheet with a metre grid */
-function Mat() {
-  const tex = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 500
-    const g = c.getContext('2d')!
-    g.clearRect(0, 0, 500, 500)
-    g.strokeStyle = 'rgba(255,255,255,0.13)'
-    g.lineWidth = 2
-    for (let i = 1; i < 5; i++) {
-      g.beginPath()
-      g.moveTo(i * 100, 0)
-      g.lineTo(i * 100, 500)
-      g.moveTo(0, i * 100)
-      g.lineTo(500, i * 100)
-      g.stroke()
-    }
-    g.strokeStyle = 'rgba(255,255,255,0.38)'
-    g.lineWidth = 4
-    g.strokeRect(0, 0, 500, 500)
-    const t = new THREE.CanvasTexture(c)
-    t.wrapS = t.wrapT = THREE.RepeatWrapping
-    t.repeat.set(1 / 5, 1 / 5)
-    t.anisotropy = 8
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [])
-  const shape = useMemo(() => {
-    // wide enough that the mat, not the page behind it, is what shows around the model from every angle
-    const w = PLAN_W / 2 + 46
-    const d = PLAN_D / 2 + 46
-    const r = 1.4
-    const s = new THREE.Shape()
-    s.moveTo(-w + r, -d)
-    s.lineTo(w - r, -d)
-    s.quadraticCurveTo(w, -d, w, -d + r)
-    s.lineTo(w, d - r)
-    s.quadraticCurveTo(w, d, w - r, d)
-    s.lineTo(-w + r, d)
-    s.quadraticCurveTo(-w, d, -w, d - r)
-    s.lineTo(-w, -d + r)
-    s.quadraticCurveTo(-w, -d, -w + r, -d)
-    return s
-  }, [])
-  // a pool of light under the model: the mat is brightest where the office stands and deepens towards its edges
-  const pool = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 256
-    const g = c.getContext('2d')!
-    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128)
-    r.addColorStop(0, 'rgba(255,255,255,0.5)')
-    r.addColorStop(0.45, 'rgba(255,255,255,0.22)')
-    r.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = r
-    g.fillRect(0, 0, 256, 256)
-    const t = new THREE.CanvasTexture(c)
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [])
-  const grid = useRef<THREE.MeshBasicMaterial>(null)
-  useFrame(() => {
-    // in the two-floor x-ray the grid steps back to half strength, so the pair is what you read
-    if (grid.current) grid.current.opacity = 1 - 0.5 * xray.v
-  })
-  return (
-    <group rotation-x={-Math.PI / 2} position={[0, -0.34, 0]}>
-      <mesh receiveShadow>
-        <shapeGeometry args={[shape, 8]} />
-        <meshStandardMaterial color="#c3d5ea" roughness={1} />
-      </mesh>
-      <mesh position={[0, 0, 0.002]}>
-        <planeGeometry args={[78, 62]} />
-        <meshBasicMaterial map={pool} transparent depthWrite={false} />
-      </mesh>
-      <mesh position={[0, 0, 0.004]}>
-        <shapeGeometry args={[shape, 8]} />
-        <meshBasicMaterial ref={grid} map={tex} transparent depthWrite={false} />
-      </mesh>
-    </group>
-  )
-}
-
 /** a thin teal frame around a room, at wall-top height: "this room" on each floor */
 function RoomFrame({ room, y, grow }: { room: Room; y: () => number; grow: () => number }) {
   const g = useRef<THREE.Group>(null)
@@ -399,7 +351,7 @@ function RoomFrame({ room, y, grow }: { room: Room; y: () => number; grow: () =>
   const d = room.z1 - room.z0
   const cx = toWorldX((room.x0 + room.x1) / 2)
   const cz = toWorldZ((room.z0 + room.z1) / 2)
-  const t = 0.09
+  const t = 0.06
   const bars: [number, number, number, number][] = [
     [cx, cz - d / 2, w + t, t],
     [cx, cz + d / 2, w + t, t],
@@ -410,7 +362,7 @@ function RoomFrame({ room, y, grow }: { room: Room; y: () => number; grow: () =>
     <group ref={g}>
       {bars.map(([x, z, sx, sz], i) => (
         <mesh key={i} position={[x, WALL_H + 0.07, z]} renderOrder={8}>
-          <boxGeometry args={[sx, 0.09, sz]} />
+          <boxGeometry args={[sx, 0.06, sz]} />
           <meshBasicMaterial color={TEAL} transparent depthTest={false} />
         </mesh>
       ))}
@@ -424,7 +376,6 @@ const roomOf = (id: string, a: Room, b: Room) => (a.id === id ? a : b)
 function XrayPipe({ insight }: { insight: Insight }) {
   const labels = useLabelLayer()
   const pipe = useRef<THREE.Mesh>(null)
-  const sleeve = useRef<THREE.Mesh>(null)
   const collarTop = useRef<THREE.Mesh>(null)
   const collarBase = useRef<THREE.Mesh>(null)
   const label = useRef<HTMLDivElement>(null)
@@ -455,10 +406,9 @@ function XrayPipe({ insight }: { insight: Insight }) {
     const p = reducedMotion ? 1 : easeGlide(clamp01((now - t0) / 480))
     progress.current = p
     const h = Math.max(0.001, lift.y * p)
-    for (const m of [pipe.current, sleeve.current]) {
-      if (!m) continue
-      m.scale.y = h
-      m.position.y = lift.y - h / 2
+    if (pipe.current) {
+      pipe.current.scale.y = h
+      pipe.current.position.y = lift.y - h / 2
     }
     if (collarTop.current) {
       collarTop.current.position.y = lift.y + 0.03
@@ -481,7 +431,7 @@ function XrayPipe({ insight }: { insight: Insight }) {
   // the count hangs off the pair's right-hand front corner (the corner furthest right on screen), 24 px clear
   const cardX = toWorldX(Math.max(a.x1, b.x1)) - x
   const cardZ = toWorldZ(Math.max(a.z1, b.z1)) - z
-  const side = toWorldX(Math.min(a.x0, b.x0)) - 0.3
+  const side = toWorldX(Math.min(a.x0, b.x0)) - 0.08
   const front = toWorldZ(Math.max(a.z1, b.z1))
   const n = (r: Room) => (r.id === a.id ? insight.count : insight.stacked!.count)
   const known = noteFor(notes, upper.id, insight.category) ?? noteFor(notes, lower.id, insight.category)
@@ -491,19 +441,15 @@ function XrayPipe({ insight }: { insight: Insight }) {
       <RoomFrame room={upper} y={() => lift.y} grow={() => progress.current} />
       <group position={[x, 0, z]}>
         <mesh ref={pipe} renderOrder={10}>
-          <cylinderGeometry args={[0.09, 0.09, 1, 24]} />
+          <cylinderGeometry args={[0.055, 0.055, 1, 24]} />
           <meshBasicMaterial color={TEAL} depthTest={false} transparent opacity={0.96} />
         </mesh>
-        <mesh ref={sleeve} renderOrder={9}>
-          <cylinderGeometry args={[0.22, 0.22, 1, 28, 1, true]} />
-          <meshBasicMaterial color="#5fd4d4" transparent opacity={0.2} depthWrite={false} depthTest={false} />
-        </mesh>
         <mesh ref={collarBase} position={[0, 0.03, 0]} renderOrder={11}>
-          <cylinderGeometry args={[0.15, 0.15, 0.08, 28]} />
+          <cylinderGeometry args={[0.12, 0.12, 0.06, 32]} />
           <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
         </mesh>
         <mesh ref={collarTop} renderOrder={11}>
-          <cylinderGeometry args={[0.15, 0.15, 0.08, 28]} />
+          <cylinderGeometry args={[0.12, 0.12, 0.06, 32]} />
           <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
         </mesh>
         <Html portal={labels} position={[cardX, FLOOR_GAP * 0.5 + WALL_H * 0.5, cardZ]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
@@ -544,6 +490,25 @@ function XrayPipe({ insight }: { insight: Insight }) {
   )
 }
 
+/** a room label that would show half-hidden under a floating panel steps away instead (see scene.css) */
+function useLabelTidy(layer: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const tick = () => {
+      const el = layer.current
+      const stage = el?.closest('.stage')
+      if (!el || !stage) return
+      const panels = [...stage.querySelectorAll(':scope > .insights, :scope > .room-panel, :scope > .dialog, :scope > .ag-panel')].map((p) => p.getBoundingClientRect()).filter((r) => r.width > 0)
+      for (const l of el.querySelectorAll<HTMLElement>('.room-label, .floor-tag')) {
+        const r = l.getBoundingClientRect()
+        const under = r.width > 0 && panels.some((p) => r.right > p.left - 6 && r.left < p.right + 6 && r.bottom > p.top - 6 && r.top < p.bottom + 6)
+        if ((l.dataset.under === '1') !== under) l.dataset.under = under ? '1' : '0'
+      }
+    }
+    const id = setInterval(tick, 160)
+    return () => clearInterval(id)
+  }, [layer])
+}
+
 export function Scene() {
   const view = useStore((s) => s.view)
   const selectRoom = useStore((s) => s.selectRoom)
@@ -559,13 +524,19 @@ export function Scene() {
   const showL1 = view === 1 || view === 'all'
   const showL2 = view === 2 || view === 'all'
   const layer = useRef<HTMLDivElement>(null)
+  useLabelTidy(layer)
   // full quality: drawn at 1.5x to 2x (capped) with 4x multisampling, soft contact shading and an edge-smoothing pass
   const [quality, setQuality] = useState<Quality>(() => pinned() ?? (softwareRenderer() ? 'low' : 'high'))
   const ratio = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
   const dpr = quality === 'high' ? Math.min(2, Math.max(1.5, ratio)) : Math.min(1.25, ratio)
+  perf.low = quality === 'low'
+  const L = LOOK
+  const sun = useRef<THREE.DirectionalLight>(null)
+  // how far the sun's shadow has to reach: the plan's half diagonal, and Level 2 when it is lifted
+  const reach = Math.hypot(PLAN_W, PLAN_D) / 2 + FLOOR_GAP * 0.75 + 2
 
   return (
-    <div className="scene-wrap">
+    <div className="scene-wrap" data-model={MODEL}>
       <LabelLayer.Provider value={layer}>
         <Canvas
           shadows
@@ -575,27 +546,30 @@ export function Scene() {
           camera={{ position: [-0.2, 23 * CAM_K, 19.5 * CAM_K], fov: FOV, near: 0.5, far: 260 }}
           onPointerMissed={() => mode === 'browse' && !draft && selectRoom(null)}
         >
-          {/* clear daylight from the upper left and a cool sky in the shadows, so white reads as white and shade as blue. No tone mapping: palette colours stay true */}
-          <hemisphereLight args={['#f6f9ff', '#c6d6ee', 0.82]} />
+          {/* daylight from the front left and a cool sky in the shadows: it comes in through the glazing and lays the piers across the floors. No tone mapping: palette colours stay true */}
+          <hemisphereLight args={[L.sky, L.ground, L.hemi]} />
           <directionalLight
-            position={[-11, 26, 13]}
-            intensity={2.05}
-            color="#fff4e4"
+            ref={sun}
+            position={[-15, 19.5, 11.5]}
+            intensity={L.sun}
+            color={L.sunColor}
             castShadow
-            shadow-mapSize={quality === 'high' ? [4096, 4096] : [2048, 2048]}
-            shadow-camera-left={-20}
-            shadow-camera-right={20}
-            shadow-camera-top={20}
-            shadow-camera-bottom={-20}
-            shadow-radius={quality === 'high' ? 7 : 4}
+            shadow-mapSize={quality === 'high' ? [4096, 4096] : [1024, 1024]}
+            shadow-camera-left={-reach}
+            shadow-camera-right={reach}
+            shadow-camera-top={reach}
+            shadow-camera-bottom={-reach}
+            shadow-camera-near={1}
+            shadow-camera-far={90}
+            shadow-radius={quality === 'high' ? L.shadowRadius : 3}
             shadow-bias={-0.0003}
             shadow-normalBias={0.02}
           />
-          <directionalLight position={[14, 10, -8]} intensity={0.3} color="#dbe7ff" />
+          <directionalLight position={[14, 10, -8]} intensity={0.2} color="#d6e4ff" />
           <Daylight />
           {quality === 'high' && !pinned() && <Governor onLow={() => setQuality('low')} />}
-          <Drivers columnOn={!!column} />
-          <Mat />
+          <Drivers columnOn={!!column} sun={sun} />
+          <Ground />
           <FloorModel floor={1} visible={showL1} showLabels={view !== 'all'} column={column} />
           <FloorModel floor={2} visible={showL2} showLabels={view !== 'all'} column={column} />
           <Pins column={column} counted={insight?.category ?? null} />
@@ -606,7 +580,7 @@ export function Scene() {
           <ScreenProbe />
           {quality === 'high' && (
             <EffectComposer multisampling={4} enableNormalPass={false} frameBufferType={THREE.UnsignedByteType}>
-              <N8AO halfRes aoRadius={0.5} distanceFalloff={1} intensity={3.6} quality="medium" color="#1d2f55" />
+              <N8AO halfRes aoRadius={L.aoRadius} distanceFalloff={1} intensity={L.ao} quality="high" color={L.aoColor} />
               <SMAA />
             </EffectComposer>
           )}

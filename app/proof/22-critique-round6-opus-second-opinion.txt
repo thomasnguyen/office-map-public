@@ -1,0 +1,115 @@
+# Office Map 3D scene critique
+
+## 1. First read
+
+A clean, coherent white-card office model with Jira pins on it. It reads as an office in under a second, and the stacked pair ("8 plumbing requests", teal pipe between two boxes) is the one frame with a real idea. In the plan views, though, the first thing the eye catches is the **dark grey chairs and monitors**, not the pins. The lighting is flat enough that the model reads as a greyscale CAD export rather than a lit card model on a desk. It is competent, but a homepage would need more.
+
+## 2. What works
+
+- **One material idea, carried everywhere.** White walls, grey wall tops, birch, blue-grey furniture and a pale mat. Nothing is neon or toy-like, and it sits comfortably inside Jira.
+- **The cutaway height is right.** Walls are low enough to read every room, and high enough that frame 3 still feels like architecture.
+- **Frame 3 (both floors) has real depth.** The oblique angle, dashed corner risers and birch stair treads give the best sense of an object in this set.
+- **Frame 4 commits to one colour.** All-teal outlines, pipe, floor tint and the big "8" make a single readable story. The "8" in the scene, rather than in a panel, is the right call.
+- **Labels are well set.** White pills with count badges read at size, and the counts are legible.
+- **The 20 m scale bar and the thick plinth** are good model cues.
+
+## 3. Faults, ranked by how much a viewer notices
+
+**1. The lighting is flat, with no contact shadow or ambient occlusion. Everything floats and the white walls render grey.**
+- Interior wall faces come out mid-grey (frames 1, 2, 5), so "white card" reads as "grey CAD".
+- Desks, chairs and cabinets have no darkening where they meet the floor, which is what separates toy renders from architectural models.
+
+Fixes:
+- Add N8AO or SSAO: radius 0.4 m, intensity about 2.5, distance falloff about 1 m.
+- Drop the key to about 35° elevation, raise it to 1.6× its current intensity, and use a 4096 shadow map with PCF soft radius about 3, so walls throw visible long shadows across floors.
+- Set the hemisphere ground colour to warm off-white `#efe9df` instead of grey, so shaded wall faces sit near `#e6e6e6` and not `#b0b0b0`.
+- This stays within the no-tone-mapping rule; it is light levels only.
+
+**2. Dark furniture is the highest-contrast element on screen and out-shouts the pins.**
+- Rows of near-black monitors and charcoal chairs in Open office (frames 1, 2, 5) are what the eye lands on first.
+
+Fixes:
+- Chairs: `#7d889a` seats with `#a6b0bf` backs.
+- Monitors: `#5a6476` with a 2 cm bezel and a visible stand, not a solid slab.
+- Keep only one dark accent, the Copy & IT cabinets.
+- Give chairs a seat-and-back split and four legs or a star base. At the frame-5 zoom they are plain boxes, and that close-up is where "believable detail" gets judged.
+
+**3. The heat washes read as muddy salmon, and amber and orange are indistinguishable.**
+- Kitchen (2, orange), Reception (1, amber) and Bathrooms (2) all read as the same pinkish beige on grey. The legend promises three colours and the floor shows one.
+
+Fixes:
+- Raise wash opacity to about 0.30 for amber and 0.34 for orange and red.
+- Add a 6 cm inset band at full heat colour just inside the walls, so the colour reads at the room edge even when furniture covers the floor.
+- Big rooms keep the lighter wash but keep the full-strength band.
+
+**4. Pins crowd, overlap and get occluded.**
+- Frame 4 has six teal pins piled on each other in one bathroom.
+- In frame 3, an orange pin on Level 1 peeks out half-hidden under the Level 2 slab, and the Level 1 pins are ambiguous about which floor they belong to.
+- In frame 1, the kitchen pin sits on top of the wall.
+
+Fixes:
+- Scale pins to about 75% of the current size in plan views.
+- Spread more than three pins in one room on a ring of radius 0.35 × the room's short side.
+- In both-floors view, render occluded pins at 35% opacity through the slab, so they never appear half-cut.
+- Snap pin anchors at least 0.4 m off any wall.
+
+**5. Frames 1, 2 and 6 are framed like a floor plan, not a model.**
+- The camera elevation is about 60°, the model fills about 55% of the viewport, and there is a large empty strip of mat under it where the controls sit.
+- The plinth's front edge is the only depth cue.
+
+Fixes:
+- Bring elevation down to about 42°.
+- Pull in until the model's long side spans about 78% of the free width.
+- Bias the model upward so the floor toggle sits on the mat, not on the slab. In frame 6, the Level toggle covers the Reception corner of the slab.
+
+**6. Frame 4's "glass" context does not read as a building.**
+- The ghosted wall tops are oversized, soft grey bands running off the frame edges. They look like an out-of-focus shadow or the cutting-mat grid, not a building.
+- The camera is so close the full footprint never appears, so the x-ray loses its "inside the building" claim.
+- The two rooms are near-empty boxes with white-blob toilets.
+
+Fixes:
+- Pull the camera back until both full floor outlines fit, with the rooms at about 35% of frame width.
+- Draw the context as crisp 1.5 px `#8a97ab` lines at 45% alpha, with floor slabs at 8% white fill.
+- Model the WCs properly: cistern, bowl, partition doors ajar. This is the payoff frame and it has the least furniture detail of any view.
+- Move the pipe from the middle of the floor to the shared back wall, where a stack would actually run. It stays a plain line, with no water.
+
+**7. The selection outline floats (frame 5).**
+- Reception's blue line sits above the wall tops, so in perspective its front-left corner lands outside the building's exterior wall. It looks misregistered.
+
+Fix: put the line at wall-top Y plus 1 mm, inset 3 cm, so it lies on the plan, not above it.
+
+**8. The panel covers the model (frame 5).**
+- The Reception panel hides the right third of Level 1, and a red AV pin pokes out from under it. The CameraDirector is meant to prevent exactly this.
+
+Fix: offset the camera target by half the panel width plus 24 px whenever a panel is open, and recompute after the panel's measured size settles.
+
+**9. "Level 2" tag placement (frame 3).**
+- The tag floats in the middle of Level 1's floor and reads as a Level 1 room label.
+
+Fix: anchor both level tags on the plinth's front-left edge, outside the footprint and left-aligned with each slab.
+
+**10. The help-center pin speaks a different language (frame 6).**
+- The white sphere with a blue dot is a generic map marker and matches nothing else in the system.
+
+Fix: use the same teardrop pin in primary blue `#1868db` with a white centre dot, dropped with the same squash.
+
+**11. The glazing reads as grey scaffolding.**
+- Exterior glass is thin grey frames with nothing in them.
+
+Fix: add a 6% white pane with a faint `#dfe8f5` tint so the perimeter reads as glass and the building gets an edge.
+
+## 4. One idea that would add wow
+
+**In the x-ray, let Level 2 cast its shadow onto Level 1, and cut the slab where the pipe goes through.**
+
+1. Keep the whole two-floor building ghosted crisply around the pair.
+2. Have the lifted Level 2 slab cast one soft, real shadow onto the ghosted Level 1 below. This single cue makes the lift look physical, like a model on a desk.
+3. Where the pipe passes, show the Level 2 slab as a clean section cut: a 20 cm thick white edge with a `#8a97ab` cut face, and the teal pipe running through it.
+
+That one frame shows "same spot, two floors" through actual architecture rather than an overlay line, and it is the frame people would screenshot. It stays honest, with no water and no implied cause.
+
+## 5. Score
+
+**6 / 10.**
+
+The system is coherent and professional, and the stacked-pair idea is strong. But the flat lighting with no ambient occlusion, the heavy dark furniture, the muddy heat washes and the crowded pins keep every frame below homepage quality. Ambient occlusion with a lower key light, plus lighter furniture, would likely move it to a 7.5 on their own. A properly furnished, pulled-back x-ray with the slab shadow is what a 9 would need.

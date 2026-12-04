@@ -1,0 +1,57 @@
+**1. First read**
+
+A competent office dollhouse, with one memorable analytical view. The white model and blue mat establish the product quickly, but the furniture reads as repeated blocks and the lighting washes away material differences. These are convincing app screenshots; they are not yet premium architectural imagery.
+
+Frame 4 is the keeper: two teal rooms, a vertical connection, eight requests. Frame 3 sells the building. Frames 1 and 2 sell a floor-plan interface. Frame 5 feels accidentally zoomed in.
+
+**2. What works**
+
+- **The stacked building has real presence.** Frame 3’s floor separation, perimeter windows and continuous wall caps make the office legible as one physical object.
+- **The restrained palette is right.** Birch, white and blue-grey belong together. Plants provide enough variation without making the office whimsical.
+- **The model contains useful landmarks.** The staircase, kitchen island, boardroom table and server cabinets distinguish spaces before someone reads their labels.
+- **The x-ray has a strong visual argument.** Teal outlines and the connecting pipe immediately identify the relationship. This is the scene people could remember.
+- **Labels generally remain readable.** Dark ink on white works against the detailed model, especially in the help-center view.
+
+**3. Faults, ranked by visibility**
+
+1. **Light makes too many surfaces look like the same chalky material.**  
+   White furniture, walls and floors merge in frames 1, 2 and 6. Shadows give broad volume, but small objects often lack convincing contact with the floor.  
+   **Fix:** lower the hemisphere contribution roughly 20%; give the warm key more directional influence. Add restrained contact shadows beneath chair bases, cabinets and wall junctions. Keep white walls, but differentiate matte plaster, satin cabinet fronts and slightly rough birch through roughness.
+
+2. **Framing alternates between spare and cramped.**  
+   Frames 1 and 2 have a substantial empty mat band above the building. Frame 5 cuts through the building on three sides while the panel hides much of the remaining scene. The selected kitchen is visible, but the composition feels uncontrolled.  
+   **Fix:** enlarge the single-floor model about 8% and move it upward 20–30px. For frame 5, pull back approximately 15% and aim at the kitchen’s centre within the unobstructed viewport. Keep its whole perimeter, staircase and one neighbouring desk cluster visible.
+
+3. **Pins look more like glossy game markers than precise map annotations.**  
+   Large spherical highlights and bulbous heads dominate frame 4. In the overview frames, icon detail disappears and pins become coloured balloons.  
+   **Fix:** reduce head width about 15%, flatten the specular highlight and use a satin finish. Standardize projected size around 24–28px in overview views and 30–34px in the focused x-ray. Preserve distinct tips and a clear white category icon.
+
+4. **Furniture repetition exposes the kit of parts.**  
+   Identical desk islands, chairs and monitor blocks create a procedural-render feeling. The lounge seating and boardroom chairs are particularly blunt silhouettes.  
+   **Fix:** improve three assets before adding anything else: give chairs a distinct back, seat and base; monitors a thin bezel and visible stand; sofas separate cushions with shallow seams. Add small bevels to desk edges. Detail should come from construction, not scattered props.
+
+5. **The x-ray loses too much architectural context.**  
+   Frame 4’s selected rooms read as two open boxes over faint debris. The surrounding office is so pale that the viewer must reconstruct the building. The bright wall caps also feel heavier than the model’s usual drawn outlines.  
+   **Fix:** retain surrounding wall-top outlines at approximately 25–30% opacity while keeping wall faces near 8–12%. Use a consistent 3px projected teal outline. Make the connector one clean, narrow vertical element with two explicit endpoints; the current overlapping translucent strokes muddy it.
+
+6. **Heat shading can be mistaken for floor material.**  
+   The kitchen’s peach floor and bathroom tints look like interior-design choices. Larger spaces make the distinction less clear.  
+   **Fix:** make the unheated floors closer in value and saturation. Apply heat as a uniform translucent wash that preserves floor texture and contact shadows. Keep the room label’s count badge visually adjacent to that wash.
+
+7. **Labels are individually readable but collectively busy.**  
+   Their varied placement makes them feel attached wherever space happened to be available. In frame 5, several labels compete with furniture silhouettes and the bottom controls.  
+   **Fix:** use one label height around 22px, one shadow and consistent padding. Place labels in clear floor space wherever possible, with at least 8px separation from pins and wall caps. Hide secondary room labels in the selected-room close-up.
+
+8. **The mat sometimes competes with the object.**  
+   Frame 4 has large diagonal lines and translucent geometry crossing behind the focal rooms. Elsewhere, the grid’s fine density creates visual haze at screenshot size.  
+   **Fix:** halve minor-grid opacity and retain a slightly stronger major grid. Make the model’s base and contact shadow the dominant scale cues.
+
+**4. One idea that would add wow**
+
+Make the x-ray a **precision architectural section**. Preserve both complete floor plates as faint glass silhouettes, with readable grey perimeter caps. Keep only the two bathrooms opaque, their teal edges crisp, and the pipe perfectly aligned between them. Use a grazing key light to reveal wall thickness and cast soft shadows onto the lower plate.
+
+That would turn frame 4 from “two highlighted boxes” into “one building revealing a hidden spatial pattern,” without implying a proven cause.
+
+**5. Camera-readiness**
+
+**6.5/10 overall.** Frame 3 is closest to a homepage image; frame 4 has the strongest product identity. The main gap to 9 is material separation, contact detail and deliberate framing—not more objects or effects.
