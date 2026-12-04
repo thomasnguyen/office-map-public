@@ -1,5 +1,5 @@
 // Brief 25: before | after, side by side, one picture per surface.
-//   node proof/25-pairs.mjs <beforeDir> <afterDir> <outDir> [--only name,name] [--half 1040]
+//   node proof/25-pairs.mjs <beforeDir> <afterDir> <outDir> [--only name,name] [--match -wide] [--half 1040]
 // Pairs files by name. Each half is drawn at --half CSS px wide (default 1040: the app's frame at 1:1).
 import { chromium } from 'playwright'
 import { mkdirSync, readdirSync, existsSync, readFileSync } from 'node:fs'
@@ -12,12 +12,14 @@ if (!outDir) {
 }
 const flag = (name, fallback) => (rest.includes(`--${name}`) ? rest[rest.indexOf(`--${name}`) + 1] : fallback)
 const only = flag('only', '').split(',').filter(Boolean)
+const match = flag('match', '')
 const half = Number(flag('half', '1040'))
 mkdirSync(outDir, { recursive: true })
 
 const names = readdirSync(afterDir)
   .filter((f) => /\.(png|jpg)$/.test(f) && !f.includes('FAILED') && existsSync(resolve(beforeDir, f)))
   .filter((f) => !only.length || only.some((o) => f.startsWith(o)))
+  .filter((f) => f.includes(match))
   .sort()
 
 const browser = await chromium.launch()
