@@ -14,3 +14,7 @@ The 'with a session it writes at least 2 screenshots of the real site' half of D
 
 ### Coordinator note (2026-12-04T03:22)
 Review round 1: opus PASS; astra FAIL (host-page console errors ignored by default); fable tie-break FAIL: keep the app-scoped default and --strict, but two app-frame errors exit 0 (non-Error throw or rejection; a failed request on another origin from the app frame). Worker sent back once with the fable fix. For the lead: after 02 the scripted judge-path check runs with the default --site dev and project FAC (unverified); if the login is saved on the demo site, factory/checks.mjs may need --site demo.
+
+
+### Coordinator note (2026-12-04T04:32)
+Real-site run owed after 02 is done (2026-12-04 04:31 UTC): judge-path --site demo PASSED with 7 screenshots of the real site; 10 host-page console errors from Jira, not counted (app frame clean). Shots: factory/state/runs/2026-12-04T04-31-real-site-judge-path/.
