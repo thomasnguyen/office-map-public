@@ -47,6 +47,13 @@
       "timeoutMin": 10
     },
     {
+      "name": "help-center panel",
+      "when": "app/e2e/drive.mjs",
+      "cwd": "app",
+      "run": "node e2e/drive.mjs --site demo portal room:l1-kitchen kind:plumbing shot:\"$FACTORY_SHOTS/gate-help-center.png\"",
+      "timeoutMin": 5
+    },
+    {
       "name": "copy lint",
       "when": "factory/copy-lint.mjs",
       "run": "node factory/copy-lint.mjs",
