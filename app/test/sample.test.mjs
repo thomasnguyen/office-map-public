@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   SAMPLE_LABEL, SAMPLE_PREFIX, SampleLoadError, loadSampleOffice, memoryStore, newToken, parseBatch, pickIssueType, removeSampleOffice,
-  sampleTickets, transitionFields,
+  sampleTickets, transitionFields, pickRequestType,
 } from '../static/office-map/src/data/sample.ts'
 import { SAMPLE_PROPERTY, fetchRequests } from '../static/office-map/src/data/jira.ts'
 import { SEED_TICKETS } from '../static/office-map/src/data/tickets.ts'
@@ -398,4 +398,64 @@ test('issue type: Service request first, never a sub-task', () => {
   assert.equal(pickIssueType([{ id: '1', name: 'Sub-task', subtask: true }, { id: '2', name: 'Incident' }]).id, '2')
   assert.equal(pickIssueType([{ id: '1', name: 'Sub-task', subtask: true }]), null)
   assert.equal(transitionFields({ id: '1', name: 'x', fields: { customfield_1: { required: true } } }), null)
+})
+
+// Lane 21: a service desk project gets real customer requests, so the help center can see them.
+test('service desk: raised as "Report a maintenance issue" requests, marked, labelled, and undo still removes only them', async () => {
+  const { state, real } = siteWithRealRequests()
+  const jira = fakeJira(state, { serviceDesk: true })
+  const store = memoryStore()
+  const r = await loadSampleOffice(jira.fetch, store, 'FAC')
+  assert.equal(r.created.length, 25)
+  assert.equal(r.resolved, DONE)
+  assert.equal(r.inProgress, PROGRESS)
+  assert.equal(jira.calls.filter((c) => c.path === '/rest/api/3/issue/bulk').length, 0, 'no bulk create')
+  const posts = jira.calls.filter((c) => c.path === '/rest/servicedeskapi/request')
+  assert.equal(posts.length, 25)
+  for (const c of posts) {
+    assert.equal(c.body.serviceDeskId, '3')
+    assert.equal(c.body.requestTypeId, '11', 'the maintenance type, looked up by name')
+    assert.equal(c.body.raiseOnBehalfOf, undefined, 'raised by the signed-in user')
+  }
+  const batchId = (await store.status('FAC')).batches[0].id
+  const made = state.issues.filter((i) => r.created.some((c) => c.id === i.id))
+  assert.equal(made.length, 25)
+  for (const i of made) {
+    assert.equal(i.requestTypeId, '11')
+    assert.equal(i.reporter, '', 'no reporter: the loading admin gets "Add me" in the help center, not "You raised"')
+    assert.ok(SEED_TICKETS.some((t) => t.reporter === i.properties[SAMPLE_PROPERTY].reporter), 'the made-up reporter is in the mark')
+    assert.ok(i.summary.startsWith(SAMPLE_PREFIX))
+    assert.deepEqual(i.labels, [SAMPLE_LABEL])
+    assert.equal(i.properties[SAMPLE_PROPERTY].batch, batchId)
+  }
+  const kitchen = made.filter((i) => i.properties['officeMap.location']?.roomId === 'l1-kitchen')
+  assert.ok(kitchen.length > 0, 'spots set after create')
+  assert.deepEqual((await recorded(store)).map((x) => x.id).sort(), r.created.map((x) => x.id).sort(), 'every id recorded')
+  assert.deepEqual(r.reporterKept, [])
+  const shown = (await fetchRequests(jira.fetch, 'FAC', NOW)).filter((t) => r.created.some((c) => c.key === t.key))
+  assert.equal(shown.length, 25)
+  assert.ok(shown.every((t) => t.reporter !== 'Unknown' && SEED_TICKETS.some((s) => s.reporter === t.reporter)), 'the queue shows the made-up reporters')
+  assert.ok(jira.calls.every((c) => c.method !== 'PUT' || c.path.includes('/properties/') || c.path.includes('notifyUsers=false')), 'edits never notify')
+
+  const out = await removeSampleOffice(jira.fetch, store, 'FAC')
+  assert.equal(out.deleted.length, 25)
+  assert.deepEqual(state.issues.map((i) => i.id).sort(), real.map((i) => i.id).sort(), 'only the real requests are left')
+})
+
+test('service desk: a request that will not take the label takes the whole load back out', async () => {
+  const { state, real } = siteWithRealRequests()
+  const jira = fakeJira(state, { serviceDesk: true, labelsOnEdit: false })
+  const store = memoryStore()
+  await assert.rejects(loadSampleOffice(jira.fetch, store, 'FAC'), (e) => e instanceof SampleLoadError && e.remaining === 0 && /won't take the label/.test(e.message))
+  assert.deepEqual(state.issues.map((i) => i.id).sort(), real.map((i) => i.id).sort())
+  assert.deepEqual((await store.status('FAC')).batches, [])
+})
+
+test('pickRequestType: maintenance first, never a type with a required field the sample cannot fill', () => {
+  const f = (fieldId, required = false) => ({ fieldId, required })
+  assert.equal(pickRequestType([
+    { id: '1', name: 'Report a maintenance issue', fields: [f('summary', true), f('customfield_1', true)] },
+    { id: '2', name: 'Report a broken thing', fields: [f('summary', true)] },
+  ]).id, '2')
+  assert.equal(pickRequestType([{ id: '3', name: 'Book a room', fields: [f('customfield_2', true)] }]), null)
 })

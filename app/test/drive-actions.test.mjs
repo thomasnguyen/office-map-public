@@ -27,3 +27,7 @@ test('a chain keeps its order', () => {
   assert.equal(flags.site, 'demo')
   assert.deepEqual(actions.map((a) => a.name), ['queue', 'repeat', 'repeat', 'room'])
 })
+
+test('addme takes nothing', () => {
+  assert.deepEqual(parseAction('addme'), { name: 'addme' })
+})
