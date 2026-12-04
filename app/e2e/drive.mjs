@@ -2,7 +2,7 @@
 // owner's saved login (factory/state/auth.json, written by save-session.mjs). For agents and humans who
 // need to get to a screen fast. See docs/feature-map.md for what each action shows.
 //
-//   node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout ms] [--width px] [--url page] [--restore] [--force] <action> ...
+//   node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--gpu] [--timeout ms] [--width px] [--url page] [--restore] [--force] <action> ...
 // --url with the local preview (http://localhost:5191/?standin) dry-runs a chain on the stand-in, off the site;
 // --width 1040 makes that page as narrow as the app's frame in Jira.
 //
@@ -27,6 +27,8 @@
 //   automation              open the space's Automation list, find "Office Map agent: note on new requests", print its state
 //   shot:<file.png>         screenshot the page
 //   wait:<ms>               wait
+//   nav                     press "[": fold (or unfold) Jira's own sidebar, so the app gets the width
+//   top                     scroll the page so the Office Map frame sits near the top
 //
 // Nothing is ever sent from the portal form. Exits 1 on the first failed action.
 import { chromium, request } from 'playwright'
@@ -45,6 +47,7 @@ export function parseCli(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--headed') flags.headed = true
+    else if (a === '--gpu') flags.gpu = true
     else if (a === '--restore') flags.restore = true
     else if (a === '--force') flags.force = true
     else if (a.startsWith('--')) {
@@ -62,7 +65,7 @@ export function parseAction(s) {
   const name = i === -1 ? s : s.slice(0, i)
   const arg = i === -1 ? '' : s.slice(i + 1)
   switch (name) {
-    case 'queue': case 'portal': case 'list': case 'automation': return { name }
+    case 'queue': case 'portal': case 'list': case 'automation': case 'nav': case 'top': return { name }
     case 'floor':
       if (!(arg in FLOOR_TABS)) throw new Error(`floor:<1|2|both>, got ${s}`)
       return { name, floor: arg }
@@ -105,7 +108,10 @@ async function main() {
   const origin = new URL(queueUrl).origin
   const timeout = flags.timeout
 
-  const browser = await chromium.launch({ headless: !flags.headed, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
+  // --gpu: headless Chromium on the Mac's GPU (Metal), for shots and fps as a person's browser draws them
+  const browser = await chromium.launch(flags.gpu
+    ? { headless: !flags.headed, channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }
+    : { headless: !flags.headed, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
   const context = await browser.newContext({ storageState: flags.auth, viewport: { width: Number(flags.width ?? 1440), height: 900 } })
   await context.addInitScript(() => { window.__officeMapE2E = true }) // the map's screen probe, for room clicks
   const page = await context.newPage()
@@ -393,6 +399,17 @@ async function main() {
         mkdirSync(dirname(a.file), { recursive: true })
         await page.screenshot({ path: a.file })
         return `shot: ${a.file}`
+      case 'nav':
+        await page.locator('body').click({ position: { x: 700, y: 95 } }).catch(() => {}) // focus the page, not the frame
+        await page.keyboard.press('[')
+        await sleep(2500)
+        return 'nav: pressed [ (Jira sidebar toggled)'
+      case 'top': {
+        const el = await app.frameElement()
+        await el.evaluate((f) => { const y = f.getBoundingClientRect().top; let n = f.parentElement; while (n && !(n.scrollHeight > n.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement; (n ?? document.scrollingElement).scrollBy(0, y - 48) })
+        await sleep(800)
+        return 'top: Office Map frame near the top of the page'
+      }
       case 'wait':
         await sleep(a.ms)
         return `waited ${a.ms} ms`

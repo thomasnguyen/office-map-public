@@ -243,16 +243,17 @@ export function furnish(room: Room): Box[] {
   return out
 }
 
+// Floors are clean, cool near-whites: the only warm colour on a floor is the wash that says a room has open requests.
 export const FLOOR_COLOR: Record<Room['kind'], string> = {
-  open: '#f5f3ee',
-  meeting: '#eef1f5',
-  kitchen: '#f4f0e9',
-  bath: '#e8f0f3',
-  reception: '#f3efe8',
-  hall: '#efeeea',
-  booth: '#eeedf2',
-  utility: '#edebe7',
-  lounge: '#f4eee5',
-  wellness: '#ecf2ea',
-  library: '#f2ece2',
+  open: '#f5f6f8',
+  meeting: '#eef1f6',
+  kitchen: '#f6f3ee',
+  bath: '#e8f0f4',
+  reception: '#f5f2ed',
+  hall: '#f0f1f3',
+  booth: '#eeeff5',
+  utility: '#eef0f3',
+  lounge: '#f6f2ec',
+  wellness: '#ecf3ef',
+  library: '#f1f1f0',
 }

@@ -128,7 +128,8 @@ function CameraDirector() {
     void c.setLookAt(p.x, p.y, p.z, target.x, target.y, target.z, anim)
     // slide the picture so the model's middle lands on the free rectangle's middle
     const sx = (left - right) / 2 - fit.cx
-    const sy = (top - bottom) / 2 - fit.cy
+    // beside a panel, which hangs from the top, the model sits a little above the middle of what is free
+    const sy = (top - bottom) / 2 - fit.cy - (left || right ? h * 0.06 : 0)
     void c.setFocalOffset(-sx * fit.perPx, -sy * fit.perPx, 0, anim)
   }
 
@@ -157,8 +158,9 @@ function CameraDirector() {
       const { left, right } = aspect >= 1 ? inset() : { left: 0, right: 0 }
       const clear = (size.width - left - right) / size.height
       const back = aspect >= 1 && clear < 0.8 ? Math.min(1.3, 0.8 / clear) : 1
-      const d = 12.4 * CAM_K * focus.dist * back * (aspect < 1 ? Math.min(1.5, m * 0.8) : 1)
-      if (focus.side) set(focus.x - d * 0.38, focus.y + d * 0.52, focus.z + d * 0.77, focus.x, focus.y - 0.2, focus.z)
+      const d = 12.4 * CAM_K * focus.dist * (focus.side ? 0.88 : 1) * back * (aspect < 1 ? Math.min(1.5, m * 0.8) : 1)
+      // the pair is seen from high enough to look down into both rooms, so pins behind a near wall still show
+      if (focus.side) set(focus.x - d * 0.33, focus.y + d * 0.68, focus.z + d * 0.66, focus.x, focus.y - 0.2, focus.z)
       else set(focus.x + d * 0.35, focus.y + d * 0.95, focus.z + d * 0.75, focus.x, focus.y, focus.z)
       applyOffset(anim)
     } else if (view === 'all') {
@@ -168,7 +170,7 @@ function CameraDirector() {
       // a map closer to square (the queue page inside Jira) is limited by its width: look from a little higher,
       // so the floor uses the height instead of leaving bands of mat above and below
       const high = aspect >= 1 && aspect < 1.5 ? Math.min(1, (1.5 - aspect) / 0.25) : 0
-      const box = new THREE.Box3(new THREE.Vector3(-PLAN_W / 2 - 0.2, -0.3, -PLAN_D / 2 - 0.2), new THREE.Vector3(PLAN_W / 2 + 0.2, WALL_H + 0.5, PLAN_D / 2 + 0.2))
+      const box = new THREE.Box3(new THREE.Vector3(-PLAN_W / 2 - 0.1, -0.3, -PLAN_D / 2 - 0.1), new THREE.Vector3(PLAN_W / 2 + 0.1, WALL_H + 0.1, PLAN_D / 2 + 0.1))
       overview(box, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.2, 23 + 2.6 * high, 18.9 - 3.6 * high), anim)
     }
   }
@@ -306,7 +308,7 @@ function Mat() {
     c.width = c.height = 500
     const g = c.getContext('2d')!
     g.clearRect(0, 0, 500, 500)
-    g.strokeStyle = 'rgba(255,255,255,0.15)'
+    g.strokeStyle = 'rgba(255,255,255,0.2)'
     g.lineWidth = 2
     for (let i = 1; i < 5; i++) {
       g.beginPath()
@@ -316,7 +318,7 @@ function Mat() {
       g.lineTo(500, i * 100)
       g.stroke()
     }
-    g.strokeStyle = 'rgba(255,255,255,0.5)'
+    g.strokeStyle = 'rgba(255,255,255,0.55)'
     g.lineWidth = 4
     g.strokeRect(0, 0, 500, 500)
     const t = new THREE.CanvasTexture(c)
@@ -343,6 +345,21 @@ function Mat() {
     s.quadraticCurveTo(-w, -d, -w + r, -d)
     return s
   }, [])
+  // a pool of light under the model: the mat is brightest where the office stands and deepens towards its edges
+  const pool = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 256
+    const g = c.getContext('2d')!
+    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    r.addColorStop(0, 'rgba(255,255,255,0.5)')
+    r.addColorStop(0.45, 'rgba(255,255,255,0.22)')
+    r.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = r
+    g.fillRect(0, 0, 256, 256)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }, [])
   const grid = useRef<THREE.MeshBasicMaterial>(null)
   useFrame(() => {
     // in the two-floor x-ray the grid steps back to half strength, so the pair is what you read
@@ -352,7 +369,11 @@ function Mat() {
     <group rotation-x={-Math.PI / 2} position={[0, -0.34, 0]}>
       <mesh receiveShadow>
         <shapeGeometry args={[shape, 8]} />
-        <meshStandardMaterial color="#dce9f7" roughness={1} />
+        <meshStandardMaterial color="#c3d5ea" roughness={1} />
+      </mesh>
+      <mesh position={[0, 0, 0.002]}>
+        <planeGeometry args={[78, 62]} />
+        <meshBasicMaterial map={pool} transparent depthWrite={false} />
       </mesh>
       <mesh position={[0, 0, 0.004]}>
         <shapeGeometry args={[shape, 8]} />
@@ -468,23 +489,24 @@ function XrayPipe({ insight }: { insight: Insight }) {
       <RoomFrame room={upper} y={() => lift.y} grow={() => progress.current} />
       <group position={[x, 0, z]}>
         <mesh ref={pipe} renderOrder={10}>
-          <cylinderGeometry args={[0.15, 0.15, 1, 24]} />
+          <cylinderGeometry args={[0.09, 0.09, 1, 24]} />
           <meshBasicMaterial color={TEAL} depthTest={false} transparent opacity={0.96} />
         </mesh>
         <mesh ref={sleeve} renderOrder={9}>
-          <cylinderGeometry args={[0.36, 0.36, 1, 28, 1, true]} />
+          <cylinderGeometry args={[0.22, 0.22, 1, 28, 1, true]} />
           <meshBasicMaterial color="#5fd4d4" transparent opacity={0.2} depthWrite={false} depthTest={false} />
         </mesh>
         <mesh ref={collarBase} position={[0, 0.03, 0]} renderOrder={11}>
-          <cylinderGeometry args={[0.3, 0.3, 0.14, 28]} />
+          <cylinderGeometry args={[0.15, 0.15, 0.08, 28]} />
           <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
         </mesh>
         <mesh ref={collarTop} renderOrder={11}>
-          <cylinderGeometry args={[0.3, 0.3, 0.14, 28]} />
+          <cylinderGeometry args={[0.15, 0.15, 0.08, 28]} />
           <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
         </mesh>
         <Html portal={labels} position={[cardX, FLOOR_GAP * 0.5 + WALL_H * 0.5, cardZ]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
-          <div ref={label} className="pipe-tag" style={{ marginLeft: 24 }}>
+          {/* the count is set straight on the mat: no card, so it reads as part of the picture and not as a widget beside it */}
+          <div ref={label} className="pipe-tag" style={{ marginLeft: 24, background: 'transparent', boxShadow: 'none', padding: 0, filter: 'drop-shadow(0 0 10px rgb(226 236 247)) drop-shadow(0 0 3px rgb(226 236 247))' }}>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
               <span ref={count} className="pipe-count">
                 0
@@ -492,7 +514,7 @@ function XrayPipe({ insight }: { insight: Insight }) {
               <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>last 90 days</span>
             </span>
             <span className="pipe-what">
-              <b>{CATEGORIES[insight.category].noun} requests</b>
+              <b style={{ fontSize: 20 }}>{CATEGORIES[insight.category].noun} requests</b>
               one spot, two floors
             </span>
           </div>
@@ -551,12 +573,12 @@ export function Scene() {
           camera={{ position: [-0.2, 23 * CAM_K, 19.5 * CAM_K], fov: FOV, near: 0.5, far: 260 }}
           onPointerMissed={() => mode === 'browse' && !draft && selectRoom(null)}
         >
-          {/* warm daylight from the upper left, a cool sky to fill the shadows, no tone mapping: palette colours stay true */}
-          <hemisphereLight args={['#fffaf2', '#d9e3f0', 1.05]} />
+          {/* clear daylight from the upper left and a cool sky in the shadows, so white reads as white and shade as blue. No tone mapping: palette colours stay true */}
+          <hemisphereLight args={['#f6f9ff', '#cddbf0', 1.0]} />
           <directionalLight
             position={[-11, 26, 13]}
-            intensity={1.6}
-            color="#ffeeda"
+            intensity={1.75}
+            color="#fff6ea"
             castShadow
             shadow-mapSize={quality === 'high' ? [4096, 4096] : [2048, 2048]}
             shadow-camera-left={-20}
@@ -582,7 +604,7 @@ export function Scene() {
           <ScreenProbe />
           {quality === 'high' && (
             <EffectComposer multisampling={4} enableNormalPass={false} frameBufferType={THREE.UnsignedByteType}>
-              <N8AO halfRes aoRadius={0.4} distanceFalloff={1} intensity={2.6} quality="medium" color="#27344d" />
+              <N8AO halfRes aoRadius={0.4} distanceFalloff={1} intensity={2.6} quality="medium" color="#22355c" />
               <SMAA />
             </EffectComposer>
           )}

@@ -33,6 +33,9 @@ function FadeBox({ b, color, surface, inColumn, ghost }: { b: Box; color: string
     m.opacity = o
     setTransparent(m, o < 0.995)
     m.depthWrite = o > 0.6
+    mesh.current.visible = o > 0.01
+    // glass does not throw a shadow: only the pair keeps its weight
+    mesh.current.castShadow = o > 0.5
     mesh.current.position.y = y0 + roomRise(b.room) * HOVER_LIFT
   })
   return (
@@ -45,16 +48,18 @@ function FadeBox({ b, color, surface, inColumn, ghost }: { b: Box; color: string
 /** the floor plate: goes glassy under x-ray so the floor below shows through */
 function Slab({ glassy }: { glassy: boolean }) {
   const mat = useRef<THREE.MeshStandardMaterial>(null)
+  const mesh = useRef<THREE.Mesh>(null)
   useFrame(() => {
     const m = mat.current
     if (!m) return
     const o = glassy ? 1 - 0.95 * xray.v : 1
+    if (mesh.current) mesh.current.castShadow = o > 0.5
     m.opacity = o
     setTransparent(m, o < 0.995)
     m.depthWrite = o > 0.6
   })
   return (
-    <mesh position={[0, -0.16, 0]} receiveShadow castShadow>
+    <mesh ref={mesh} position={[0, -0.16, 0]} receiveShadow castShadow>
       <boxGeometry args={[PLAN_W + 0.3, 0.3, PLAN_D + 0.3]} />
       <meshStandardMaterial ref={mat} color="#cfd6df" roughness={0.9} />
     </mesh>
@@ -100,7 +105,8 @@ function Outline({ room }: { room: Room }) {
   const d = room.z1 - room.z0
   const cx = toWorldX((room.x0 + room.x1) / 2)
   const cz = toWorldZ((room.z0 + room.z1) / 2)
-  const t = 0.07
+  // a fine line: it marks the room without shouting over the green note line inside it
+  const t = 0.05
   const bars: [number, number, number, number][] = [
     [cx, cz - d / 2, w + t, t],
     [cx, cz + d / 2, w + t, t],
@@ -144,7 +150,7 @@ function RoomSlab({ room, visible, inColumn }: { room: Room; visible: boolean; i
   useFrame(() => {
     const m = mat.current
     if (!m || !mesh.current) return
-    const o = inColumn ? 1 : 1 - 0.94 * xray.v
+    const o = inColumn ? 1 : 1 - 0.91 * xray.v
     m.opacity = o
     setTransparent(m, o < 0.995)
     m.depthWrite = o > 0.6
@@ -232,7 +238,7 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
         const level = Math.min(3, roomHeat(tickets, room.id, false))
         if (column?.has(room.id)) return <Patch key={room.id} room={room} color="#0e9f9f" base={0.42} pulse={false} inColumn />
         if (level === 0) return null
-        return <Patch key={room.id} room={room} color={HEAT[level]} base={level >= 3 ? 0.5 : level === 2 ? 0.38 : 0.2} pulse={level >= 3 || repeats.has(room.id)} inColumn={inCol(room.id)} />
+        return <Patch key={room.id} room={room} color={HEAT[level]} base={level >= 3 ? 0.52 : level === 2 ? 0.44 : 0.28} pulse={level >= 3 || repeats.has(room.id)} inColumn={inCol(room.id)} />
       })}
       <group ref={standing}>
         {rooms
@@ -240,9 +246,9 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
           .map((room) => (
             <Outline key={`sel-${room.id}`} room={room} />
           ))}
-        <Boxes boxes={walls} color="#fdfdfb" surface="paint" column={column} ghost={0.1} />
-        <Boxes boxes={caps} color="#8a97ab" column={column} ghost={0.28} />
-        <Boxes boxes={furniture} column={column} ghost={0.06} bevel />
+        <Boxes boxes={walls} color="#fdfdfb" surface="paint" column={column} ghost={0.07} />
+        <Boxes boxes={caps} color="#8a97ab" column={column} ghost={0.3} />
+        <Boxes boxes={furniture} column={column} ghost={0} bevel />
       </group>
       {rooms.map((room) => (
         <Html portal={labels}
@@ -256,7 +262,7 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
           <div className={`room-label ${noted.has(room.id) ? 'has-note' : ''}`} data-room={room.id} style={{ display: visible && showLabels ? undefined : 'none' }}>
             {noted.has(room.id) && (
               <span className={`label-note ${isFresh(room.id) ? 'fresh' : ''}`} title="This room has a note from a past fix">
-                <NoteIcon size={16} />
+                <NoteIcon size={18} />
               </span>
             )}
             {room.name}

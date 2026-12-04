@@ -26,7 +26,7 @@ function Mark({ n, visible, inColumn }: { n: RoomNote; visible: boolean; inColum
   const cx = toWorldX((room.x0 + room.x1) / 2)
   const cz = toWorldZ((room.z0 + room.z1) / 2)
   // about 2 px wide on screen from the usual floor view
-  const t = 0.05
+  const t = 0.06
   const bars: [number, number, number, number][] = [
     [cx, cz - d / 2, w + t, t],
     [cx, cz + d / 2, w + t, t],

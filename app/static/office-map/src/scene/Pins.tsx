@@ -1,6 +1,6 @@
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { roomById, toWorldX, toWorldZ } from '../data/office'
 import { CATEGORIES, type Category, type Ticket } from '../data/tickets'
@@ -9,9 +9,34 @@ import { crisp, useLabelLayer } from './labels'
 import { CAM_K, DROP_MS, HOVER_LIFT, SETTLE_MS, clamp01, damp, easeGlide, lift, reducedMotion, roomRise, setTransparent, xray } from './motion'
 
 const DONE = '#aab2bd'
-/** an open pin's stem, in metres */
-const STEM = 1.25
 const tmp = new THREE.Vector3()
+const toCam = new THREE.Vector3()
+
+// The pin is a map marker: a round head that tapers to a point on the floor, with a dot in the middle.
+// One shape, turned on a lathe, shared by every pin.
+/** head radius and the height of its centre, in metres */
+const R = 0.26
+const H = 0.9
+const MARKER = (() => {
+  const a = Math.asin(R / H) // where the straight side meets the head
+  const pts = [new THREE.Vector2(0.004, 0)]
+  for (let i = 0; i <= 28; i++) {
+    const t = -a + ((Math.PI / 2 + a) * i) / 28
+    pts.push(new THREE.Vector2(Math.max(0.0001, R * Math.cos(t)), H + R * Math.sin(t)))
+  }
+  const g = new THREE.LatheGeometry(pts, 44)
+  g.computeVertexNormals()
+  return g
+})()
+const DOT = new THREE.CircleGeometry(0.1, 36)
+
+/** keep the dot on the side of the head that faces the camera */
+function faceDot(dot: THREE.Mesh | null, group: THREE.Object3D, camera: THREE.Camera) {
+  if (!dot) return
+  toCam.set(camera.position.x - group.position.x, camera.position.y - (group.position.y + H * group.scale.y), camera.position.z - group.position.z).normalize()
+  dot.position.set(toCam.x * (R + 0.012), H + toCam.y * (R + 0.012), toCam.z * (R + 0.012))
+  dot.quaternion.copy(camera.quaternion)
+}
 
 /** keep pins a readable size on screen whether the camera is far or close */
 function screenScale(camera: THREE.Camera, p: THREE.Vector3) {
@@ -19,11 +44,11 @@ function screenScale(camera: THREE.Camera, p: THREE.Vector3) {
 }
 
 /** counted: this pin is one of the requests the x-ray is counting, so it shows at full strength even when resolved */
-function Pin({ t, visible, inColumn, counted, order, small }: { t: Ticket; visible: boolean; inColumn: boolean; counted: boolean; order: number; small: boolean }) {
+function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; visible: boolean; inColumn: boolean; counted: boolean; order: number; small: boolean; fan?: { x: number; z: number } }) {
   const group = useRef<THREE.Group>(null)
   const head = useRef<THREE.MeshStandardMaterial>(null)
-  const stick = useRef<THREE.MeshStandardMaterial>(null)
-  const ring = useRef<THREE.MeshStandardMaterial>(null)
+  const dot = useRef<THREE.Mesh>(null)
+  const dotMat = useRef<THREE.MeshBasicMaterial>(null)
   const size = useRef(1)
   const rise = useRef(0)
   const labels = useLabelLayer()
@@ -41,8 +66,11 @@ function Pin({ t, visible, inColumn, counted, order, small }: { t: Ticket; visib
   const done = t.status === 'done'
   const roomOnly = t.x == null
   const color = done && !counted ? DONE : CATEGORIES[t.category].color
-  // a map pin, not a lollipop: a short stem, and resolved ones shorter still, at three heights so a cluster reads as several
-  const len = done ? 0.8 + (t.daysAgo % 3) * 0.24 : STEM
+  // a request pinned to a room but not to a spot is the inverse: a white marker with the colour in its dot
+  // (in the two-floor count every counted pin is drawn the same, solid, so eight requests read as eight)
+  const hollow = roomOnly && !counted
+  const body = hollow ? '#ffffff' : color
+  const centre = hollow ? color : done && !counted ? '#eef0f3' : '#ffffff'
 
   // a floor coming into view brings its pins with it: they drop in one after another, a beat after the walls rise
   const shownAt = useRef(0)
@@ -79,9 +107,12 @@ function Pin({ t, visible, inColumn, counted, order, small }: { t: Ticket; visib
     const up = selected || hovered ? 1 : 0
     rise.current = reducedMotion ? up : damp(rise.current, up, 20, dt)
     g.position.y = base + dropY + rise.current * 0.16
+    // in the two-floor count, pins standing on top of each other step apart so every request can be counted
+    g.position.x = toWorldX(spot.x) + (fan ? fan.x * xray.v : 0)
+    g.position.z = toWorldZ(spot.z) + (fan ? fan.z * xray.v : 0)
     tmp.set(g.position.x, g.position.y, g.position.z)
     // outside the two-floor view pins are a size down, so the floor's heat wash is not read as pin colour
-    let k = screenScale(camera, tmp) * (small ? 0.76 : 0.86) * (done ? (counted ? 0.82 : 0.56) : 1) * (1 + 0.22 * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v)
+    let k = screenScale(camera, tmp) * (small ? 0.9 : 1) * (done && !counted ? 0.56 : 1) * (1 + 0.22 * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v)
     if (pulseAt) {
       const q = clamp01((now - pulseAt) / 650)
       if (q > 0 && q < 1) k *= 1 + 0.2 * Math.sin(Math.PI * q)
@@ -89,12 +120,15 @@ function Pin({ t, visible, inColumn, counted, order, small }: { t: Ticket; visib
     size.current = reducedMotion ? k : damp(size.current, k, 14, dt)
     const s = size.current
     g.scale.set(shown ? s * sx : 0.0001, shown ? s * sy : 0.0001, shown ? s * sx : 0.0001)
-    const o = inColumn ? 1 : 1 - 0.88 * xray.v
-    for (const m of [head.current, stick.current, ring.current]) {
+    // outside the pair, pins leave the picture altogether
+    const o = inColumn ? 1 : 1 - xray.v
+    g.visible = visible && o > 0.02
+    for (const m of [head.current, dotMat.current]) {
       if (!m) continue
       m.opacity = o
       setTransparent(m, o < 0.995)
     }
+    faceDot(dot.current, g, camera)
   })
 
   return (
@@ -118,34 +152,19 @@ function Pin({ t, visible, inColumn, counted, order, small }: { t: Ticket; visib
         document.body.style.cursor = ''
       }}
     >
-      <mesh position={[0, len / 2, 0]} scale-y={len / STEM} castShadow>
-        <cylinderGeometry args={[0.034, 0.034, STEM, 12]} />
-        <meshStandardMaterial ref={stick} color={done ? '#c2c8d0' : '#6b7480'} roughness={0.6} metalness={0.2} />
+      <mesh geometry={MARKER} castShadow>
+        <meshStandardMaterial ref={head} color={body} emissive={body} emissiveIntensity={(done && !counted) || hollow ? 0 : 0.2} roughness={0.72} />
       </mesh>
-      {roomOnly ? (
-        <>
-          <mesh position={[0, len + 0.12, 0]}>
-            <sphereGeometry args={[0.2, 32, 24]} />
-            <meshStandardMaterial ref={head} color="#ffffff" roughness={0.6} />
-          </mesh>
-          <mesh position={[0, len + 0.12, 0]} rotation-x={Math.PI / 2}>
-            <torusGeometry args={[0.26, 0.06, 16, 48]} />
-            <meshStandardMaterial ref={ring} color={color} emissive={color} emissiveIntensity={0.2} roughness={0.6} />
-          </mesh>
-        </>
-      ) : (
-        <mesh position={[0, len + 0.12, 0]} castShadow>
-          <sphereGeometry args={[0.26, 40, 28]} />
-          <meshStandardMaterial ref={head} color={color} emissive={color} emissiveIntensity={done ? 0 : 0.2} roughness={0.62} />
-        </mesh>
-      )}
+      <mesh ref={dot} geometry={DOT}>
+        <meshBasicMaterial ref={dotMat} color={centre} />
+      </mesh>
       {selected && (
         <mesh position={[0, 0.05, 0]} rotation-x={-Math.PI / 2} renderOrder={5}>
           <ringGeometry args={[0.34, 0.48, 64]} />
           <meshBasicMaterial color="#1868db" transparent opacity={0.75} depthTest={false} />
         </mesh>
       )}
-      <Html portal={labels} position={[0, len + 0.75, 0]} center calculatePosition={crisp} zIndexRange={[50, 20]} style={{ pointerEvents: 'none' }}>
+      <Html portal={labels} position={[0, H + R + 0.5, 0]} center calculatePosition={crisp} zIndexRange={[50, 20]} style={{ pointerEvents: 'none' }}>
         <div className="pin-label" style={{ display: visible && (hovered || (selected && !inPanel)) ? undefined : 'none' }}>
           <b>{t.key}</b> {t.summary}
           {roomOnly && <span className="pin-note"> · room only</span>}
@@ -160,6 +179,62 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
   const history = useStore((s) => s.history)
   const view = useStore((s) => s.view)
   const nth: Record<number, number> = { 1: 0, 2: 0 }
+  const fan = useMemo(() => {
+    const out: Record<string, { x: number; z: number }> = {}
+    if (!column || !counted) return out
+    /** metres between two pins' centres: a head and a clear gap */
+    const D = 1.0
+    // the pipe stands where the two rooms overlap: pins keep clear of it
+    const rooms = [...column].map(roomById)
+    const px = (Math.max(...rooms.map((r) => r.x0)) + Math.min(...rooms.map((r) => r.x1))) / 2
+    const pz = (Math.max(...rooms.map((r) => r.z0)) + Math.min(...rooms.map((r) => r.z1))) / 2
+    const CLEAR = 1.0
+    for (const id of column) {
+      const room = roomById(id)
+      const ps = tickets
+        .filter((t) => t.roomId === id && t.category === counted && t.daysAgo <= 90)
+        .map((t) => ({ key: t.key, from: pinSpot(t)!, x: pinSpot(t)!.x, z: pinSpot(t)!.z }))
+      for (let it = 0; it < 160; it++) {
+        for (const [i, p] of ps.entries()) {
+          let dx = p.x - px
+          let dz = p.z - pz
+          let d = Math.hypot(dx, dz)
+          if (d >= CLEAR) continue
+          if (d < 1e-3) {
+            dx = Math.cos(i * 2.4)
+            dz = Math.sin(i * 2.4)
+            d = 1
+          }
+          p.x = px + (dx / d) * CLEAR
+          p.z = pz + (dz / d) * CLEAR
+        }
+        for (let i = 0; i < ps.length; i++)
+          for (let j = i + 1; j < ps.length; j++) {
+            let dx = ps[j].x - ps[i].x
+            let dz = ps[j].z - ps[i].z
+            let d = Math.hypot(dx, dz)
+            if (d >= D) continue
+            if (d < 1e-3) {
+              // exactly on top of each other: pick a direction that depends only on which two they are
+              dx = Math.cos(i * 2.4 + j)
+              dz = Math.sin(i * 2.4 + j)
+              d = 1
+            }
+            const push = (D - d) / 2
+            ps[i].x -= (dx / d) * push
+            ps[i].z -= (dz / d) * push
+            ps[j].x += (dx / d) * push
+            ps[j].z += (dz / d) * push
+            for (const p of [ps[i], ps[j]]) {
+              p.x = Math.min(room.x1 - 0.42, Math.max(room.x0 + 0.42, p.x))
+              p.z = Math.min(room.z1 - 0.42, Math.max(room.z0 + 0.42, p.z))
+            }
+          }
+      }
+      for (const p of ps) out[p.key] = { x: p.x - p.from.x, z: p.z - p.from.z }
+    }
+    return out
+  }, [tickets, column, counted])
   return (
     <>
       {tickets
@@ -169,6 +244,7 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
             key={t.key}
             t={t}
             order={nth[roomById(t.roomId!).floor]++}
+            fan={fan[t.key]}
             small={view !== 'all'}
             inColumn={!column || column.has(t.roomId!)}
             counted={!!column && column.has(t.roomId!) && t.category === counted && t.daysAgo <= 90}
@@ -184,6 +260,7 @@ export function DraftPin() {
   const draft = useStore((s) => s.draft)
   const merge = useStore((s) => s.merge)
   const ref = useRef<THREE.Group>(null)
+  const dot = useRef<THREE.Mesh>(null)
   const ground = useRef<THREE.Mesh>(null)
   useFrame(({ clock, camera }) => {
     const g = ref.current
@@ -195,12 +272,14 @@ export function DraftPin() {
       const e = easeGlide(q)
       g.position.set(toWorldX(merge.fromX + (merge.toX - merge.fromX) * e), (merge.floor === 2 ? lift.y : 0) + Math.sin(Math.PI * q) * 1.2, toWorldZ(merge.fromZ + (merge.toZ - merge.fromZ) * e))
       g.scale.setScalar(Math.max(0.0001, (1 - q * 0.9) * screenScale(camera, g.position)))
+      faceDot(dot.current, g, camera)
       if (q >= 1) useStore.setState({ merge: null })
       return
     }
     if (!draft) return
     g.position.set(toWorldX(draft.x), (draft.floor === 2 ? lift.y : 0) + Math.abs(Math.sin(clock.elapsedTime * 2.4)) * 0.07, toWorldZ(draft.z))
     g.scale.setScalar(screenScale(camera, g.position))
+    faceDot(dot.current, g, camera)
     if (ground.current) {
       const s = 1 + ((clock.elapsedTime * 1.2) % 1) * 1.4
       ground.current.scale.setScalar(s)
@@ -210,17 +289,11 @@ export function DraftPin() {
   if (!draft && !merge) return null
   return (
     <group ref={ref}>
-      <mesh position={[0, STEM / 2, 0]}>
-        <cylinderGeometry args={[0.03, 0.03, STEM, 12]} />
-        <meshStandardMaterial color="#1868db" />
+      <mesh geometry={MARKER}>
+        <meshStandardMaterial color="#ffffff" roughness={0.55} />
       </mesh>
-      <mesh position={[0, STEM + 0.12, 0]}>
-        <sphereGeometry args={[0.2, 32, 24]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.6} />
-      </mesh>
-      <mesh position={[0, STEM + 0.12, 0]} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[0.27, 0.055, 16, 48]} />
-        <meshStandardMaterial color="#1868db" emissive="#1868db" emissiveIntensity={0.4} />
+      <mesh ref={dot} geometry={DOT}>
+        <meshBasicMaterial color="#1868db" />
       </mesh>
       <mesh ref={ground} position={[0, 0.04, 0]} rotation-x={-Math.PI / 2}>
         <ringGeometry args={[0.28, 0.36, 64]} />
