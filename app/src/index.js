@@ -23,6 +23,8 @@ import { notesStore } from './notes.js'
 import { ask, officeAgent, run } from './rovo.js'
 import { officePlanStore, readPlan } from './officePlan.js'
 import { setOffice } from '../shared/office.js'
+import { Queue } from '@forge/events'
+import { planTrace, proxyFromEnv } from './planTrace.js'
 
 // every path portal.js builds encodes its variable parts (keys, ids) itself
 const jiraAsApp = (path, init) => asApp().requestJira(assumeTrustedRoute(path), init)
@@ -52,7 +54,11 @@ const chat = {
   agentRun: async (req) => (await usePlan(), run(agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.action, req.payload?.inputs)),
 }
 
-export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes, ...chat, ...plan })
+// "Upload a floor plan" (brief 20): the page queues a picture, the consumer traces it, the page polls
+const trace = planTrace({ kvs, queue: new Queue({ key: 'office-map-plan-trace' }), jiraAsUser, provider: () => proxyFromEnv() })
+export const planTraceConsumer = trace.consume
+
+export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes, ...chat, ...plan, ...trace.resolvers })
 // the help center reads approved room notes only (getRoomNotes, listNotes); it can't write them
 export const portalHandler = makeResolver({ ...portalResolvers(jiraAsApp, jiraAsUser), getRoomNotes: notes.getRoomNotes, listNotes: notes.listNotes, getOfficePlan: plan.getOfficePlan })
 export const copySpotHandler = copySpot(jiraAsApp)

@@ -1,0 +1,198 @@
+{
+ "file": "mill-street.png",
+ "width": 1280,
+ "height": 732,
+ "planW": 30,
+ "planD": 14,
+ "rooms": [
+  {
+   "id": "l1-reception",
+   "floor": 1,
+   "name": "Reception",
+   "kind": "reception",
+   "x0": 0,
+   "z0": 0,
+   "x1": 6,
+   "z1": 6
+  },
+  {
+   "id": "l1-meeting-room-1",
+   "floor": 1,
+   "name": "Meeting room 1",
+   "kind": "meeting",
+   "x0": 6,
+   "z0": 0,
+   "x1": 11,
+   "z1": 6
+  },
+  {
+   "id": "l1-meeting-room-2",
+   "floor": 1,
+   "name": "Meeting room 2",
+   "kind": "meeting",
+   "x0": 11,
+   "z0": 0,
+   "x1": 16,
+   "z1": 6
+  },
+  {
+   "id": "l1-office",
+   "floor": 1,
+   "name": "Office",
+   "kind": "meeting",
+   "x0": 16,
+   "z0": 0,
+   "x1": 20,
+   "z1": 6
+  },
+  {
+   "id": "l1-kitchen",
+   "floor": 1,
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "x0": 20,
+   "z0": 0,
+   "x1": 26,
+   "z1": 6
+  },
+  {
+   "id": "l1-bathrooms",
+   "floor": 1,
+   "name": "Bathrooms",
+   "kind": "bath",
+   "x0": 26,
+   "z0": 0,
+   "x1": 30,
+   "z1": 6
+  },
+  {
+   "id": "l1-corridor",
+   "floor": 1,
+   "name": "Corridor",
+   "kind": "hall",
+   "x0": 0,
+   "z0": 6,
+   "x1": 30,
+   "z1": 8
+  },
+  {
+   "id": "l1-open-office",
+   "floor": 1,
+   "name": "Open office",
+   "kind": "open",
+   "x0": 0,
+   "z0": 8,
+   "x1": 16,
+   "z1": 14
+  },
+  {
+   "id": "l1-phone-booths",
+   "floor": 1,
+   "name": "Phone booths",
+   "kind": "booth",
+   "x0": 16,
+   "z0": 8,
+   "x1": 19,
+   "z1": 14
+  },
+  {
+   "id": "l1-print-room",
+   "floor": 1,
+   "name": "Print room",
+   "kind": "utility",
+   "x0": 19,
+   "z0": 8,
+   "x1": 22,
+   "z1": 14
+  },
+  {
+   "id": "l1-boardroom",
+   "floor": 1,
+   "name": "Boardroom",
+   "kind": "meeting",
+   "x0": 22,
+   "z0": 8,
+   "x1": 30,
+   "z1": 14
+  }
+ ],
+ "openings": [
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 3,
+   "z": 6,
+   "width": 1.6
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 8.5,
+   "z": 6,
+   "width": 1
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 13.5,
+   "z": 6,
+   "width": 1
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 18,
+   "z": 6,
+   "width": 0.9
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 23,
+   "z": 6,
+   "width": 1.2
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 28,
+   "z": 6,
+   "width": 1
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 8,
+   "z": 8,
+   "width": 1.8
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 17.5,
+   "z": 8,
+   "width": 0.9
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 20.5,
+   "z": 8,
+   "width": 0.9
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 26,
+   "z": 8,
+   "width": 1.2
+  },
+  {
+   "floor": 1,
+   "axis": "z",
+   "x": 0,
+   "z": 3,
+   "width": 1.4
+  }
+ ]
+}

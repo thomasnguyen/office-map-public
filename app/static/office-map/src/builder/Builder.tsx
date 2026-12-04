@@ -9,6 +9,7 @@ import { useStore } from '../store'
 import { DOOR_WIDTHS, addRoom, deleteRoom, doorAt, doorOn, rectFrom, rectProblem, renameFloor, renameRoom, setFloorCount, setFootprint, setKind, setRoomRect, snap, toggleDoor, wallAt, type Rect } from './model'
 import { Preview } from './Preview'
 import { useBuilder } from './state'
+import { UploadDialog } from './Upload'
 import './builder.css'
 
 /** calm tints per kind on the grid, a step stronger than the model's floors so they read on white */
@@ -75,6 +76,7 @@ function Grid() {
   const edit = useBuilder((s) => s.edit)
   const setB = useBuilder((s) => s.set)
   const fresh = useBuilder((s) => s.fresh)
+  const underlay = useBuilder((s) => (s.underlayOn && s.underlay?.floor === s.floor ? s.underlay : null))
   const [wrap, size] = useSize<HTMLDivElement>()
   const svg = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -190,7 +192,7 @@ function Grid() {
   }, [W, D])
 
   return (
-    <div className={`b-grid tool-${tool}`} ref={wrap}>
+    <div className={`b-grid tool-${tool}${underlay ? ' has-underlay' : ''}`} ref={wrap}>
       {size.w > 0 && (
         <svg
           ref={svg}
@@ -210,6 +212,25 @@ function Grid() {
           aria-label={`Floor plan of ${plan.floors.find((f) => f.id === floor)?.name ?? 'this floor'}, ${m(W)} by ${m(D)}. Drag to draw a room.`}
         >
           <rect x={X(0)} y={Z(0)} width={W * s} height={D * s} className="b-footprint" />
+          {/* the uploaded floor plan, faintly, so the traced rooms can be checked against it (brief 20) */}
+          {underlay && (
+            <>
+              <clipPath id="b-underlay-clip">
+                <rect x={X(0)} y={Z(0)} width={W * s} height={D * s} />
+              </clipPath>
+              <image
+                href={underlay.url}
+                x={X(underlay.x)}
+                y={Z(underlay.z)}
+                width={underlay.w * s}
+                height={underlay.d * s}
+                preserveAspectRatio="none"
+                clipPath="url(#b-underlay-clip)"
+                className="b-underlay"
+                data-testid="builder-underlay"
+              />
+            </>
+          )}
           {majors.xs.map((x) => (
             <line key={`x${x}`} x1={X(x)} y1={Z(0)} x2={X(x)} y2={Z(D)} className={x % 5 === 0 ? 'b-line major' : 'b-line'} />
           ))}
@@ -588,6 +609,9 @@ export function Builder() {
           </span>
         </div>
         <div className="b-actions">
+          <button className="ghost small" disabled={!!busy} onClick={() => setB({ uploading: true })} data-testid="upload-plan">
+            Upload a floor plan
+          </button>
           <button className="ghost small" disabled={!!busy} onClick={() => setB({ confirm: { kind: 'sample' } })}>
             Start from the sample office
           </button>
@@ -663,6 +687,7 @@ export function Builder() {
                     : 'Drag on the grid to draw your first room. It snaps to half metres.')}
             </p>
           </div>
+          <TracedNote />
           <Grid />
         </main>
         <aside className="b-right">
@@ -681,6 +706,34 @@ export function Builder() {
         </aside>
       </div>
       <Confirm />
+      <UploadDialog />
+    </div>
+  )
+}
+
+/** Over the grid while a traced draft is open: say plainly it's a machine's first go, and let the picture be hidden. */
+function TracedNote() {
+  const traced = useBuilder((s) => s.traced)
+  const underlay = useBuilder((s) => s.underlay)
+  const on = useBuilder((s) => s.underlayOn)
+  const floor = useBuilder((s) => s.floor)
+  const setB = useBuilder((s) => s.set)
+  if (!traced) return null
+  return (
+    <div className="b-traced" role="note" data-testid="builder-traced" data-rooms={traced.rooms} data-doors={traced.doors} data-preview={traced.preview ? 'yes' : 'no'}>
+      <p>
+        <b>Traced automatically, check every room before saving.</b>{' '}
+        <span>
+          {plural(traced.rooms, 'room')} and {plural(traced.doors, 'door')} from {traced.file}
+          {traced.preview ? ' (preview: a recorded tracing, no model)' : ''}.
+          {traced.dropped.length ? ` Left out: ${traced.dropped.slice(0, 4).join(', ')}${traced.dropped.length > 4 ? '…' : ''}.` : ''}
+        </span>
+      </p>
+      {underlay && underlay.floor === floor && (
+        <label className="b-traced-toggle">
+          <input type="checkbox" checked={on} onChange={(e) => setB({ underlayOn: e.target.checked })} /> Show the floor plan
+        </label>
+      )}
     </div>
   )
 }

@@ -1,0 +1,164 @@
+{
+ "file": "harbourside-level-1.png",
+ "width": 900,
+ "height": 656,
+ "planW": 20,
+ "planD": 12,
+ "rooms": [
+  {
+   "id": "l1-kitchen",
+   "floor": 1,
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "x0": 0,
+   "z0": 0,
+   "x1": 6,
+   "z1": 5
+  },
+  {
+   "id": "l1-hall",
+   "floor": 1,
+   "name": "Stairs",
+   "kind": "hall",
+   "x0": 0,
+   "z0": 5,
+   "x1": 6,
+   "z1": 8
+  },
+  {
+   "id": "l1-reception",
+   "floor": 1,
+   "name": "Reception",
+   "kind": "reception",
+   "x0": 0,
+   "z0": 8,
+   "x1": 6,
+   "z1": 12
+  },
+  {
+   "id": "l1-open",
+   "floor": 1,
+   "name": "Open office",
+   "kind": "open",
+   "x0": 6,
+   "z0": 0,
+   "x1": 15,
+   "z1": 8
+  },
+  {
+   "id": "l1-harbour",
+   "floor": 1,
+   "name": "Harbour",
+   "kind": "meeting",
+   "x0": 15,
+   "z0": 0,
+   "x1": 20,
+   "z1": 4
+  },
+  {
+   "id": "l1-summit",
+   "floor": 1,
+   "name": "Summit",
+   "kind": "meeting",
+   "x0": 15,
+   "z0": 4,
+   "x1": 20,
+   "z1": 8
+  },
+  {
+   "id": "l1-booths",
+   "floor": 1,
+   "name": "Phone booths",
+   "kind": "booth",
+   "x0": 6,
+   "z0": 8,
+   "x1": 10,
+   "z1": 12
+  },
+  {
+   "id": "l1-bath",
+   "floor": 1,
+   "name": "Bathrooms",
+   "kind": "bath",
+   "x0": 10,
+   "z0": 8,
+   "x1": 13.5,
+   "z1": 12
+  },
+  {
+   "id": "l1-it",
+   "floor": 1,
+   "name": "Copy & IT",
+   "kind": "utility",
+   "x0": 13.5,
+   "z0": 8,
+   "x1": 20,
+   "z1": 12
+  }
+ ],
+ "openings": [
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 3,
+   "z": 12,
+   "width": 1.8
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 3,
+   "z": 5,
+   "width": 1.6
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 3,
+   "z": 8,
+   "width": 1.6
+  },
+  {
+   "floor": 1,
+   "axis": "z",
+   "x": 6,
+   "z": 6.5,
+   "width": 1.6
+  },
+  {
+   "floor": 1,
+   "axis": "z",
+   "x": 15,
+   "z": 2,
+   "width": 1
+  },
+  {
+   "floor": 1,
+   "axis": "z",
+   "x": 15,
+   "z": 6,
+   "width": 1
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 8,
+   "z": 8,
+   "width": 1
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 11.7,
+   "z": 8,
+   "width": 1
+  },
+  {
+   "floor": 1,
+   "axis": "x",
+   "x": 14.3,
+   "z": 8,
+   "width": 0.9
+  }
+ ]
+}

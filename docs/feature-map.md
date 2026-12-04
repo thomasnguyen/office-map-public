@@ -18,6 +18,10 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `office:open` | no | Queue page: opens "Set up your office" (the room builder). Nothing is saved until Save |
 | `office:setup` | **yes** | Draws the test office in the builder (one floor, 16 m x 10 m, 5 rooms, 4 doors, "Sample: Office Map test office") and saves it as the site's plan. Refuses if a plan is already saved |
 | `office:reset` | **yes** | "Reset to sample" in the builder: deletes the saved plan, every map shows the sample office again |
+| `office:upload:<file>@<w>` | no | Builder: "Upload a floor plan" with a picture (a name in `app/test/fixtures/plans/` or a path) and the building's width; waits for the traced draft (up to 220 s). Saves nothing. With `TRACE_OUT=<dir>` it writes the draft for `plan-trace-eval.mjs --provider site` |
+| `office:fix` | no | Builder: renames the first traced room the office didn't have to "Training room", a quiet room |
+| `office:save` | **yes** | Builder: Save office (says yes if it lists requests in removed rooms). Always `office:reset` after |
+| `office:cancel` | no | Builder: Cancel, nothing saved |
 | `sample:load` | **yes** | "Load sample office": 25 requests, "Sample:" summaries, label `office-map-sample` |
 | `sample:remove` | **yes** | "Remove sample requests", confirms; deletes only the app's sample requests |
 | `portal` | no | Opens the FAC help center's "Report a maintenance issue" form and waits for the map panel |
@@ -235,6 +239,32 @@ You should see `WROTE office:setup: saved "Sample: Office Map test office" (5 ro
 - A one-floor office has no floor tabs. `floor:1` passes without clicking; `floor:2` fails. With named floors, `floor:` clicks the tab by position.
 - The preview is the app's scene, remounted 350 ms after the last edit. The scene's camera is tuned for 20 m x 12 m; very large footprints need it to back off (`planScale()` in `data/office.ts`).
 - For brief 20: `loadDraftPlan(plan)` in `builder/state.ts` opens the builder on a traced plan, unsaved.
+
+## Upload a floor plan (brief 20)
+
+**Purpose:** an admin uploads a drawing of one floor (PNG, JPEG, one-page PDF) and gets the rooms traced into the builder as a draft: names where the plan has labels, a guessed kind, doors on shared walls. "Traced automatically, check every room before saving." The picture shows faintly under the grid. Nothing is saved until Save office.
+
+**How a user gets there:** queue page, **Set up your office**, **Upload a floor plan**. Choose a file, type the building's width (depth optional: empty follows the drawing), **Trace rooms**. With two floors, "This plan is" picks which floor's rooms it replaces.
+
+**How it works:** `startPlanTrace` (admins and agents only) queues the picture (shrunk under 200 KB) on `office-map-plan-trace`; the consumer `plan-trace` (180 s) calls the `officemap-ai-proxy` Worker (Llama 4 Scout on Workers AI, guided JSON, one repair try), cleans up with `shared/planTrace.js`, and leaves the rooms in KVS `trace:<id>`; the page polls `planTraceStatus`. `AI_PROXY_URL` / `AI_PROXY_TOKEN` are Forge variables, backend only. Outside Forge (vite dev) recorded tracings of the test plans stand in, and the dialog says so.
+
+**Drive (writes the plan, then resets it):**
+```
+node app/e2e/drive.mjs --site demo queue office:open office:upload:mill-street.png@30 shot:/tmp/traced.png office:fix office:save shot:/tmp/3d.png office:reset
+```
+You should see `office:upload: 11 rooms, … traced from mill-street.png in ~15s (unsaved draft): Reception, Meeting room 1, …`. Read-only try: `… office:open office:upload:harbourside-level-1.png@20 shot:/tmp/t.png office:cancel`.
+
+**Local, no site:** `npx vite --config static/office-map/vite.config.ts --port 5291` in `app/`, then `node app/e2e/upload-local.mjs <outDir>` (11 checks). Eval: `node app/e2e/plan-trace-eval.mjs --provider mock|claude|site` (`e2e/plan-fixtures.mjs` redraws the test plans and their truth).
+
+**Selectors:** button `[data-testid="upload-plan"]`; dialog `[data-testid="builder-upload"]` with `data-step="pick|reading|tracing|error"`; file input `[data-testid="upload-file"]`; thumbnail `[data-testid="upload-thumb"]`; labels "Building width in metres", "Building depth in metres"; button "Trace rooms"; errors `.b-upload-status.is-error`; the draft's note `[data-testid="builder-traced"]` with `data-rooms`, `data-doors`, `data-preview`; the picture `[data-testid="builder-underlay"]`; checkbox "Show the floor plan". With `__officeMapE2E`, `window.__officeMapDraft()` returns the draft.
+
+**Evidence:** `app/proof/20-REPORT.md`, `app/proof/20-site/`, `app/proof/20-eval/`, `app/proof/20-local/`.
+
+**Gotchas:**
+- Scout gets names and rough positions (mean IoU 0.5 to 0.7 on the test plans), guesses depth too deep when it's left empty, and often leaves out doors. Type the depth when you know it.
+- A traced room whose id the office already has (Reception is `l1-reception`) keeps it; others are fresh (ids follow names until saved).
+- The upload replaces the chosen floor's rooms in the draft. Cancel puts back what was there.
+- Adding the proxy's egress made 13.0.0 a major version: deploys need `--approve MAJOR_VERSION_RULE` once, then `forge install --upgrade`.
 
 ## Rovo agent (brief 08)
 

@@ -14,6 +14,15 @@ import type { Ticket } from '../data/tickets'
 import { blankPlan, removedRooms, requestsInRemoved } from './model'
 
 export type Origin = 'saved' | 'sample' | 'blank' | 'draft'
+export interface Underlay {
+  url: string
+  floor: FloorId
+  /** where the picture sits on the footprint, metres */
+  x: number
+  z: number
+  w: number
+  d: number
+}
 
 interface BuilderState {
   open: boolean
@@ -40,6 +49,13 @@ interface BuilderState {
   hint: string | null
   /** bumps when a new room is drawn, so its name field takes the focus */
   focusName: number
+  /** brief 20: the uploaded floor plan, shown faintly under its floor's grid (this session only, never saved) */
+  underlay: Underlay | null
+  underlayOn: boolean
+  /** what the reader did ("Traced 9 rooms and 6 doors"), and what it left out */
+  traced: { rooms: number; doors: number; dropped: string[]; seconds: number; preview: boolean; file: string } | null
+  /** the upload dialog is open */
+  uploading: boolean
 
   openBuilder: (draft?: OfficePlan, origin?: Origin) => void
   close: () => void
@@ -80,6 +96,10 @@ export const useBuilder = create<BuilderState>((set, get) => ({
   before: currentPlan(),
   hint: null,
   focusName: 0,
+  underlay: null,
+  underlayOn: true,
+  traced: null,
+  uploading: false,
 
   openBuilder: (draft, origin) => {
     const before = currentPlan()
@@ -103,6 +123,9 @@ export const useBuilder = create<BuilderState>((set, get) => ({
       error: null,
       hint: null,
       hasSaved: saved,
+      underlay: null,
+      traced: null,
+      uploading: false,
     })
     show(plan)
     void planApi
@@ -128,7 +151,7 @@ export const useBuilder = create<BuilderState>((set, get) => ({
 
   startFrom: (what) => {
     const plan = what === 'sample' ? copyPlan(SAMPLE) : blankPlan()
-    set({ plan, origin: what, floor: 1, selected: null, fresh: [], dirty: true, confirm: null, error: null, hint: null })
+    set({ plan, origin: what, floor: 1, selected: null, fresh: [], dirty: true, confirm: null, error: null, hint: null, underlay: null, traced: null })
     show(plan)
   },
 
@@ -164,10 +187,29 @@ export const useBuilder = create<BuilderState>((set, get) => ({
   },
 }))
 
-/** For brief 20: open the builder on a traced plan, unsaved. Returns the check's problem, if any, without opening. */
-export function loadDraftPlan(plan: OfficePlan): string | null {
+/**
+ * Brief 20: open the builder on a traced plan, unsaved. Returns the check's problem, if any, without opening.
+ * With the builder already open (the upload is in it), the draft replaces the plan being edited and the
+ * office it opened on stays what Cancel goes back to. Traced rooms whose id a room on that office already
+ * has (a traced "Kitchen" is l1-kitchen) keep it, so requests placed there stay placed.
+ */
+export function loadDraftPlan(plan: OfficePlan, extra?: Partial<Pick<BuilderState, 'underlay' | 'traced' | 'floor'>>): string | null {
   const checked = checkPlan(plan)
   if (!checked.plan) return checked.error
-  useBuilder.getState().openBuilder(checked.plan, 'draft')
+  const s = useBuilder.getState()
+  if (!s.open) s.openBuilder(checked.plan, 'draft')
+  const known = new Set(useBuilder.getState().before.rooms.map((r) => r.id))
+  const fresh = checked.plan.rooms.filter((r) => !known.has(r.id)).map((r) => r.id)
+  useBuilder.setState({ origin: 'draft', selected: null, confirm: null, hint: null, uploading: false, underlayOn: true, fresh, ...extra })
+  useBuilder.getState().edit(checked.plan)
   return null
+}
+
+// e2e only (window.__officeMapE2E set before the page loads, never in normal use): the draft being edited, so
+// drive.mjs can score a traced plan against the test plan's truth (e2e/plan-trace-eval.mjs --provider site)
+if (typeof window !== 'undefined' && (window as unknown as { __officeMapE2E?: boolean }).__officeMapE2E) {
+  ;(window as unknown as { __officeMapDraft: () => unknown }).__officeMapDraft = () => {
+    const s = useBuilder.getState()
+    return { plan: s.plan, image: s.underlay ? { x: s.underlay.x, z: s.underlay.z, w: s.underlay.w, d: s.underlay.d } : null, traced: s.traced }
+  }
 }
