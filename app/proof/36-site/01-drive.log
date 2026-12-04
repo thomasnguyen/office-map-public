@@ -1,0 +1,21 @@
+ok   queue page: Facilities requests from Jira
+ok   WROTE space:clear: nothing chosen; start: "Try it with sample dataSee Office Map working on a sample office, then take a five-step tour.Sets Office Map to Facilities and adds 25 made-up requests, labelled Sample. Remove them any time.Choose a request type instead"
+ok   shot: factory/state/lanes/36-one-click-tour/app/proof/36-site/01-start.png
+ok   WROTE try: one click chose space FAC (request type 44, "Report a maintenance issue") and loaded the sample office (Facilities requests from Jira · 25 sample); the tour is showing. The start said: "See Office Map working on a sample office, then take a five-step tour.Sets Office Map to Facilities and adds 25 made-up requests, labelled Sample. Remove them any time."
+ok   shot: factory/state/lanes/36-one-click-tour/app/proof/36-site/04-tour-ready.png
+ok   tour:1: "See both floors" ticked (1 done); opened floor tab "Both floors"; the line: "Level 2 lifts off Level 1. A room's shading is how many requests are open there now."
+ok   shot: factory/state/lanes/36-one-click-tour/app/proof/36-site/05-step-1-both-floors.png
+ok   tour:2: "Find the repeat problem" ticked (1,2 done); opened repeat problem l2-bath:plumbing: "Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack."; the line: "One kind of problem, in one room and in the room directly above or below it. The panel on the map says what's worth checking."
+ok   shot: factory/state/lanes/36-one-click-tour/app/proof/36-site/06-step-2-repeat-problem.png
+ok   tour:3: "Read a room note" ticked (1,2,3 done); opened room panel l1-harbour, 0 approved note(s); the line: "Harbour has no approved room note yet. Resolve its sample request and Office Map drafts one from what fixed it.Resolve FAC-1573"
+ok   shot: factory/state/lanes/36-one-click-tour/app/proof/36-site/07-step-3-room-note.png
+ok   tour:4: "Report from the help center" ticked (1,2,3,4 done); opened a new tab at /servicedesk/customer/portal/5/create/44, map panel showing, shot factory/state/lanes/36-one-click-tour/app/proof/36-site/08-step-4-help-center-tab.png; the line: "The report form opened in a new tab. There: click the Kitchen, pick Plumbing. If a request is already open, Office Map offers "Add me"."
+ok   shot: factory/state/lanes/36-one-click-tour/app/proof/36-site/09-step-4-ticked.png
+ok   tour:5: "Ask Office Map" ticked (1,2,3,4,5 done); opened the chat, asked "What keeps breaking in the office?"; it answered: "3 repeat problems in the last 90 days (3 or more requests of one kind in one room). The biggest: 8 plumbing requests in Level 2 Bathrooms and Level 1 Bathrooms "; the line: "Asked for you: "What keeps breaking in the office?" The answer comes from the same requests, and each row opens its place on the map."
+ok   shot: factory/state/lanes/36-one-click-tour/app/proof/36-site/10-step-5-ask.png
+ok   tour:hide: hidden; "Take the tour" is in the app's bar
+ok   shot: factory/state/lanes/36-one-click-tour/app/proof/36-site/11-hidden.png
+ok   tour:show: showing, done: 1,2,3,4,5
+ok   WROTE sample:remove: Deleted 25 sample requests. Other FAC requests weren't touched. (Facilities requests from Jira)
+ok   space: link: "Office Map uses Facilities · Change" (space FAC, request type 44)
+ok   shot: factory/state/lanes/36-one-click-tour/app/proof/36-site/12-as-found.png

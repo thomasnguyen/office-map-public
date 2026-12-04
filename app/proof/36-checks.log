@@ -1,0 +1,14 @@
+== typecheck
+> tsc -p static/office-map/tsconfig.json
+
+== build
+✓ built in 200ms
+== forge lint
+No issues found.
+
+== unit tests
+ℹ tests 144
+ℹ pass 144
+ℹ fail 0
+== copy lint
+copy-lint: clean

@@ -57,3 +57,16 @@ test('space reads; change, choose[:type] and clear (brief 31)', () => {
   assert.deepEqual(parseAction('space:clear'), { name: 'space', op: 'clear' })
   assert.throws(() => parseAction('space:clear:x'), /space:choose/)
 })
+
+test('try takes nothing; tour takes a step, hide or show; only step 4 takes a file (brief 36)', () => {
+  assert.deepEqual(parseAction('try'), { name: 'try' })
+  assert.throws(() => parseAction('try:hard'), /try takes nothing/)
+  assert.deepEqual(parseAction('tour:1'), { name: 'tour', n: 1 })
+  assert.deepEqual(parseAction('tour:5'), { name: 'tour', n: 5 })
+  assert.equal(parseAction('tour:4@/tmp/help.png').file, '/tmp/help.png')
+  assert.deepEqual(parseAction('tour:hide'), { name: 'tour', op: 'hide' })
+  assert.deepEqual(parseAction('tour:show'), { name: 'tour', op: 'show' })
+  assert.throws(() => parseAction('tour:6'), /tour:<1-5>/)
+  assert.throws(() => parseAction('tour:2@/tmp/x.png'), /tour:<1-5>/)
+  assert.throws(() => parseAction('tour'), /tour:<1-5>/)
+})

@@ -39,6 +39,9 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `space:change` | no | Clicks "Change": the prompt opens again, nothing saved |
 | `space:choose[:<type>]` | **yes** (app setting) | Picks the request type (by name; default the prompt's pick) and clicks "Use this space for Office Map", for the page's space |
 | `space:clear` | **yes** (app setting) | Back to nothing chosen (an e2e hook), so the prompt shows again. Choose FAC again after |
+| `try` | **yes** (app setting, 25 sample requests) | The one-click start (brief 36): clicks "Try it with sample data", which chooses this space with the best request type and loads the sample office; waits for the tour. Needs nothing chosen and no sample office (`space:clear`, `sample:remove` first) |
+| `tour:<1-5>` | no | Clicks a step of "Take the tour" and waits for what it opens: both floors, the stacked pair, Harbour's panel, the help center form in a new tab (`tour:4@<file.png>` shoots that tab), the chat's answer |
+| `tour:hide` / `tour:show` | no | "Hide tour", and "Take the tour" in the app's bar |
 | `wait:<ms>` | no | Waits |
 | `nav` | no | Presses `[`: folds (or unfolds) Jira's own sidebar so the app gets the width. Jira remembers it, so press it again before you finish |
 | `top` | no | Scrolls the page so the Office Map frame sits near the top (help center form) |
@@ -90,6 +93,38 @@ You should see `ok queue page: FAC requests from Jira`. In the shot: "Open reque
 **Every surface of the queue page, before and after (brief 25):** `node app/proof/25-local.mjs <outDir> [--sizes jira,wide] [--only 05,11]` shoots 21 surfaces on the local stand-in (the preview on port 5193), setting loading and error states straight on the store. `node app/proof/25-site.mjs <outDir> [--expect <data-chrome>]` shoots the same panels on the demo site, read-only (take the lock; load the sample office first for the repeat-problem shots). `node app/proof/25-pairs.mjs <before> <after> <out>` puts two sets side by side.
 
 **A floor switch as a strip of frames (brief 27):** `node app/proof/27-filmstrip.mjs <built dir | url> <out.jpg> [label]` clicks Level 2, Both floors and Level 1 on the local stand-in and tiles the picture at 0 to 1000 ms after each press. The timings live in `scene/motion.ts` (`CAM_MS`, `LIFT_MS`, `RISE_MS`, `WAVE_MS`, `SWITCH_DROP_MS`).
+
+## One-click start and the tour (brief 36)
+
+**Purpose:** a judge installs, opens the queue page, clicks once, and the app shows them around. One row under the app's bar does it all, and never covers the map.
+
+**How a user gets there:** queue page of a service space, as an admin, with nothing chosen and no sample office: the row shows one primary button, **Try it with sample data**, and the quiet **Choose a request type instead** (the old prompt, with **Back**). The click chooses this space with the request type the sample office itself would pick (`deskPlan` in `data/sample.ts`: maintenance first, and only a form it can fill) and loads the sample office; the five steps are laid out while it loads. Then, and whenever the sample office is loaded: **Take the tour**, five steps that each do what they name, tick, and say in one line what you're looking at:
+
+1. **See both floors**: the Both floors tab.
+2. **Find the repeat problem**: the Level 2 Bathrooms and the bathrooms below (the stacked pair, with its hedged hint).
+3. **Read a room note**: Harbour's panel on Level 1. With no approved note the line says so and offers **Resolve FAC-n** on Harbour's open sample request (never a real one).
+4. **Report from the help center**: the chosen space's report form in a new tab (`/servicedesk/customer/portal/<desk>/create/<type>`); the line says to scroll to the map, click the Kitchen, pick Plumbing.
+5. **Ask Office Map**: opens the chat with "What keeps breaking in the office?" sent.
+
+**Hide tour** is remembered in the browser (`localStorage` `office-map.tour.v1` in the app's frame: hidden, and the ticked steps); **Take the tour** in the app's bar brings it back while the sample office is loaded. Someone who isn't an admin never sees the start; a space that already has the sample office keeps the old prompt.
+
+**Drive (writes: the app's setting and the sample office; put both back):**
+```
+node app/e2e/drive.mjs --site demo --gpu queue space:clear shot:/tmp/start.png try tour:1 tour:2 shot:/tmp/pair.png tour:3 tour:4@/tmp/help-center.png tour:5 shot:/tmp/ask.png tour:hide tour:show sample:remove space
+```
+You should see `WROTE try: one click chose space FAC (request type 44, "Report a maintenance issue") and loaded the sample office (Facilities requests from Jira · 25 sample); the tour is showing`, a `tour:<n>: "…" ticked` line per step, and at the end `space: link: "Office Map uses Facilities · Change" (space FAC, request type 44)`. If `try` chose another request type, finish with `space:choose:Report a maintenance issue`.
+
+**The whole walk as a test:** `node app/e2e/judge-path.mjs --site demo --tour --out <dir>` (`e2e/tour-path.mjs`). It refuses unless the page's space is chosen and no sample office is loaded, clears the setting, clicks through, then removes the sample office it loaded and puts the setting back as it found it, pass or fail. **Local, no site:** `npx vite --config static/office-map/vite.config.ts --port 5236 --strictPort` in `app/`, then `node app/proof/36-local.mjs <outDir>` (17 checks on the stand-in, including someone who isn't an admin).
+
+**Selectors (inside the app frame):** the start `[data-testid="tour-start"]` with `data-phase="idle|failed"` (its error is `.tour-error`); the tour `[data-testid="tour"]` with `data-phase="loading|ready"`, `data-done="1,2,3"` and `data-last`; steps `[data-tour-step="<n>"]` with `data-done="yes|no"` and `data-next`; the line `[data-testid="tour-line"]`; the offer `[data-testid="tour-resolve"]`; the bar's button `[data-testid="tour-open"]`. The chat panel has `data-busy="yes|no"`. `.app[data-chrome]` is `36.3`. Code: `ui/Tour.tsx`, `ui/tourState.ts`, `ui/tour.css`, `data/tour.ts` (the plain parts, `test/tour.test.mjs`).
+
+**Evidence:** `app/proof/36-REPORT.md`, `app/proof/36-site/` (the drive chain), `app/proof/36-judge-path-tour/` (the walk on the final build), `app/proof/36-local/`.
+
+**Gotchas:**
+- With the one-click start showing, `space:choose` clicks "Choose a request type instead" first; `space` prints `start: "…"`.
+- Just after a load Jira's search can list the newest sample request late (the first site run had 24 of 25, and step 3 had nothing to offer). While the list is short of the app's own count the page reads again every 4 s for up to a minute, quietly (`useCatchUp` in `ui/Tour.tsx`; `loadRequests(true, true)` keeps the pins that are already there). Step 2 does the same if no repeat problem is on the map yet.
+- Step 4 opens a tab with `router.open`; in a test, wait for it with `context.waitForEvent('page')`, scroll down, and look for the panel's frame.
+- The tour's ticks are per browser, so a fresh Playwright context starts at none. `try` starts a fresh tour (nothing ticked, shown even if it was hidden before).
 
 ## Repeat problems and the both-floors view (brief 11)
 

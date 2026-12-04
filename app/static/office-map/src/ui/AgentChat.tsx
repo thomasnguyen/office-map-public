@@ -2,7 +2,7 @@
 // (and alongside it where Rovo exists, with "Open in Rovo"). Reads run straight away; anything that changes
 // something shows a confirm card first, like Rovo does.
 import { useEffect, useRef, useState } from 'react'
-import { askAgent, openInRovo, rovoAvailable, runAction, type Card, type Reply } from '../agent/chat'
+import { askAgent, openInRovo, rovoAvailable, runAction, useChatAsk, type Card, type Reply } from '../agent/chat'
 import { useStore } from '../store'
 import { CloseIcon, SendIcon, SparkleIcon } from './icons'
 import '../agent/agent.css'
@@ -60,6 +60,15 @@ export function AgentChat() {
     }
   }
 
+  // the tour's last step (ui/Tour.tsx): open and ask, once; a second click just opens the answer again
+  const asked = useChatAsk((s) => s.asked)
+  useEffect(() => {
+    if (!asked) return
+    setOpen(true)
+    if (!msgs.some((m) => m.role === 'user' && m.reply.text === asked.text)) void send(asked.text)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked?.n])
+
   const cancel = (m: Msg, i: number) => setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: 'Cancelled' } } : x)))
 
   if (!open)
@@ -70,7 +79,7 @@ export function AgentChat() {
     )
 
   return (
-    <section className="ag-panel" data-testid="agent-panel" aria-label="Office Map agent">
+    <section className="ag-panel" data-testid="agent-panel" data-busy={busy ? 'yes' : 'no'} aria-label="Office Map agent">
       <header className="ag-head">
         <span className="ag-mark"><SparkleIcon size={18} /></span>
         <span className="ag-title">

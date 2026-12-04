@@ -1,8 +1,30 @@
 # Office Map: setup for judges
 
+## The short way: three steps
+
+You need a Jira Service Management site where you're an admin. One click loads a sample office, then the app shows
+you around.
+
+1. Open the [install link][install], pick your site and click **Install**. No service space yet? In Jira,
+   **Spaces › +**, the **Facilities** template (part 1 below has the clicks).
+2. Open the space, **Queues › Office Map**, and click **Try it with sample data**. It sets Office Map to this space
+   and adds 25 made-up requests, each labelled Sample. That takes up to a minute.
+3. Click the five steps of **Take the tour**, left to right. Each one opens the thing it names: both floors, the
+   repeat problem, a room panel, the help center's report form, and the agent's chat. **Remove sample requests** at
+   the bottom of the request list takes the sample out again.
+
+![The queue page with one button: Try it with sample data](img/judges-try-it.png)
+
+![The tour's second step: the repeat problem on both floors](img/judges-tour.png)
+
+That is the whole test. Everything below is the long way, for reference: each screen by hand, what each permission
+is for, and what to do when something doesn't show.
+
+## The full guide
+
 This takes about 15 minutes: 5 to install and set up, 10 for the tour. Every button named here is the label you'll see
 on screen. The screenshots come from a run on a fresh site (Dec 4, 2026): an empty Jira Service Management site that
-had never had Office Map.
+had never had Office Map. The two above are from our demo site, which already had requests.
 
 ## 1. What you need
 
@@ -51,8 +73,10 @@ sidebar.
 ## 3. Open it and pick your space
 
 1. In Jira, open any service space, then **Queues › Office Map** (in the queue list on the left).
-2. The first time, an admin sees a one-line prompt: "Office Map isn't set to a service space yet", a **New requests**
-   select and **Use this space for Office Map**. Pick the request type new requests should use (on a Facilities space
+2. The first time, an admin sees **Try it with sample data** (the short way, above: it picks the request type and
+   loads the sample office in one click). To pick the request type yourself, click **Choose a request type instead**.
+   The row then reads "Office Map isn't set to a service space yet", with a **New requests** select and
+   **Use this space for Office Map**. Pick the request type new requests should use (on a Facilities space
    it already shows **Report a maintenance issue**) and click **Use this space for Office Map**.
 3. From then on the page says **Office Map uses <your space> · Change**. Click **Change** to pick another space.
 
@@ -62,6 +86,8 @@ the prompt.
 ![The "Use this space for Office Map" prompt on a new space](img/judges-space-picker.png)
 
 ## 4. Load the sample office
+
+If you clicked **Try it with sample data**, this is done: go to part 5.
 
 A new site has no requests on a map, so the office looks empty and the list says "<your space> has no requests yet" (on our run: "Workplace has no requests yet"). Click
 **Load sample office** (in the request list; once loaded, **Remove sample requests** sits at the bottom of the list).
@@ -79,6 +105,10 @@ Jira's search can take a minute or two to list new requests. If the list looks s
 ![The queue page with the sample office loaded](img/judges-sample-loaded.png)
 
 ## 5. A 10-minute tour
+
+With the sample office loaded, the **Take the tour** row under the app's bar opens steps 1, 2, 3 and 5 for you and
+asks the chat panel's question (part 6). Here they are by hand, with the rest. **Hide tour** puts the row away;
+**Take the tour** in the app's bar brings it back.
 
 1. **Both floors.** Click **Both floors** (bottom left of the map). Level 2 lifts off Level 1. **Level 1** and
    **Level 2** go back to one floor.

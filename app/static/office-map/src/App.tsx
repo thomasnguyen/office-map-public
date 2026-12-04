@@ -13,6 +13,7 @@ import { CategoryIcon, PlaceBanner, Queue } from './ui/Queue'
 import { ResolveDialog, RoomPanel } from './ui/RoomNotes'
 import { AgentChat } from './ui/AgentChat'
 import { SpaceLink, SpacePrompt, useLoadSpace, useSpaceName } from './ui/SpacePicker'
+import { TourLink, TourRow } from './ui/Tour'
 
 /**
  * The room builder, its floor-plan upload and their styles (about 36 KB) are only for the people who set the office
@@ -176,7 +177,7 @@ export function App() {
   // re-render when the office changes, so the data tags and floor tabs follow it
   useOfficeRev()
   return (
-    <div className="app" data-chrome="27.2" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
+    <div className="app" data-chrome="36.3" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
       <header className="appbar">
         <AppIcon size={28} />
         <div className="appbar-name">
@@ -186,9 +187,11 @@ export function App() {
         </div>
         {!building && <KindKey />}
         {!building && <SpaceLink />}
+        {!building && <TourLink />}
         {!building && <SetupButton />}
       </header>
       {!building && <SpacePrompt />}
+      {!building && <TourRow />}
       {building ? (
         <Suspense fallback={null}>
           <Builder />

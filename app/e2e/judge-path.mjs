@@ -21,12 +21,15 @@
 // "Use this space for Office Map" and a click on it (the page's space, the prompt's request type); with one chosen,
 // "Office Map uses <Space> · Change", Change and Cancel. Then the help center form: the map shows, as the chosen
 // space. It writes only the app's own setting (KVS settings:space), never Jira data.
+// With --tour it walks the first minute (brief 36, e2e/tour-path.mjs): from nothing chosen, one click on "Try it with
+// sample data" chooses the space and loads the sample office, then the tour's five steps, each with a shot. It
+// needs the page's space chosen and no sample office loaded, and leaves both as it found them.
 // Writes numbered 1440x900 screenshots and summary.json to --out.
 // Exits 1 on a console error from the app, a missing element or a login wall.
 // Exits 0 with no shots if there's no saved login yet (run save-session.mjs first).
 //
 //   node app/e2e/judge-path.mjs --out <dir> [--site dev|demo] [--project FAC] [--url <page>]
-//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo] [--space]
+//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo] [--space] [--tour]
 //
 // --strict also fails on console errors from Jira's own page, not only from the Office Map frame.
 import { chromium, request } from 'playwright'
@@ -36,9 +39,10 @@ import { parseArgs, queuePageUrl, appId, DEFAULT_AUTH, readLocation, restoreLoca
 import { runPortal } from './portal-path.mjs'
 import { runNotes } from './notes-path.mjs'
 import { runAgent } from './agent-path.mjs'
+import { runTour } from './tour-path.mjs'
 
 const args = parseArgs(process.argv.slice(2), {
-  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool', space: 'bool',
+  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool', space: 'bool', tour: 'bool',
 })
 if (!args.out) { console.error('usage: judge-path.mjs --out <dir> [--site dev|demo]'); process.exit(2) }
 const outDir = resolve(args.out)
@@ -124,6 +128,7 @@ let portalOrigin = null
 let notes = null
 let agent = null
 let space = null
+let tour = null
 
 /** The first frame with `selector` in it (the Forge iframes load late). */
 async function findFrameWith(selector) {
@@ -198,6 +203,12 @@ if (args.rovo) {
     space.helpCenter = await panel.evaluate(() => document.documentElement.dataset.officeMapSpace ?? '?')
     if (space.helpCenter !== 'chosen') throw new Error(`the help center panel shows, but not as the chosen space (${space.helpCenter})`)
     await shot('space-help-center', `help center ${sd.id}, "${rt.name}": the map panel shows as the space Office Map uses`)
+  })
+} else if (args.tour) {
+  console.log(`Judge path, the one-click start and the tour: ${new URL(target).origin}`)
+  await context.addInitScript(() => { window.__officeMapE2E = true })
+  tour = await runTour({
+    page, context, step, shot, timeout, queueUrl: target, findFrame: findFrameWith, log: (m) => console.log(m), projectKey: args.project ?? 'FAC',
   })
 } else if (args.notes) {
   console.log(`Judge path, room notes: ${new URL(target).origin}`)
@@ -440,7 +451,7 @@ const blocking = errors.filter((e) => args.strict || fromApp(e) || (app && app =
 const hostNoise = errors.filter((e) => !blocking.includes(e))
 
 const summary = {
-  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes, agent, space,
+  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes, agent, space, tour,
   shots, failures, appConsoleErrors: blocking, hostPageConsoleErrors: hostNoise.length,
 }
 writeFileSync(resolve(outDir, 'summary.json'), JSON.stringify(summary, null, 2))

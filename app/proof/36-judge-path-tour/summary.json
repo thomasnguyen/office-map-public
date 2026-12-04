@@ -1,0 +1,95 @@
+{
+  "target": "https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449",
+  "finishedAt": "2026-12-04T22:03:06.726Z",
+  "appFrame": null,
+  "fps": null,
+  "source": null,
+  "sourceText": null,
+  "placed": null,
+  "sampleOffice": null,
+  "portal": null,
+  "notes": null,
+  "agent": null,
+  "space": null,
+  "tour": {
+    "project": "FAC",
+    "steps": {
+      "1": "Level 2 lifts off Level 1. A room's shading is how many requests are open there now.",
+      "2": "One kind of problem, in one room and in the room directly above or below it. The panel on the map says what's worth checking.",
+      "3": "Harbour has no approved room note yet. Resolve its sample request and Office Map drafts one from what fixed it.Resolve FAC-1623",
+      "4": "Opened in a new tab: scroll to the map, click the Kitchen, pick Plumbing. If a request is already open there, Office Map offers \"Add me\".",
+      "5": "Asked for you: \"What keeps breaking in the office?\" The answer comes from the same requests, and each row opens its place on the map."
+    },
+    "before": {
+      "space": "FAC",
+      "requestType": "44"
+    },
+    "chose": {
+      "space": "FAC",
+      "requestType": "44"
+    },
+    "sampleText": "Facilities requests from Jira · 25 sample",
+    "hint": "Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack.",
+    "room": "l1-harbour",
+    "approvedNotes": 0,
+    "helpCenterPath": "/servicedesk/customer/portal/5/create/44",
+    "asked": "What keeps breaking in the office?",
+    "answer": "3 repeat problems in the last 90 days (3 or more requests of one kind in one room). The biggest: 8 plumbing requests in Level 2 Bathrooms and Level 1 Bathrooms directly below. Bathrooms are usually stacked on the same pipes, so these may be one problem: worth a plumber checking the drain stack. The requests show where and how often, not why: treat these as places worth checking.",
+    "done": "1,2,3,4,5",
+    "removed": "Deleted 25 sample requests. Other FAC requests weren't touched.",
+    "after": {
+      "space": "FAC",
+      "requestType": "44"
+    },
+    "ok": true
+  },
+  "shots": [
+    {
+      "file": "01-tour-start.png",
+      "note": "nothing chosen: one primary button, \"Try it with sample data\", and the quiet \"Choose a request type instead\""
+    },
+    {
+      "file": "02-tour-loading.png",
+      "note": "the click: the space is chosen, the sample office is loading, the five steps are already laid out"
+    },
+    {
+      "file": "03-tour-ready.png",
+      "note": "one click later: Office Map uses FAC (request type 44), \"Facilities requests from Jira · 25 sample\", and the tour"
+    },
+    {
+      "file": "04-tour-1-both-floors.png",
+      "note": "step 1, See both floors"
+    },
+    {
+      "file": "05-tour-2-repeat-problem.png",
+      "note": "step 2, Find the repeat problem: l2-bath:plumbing, \"Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack.\""
+    },
+    {
+      "file": "06-tour-3-room-note.png",
+      "note": "step 3, Read a room note: l1-harbour, 0 approved note(s); the line offers Resolve on the sample request"
+    },
+    {
+      "file": "07-tour-4-help-center-tab.png",
+      "note": "step 4, the new tab: /servicedesk/customer/portal/5/create/44, the map panel showing"
+    },
+    {
+      "file": "08-tour-4-help-center.png",
+      "note": "step 4, Report from the help center: ticked, with its one line"
+    },
+    {
+      "file": "09-tour-5-ask.png",
+      "note": "step 5, Ask Office Map: \"3 repeat problems in the last 90 days (3 or more requests of one kind in one room). The biggest: 8 plumbing requests in \""
+    },
+    {
+      "file": "10-tour-hidden.png",
+      "note": "\"Hide tour\": the row is gone, \"Take the tour\" is in the app's bar"
+    },
+    {
+      "file": "11-tour-site-as-found.png",
+      "note": "put back: Office Map uses FAC, request type 44; the sample office removed"
+    }
+  ],
+  "failures": [],
+  "appConsoleErrors": [],
+  "hostPageConsoleErrors": 15
+}

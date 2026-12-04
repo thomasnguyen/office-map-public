@@ -1,6 +1,7 @@
 // The in-app chat's link to the Office Map agent. Inside Jira it calls the app's resolver (agentAsk /
 // agentRun in src/index.js), which runs the same actions as the Rovo agent, as the signed-in person.
 // Outside Jira (vite dev, the self-test) the same agent code runs in this tab on the map's sample requests.
+import { create } from 'zustand'
 import { inForge } from '../forge'
 import { useStore } from '../store'
 // plain JS shared with the backend: the very code behind the Rovo actions. Inside Jira the resolver runs it, so
@@ -22,6 +23,12 @@ export interface Reply { text: string; actions: { key: string; verb: Verb }[]; c
 
 const bridge = () => import('@forge/bridge')
 
+/** Something outside the panel asking a question for the person (the tour's last step): the panel opens and sends it. */
+export const useChatAsk = create<{ asked: { text: string; n: number } | null; ask: (text: string) => void }>((set, get) => ({
+  asked: null,
+  ask: (text) => set({ asked: { text, n: (get().asked?.n ?? 0) + 1 } }),
+}))
+
 /** A Jira that answers the agent's search from the requests on the map (outside Jira only). */
 async function localAgent() {
   const { officeAgent } = await rovoCode()
@@ -33,7 +40,8 @@ async function localAgent() {
     fields: { summary: t.summary, status: { name: t.statusName, statusCategory: { key: cat[t.status] } }, created: new Date(now - t.daysAgo * 86_400_000).toISOString() },
     properties: { 'officeMap.sample': { v: 1, category: t.category, channel: t.channel === 'email' ? 'email' : 'portal' }, ...(t.roomId ? { 'officeMap.location': { roomId: t.roomId, x: t.x ?? 0, z: t.z ?? 0 } } : {}) },
   }))
-  const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body, text: async () => '' })
+  // the agent reads a reply as text and parses it (src/rovo.js body), so the stand-in answers both ways
+  const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) })
   const jira = async (path: string) => (path === '/rest/api/3/search/jql' ? ok({ issues, isLast: true }) : { ok: false, status: 501, json: async () => ({}), text: async () => 'not outside Jira' })
   const notes = { list: async () => useStore.getState().notes.filter((n) => (n as { approved?: boolean }).approved !== false), addDraft: async () => ({ id: 'note-local' }) }
   return officeAgent({ jira, confluence: jira, notes, accountId: null, now })
