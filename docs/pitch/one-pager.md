@@ -39,11 +39,11 @@ Only measured facts. There are no customers yet, so there are no time-saved figu
 
 - Run on a real JSM site with Rovo (an Atlassian demo site), every feature with screenshots.
 - 120 frames a second inside the Jira queue page, on a MacBook Pro.
-- **Load sample office** adds 25 labelled "Sample:" requests. **Remove sample requests** deletes exactly those. The site's 266 real requests were the same before and after.
+- **Try it with sample data** adds 25 labelled "Sample:" requests and one sample room note. **Remove sample requests** deletes exactly those. The site's 266 real requests were the same before and after.
 
 ## Try it
 
-Install it, open **Queues › Office Map**, and click **Load sample office**. Then click **Both floors**, and ask "What keeps breaking in the office?"
+Install it, open **Queues › Office Map**, and click **Try it with sample data**. Then click the five steps of **Take the tour**: it ends by asking "What keeps breaking in the office?"
 
 ## Pricing
 

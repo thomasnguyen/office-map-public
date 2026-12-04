@@ -26,7 +26,7 @@ export async function runTour({ page, context, step, shot, timeout, findFrame, q
     }
   }
   const clickStep = async (n, opened) => {
-    await tour().locator(`[data-tour-step="${n}"]`).click({ timeout: 10_000 })
+    await tour().locator(`[data-tour-step="${n}"]:not(:disabled)`).click({ timeout: 10_000 })
     await opened()
     await app.locator(`[data-tour-step="${n}"][data-done="yes"]`).waitFor({ timeout: 15_000 })
     await sleep(n === 2 ? 5000 : 3000) // the camera settles
@@ -61,8 +61,17 @@ export async function runTour({ page, context, step, shot, timeout, findFrame, q
       await shot('tour-start', 'nothing chosen: one primary button, "Try it with sample data", and the quiet "Choose a request type instead"')
       await start.getByRole('button', { name: 'Try it with sample data', exact: true }).click()
       await app.locator('[data-testid="tour"][data-phase="loading"]').waitFor({ timeout: 15_000 })
-      await sleep(4000)
-      await shot('tour-loading', 'the click: the space is chosen, the sample office is loading, the five steps are already laid out')
+      await sleep(2500)
+      // the wait says what to do meanwhile, and that step works (brief 37)
+      result.meanwhile = await line()
+      if (!/Meanwhile, try See both floors\.$/.test(result.meanwhile)) throw new Error(`the loading line doesn't say what to do meanwhile: ${result.meanwhile}`)
+      await shot('tour-loading', `the click: the sample office is loading, the five steps are laid out: "${result.meanwhile}"`)
+      await tour().locator('[data-tour-step="1"]').click({ timeout: 10_000 })
+      await app.getByRole('tab', { name: 'Both floors', exact: true, selected: true }).waitFor({ timeout: 10_000 })
+      await sleep(1500)
+      result.meanwhileClicked = { phase: await tour().getAttribute('data-phase'), done: await tour().getAttribute('data-done'), line: await line() }
+      if (result.meanwhileClicked.done !== '1') throw new Error(`"See both floors" during the load didn't tick: ${JSON.stringify(result.meanwhileClicked)}`)
+      await shot('tour-loading-both-floors', `meanwhile: "See both floors" clicked while it loads (${result.meanwhileClicked.phase}): "${result.meanwhileClicked.line}"`)
       await app.locator('[data-testid="tour"][data-phase="ready"], [data-testid="tour-start"][data-phase="failed"]').first().waitFor({ timeout: Math.max(timeout, 240_000) })
       loaded = true // from here some sample requests may exist, even if the load says it failed
       if (await start.count()) throw new Error(`the app says: ${(await start.locator('.tour-error').textContent()).trim()}`)
@@ -70,12 +79,13 @@ export async function runTour({ page, context, step, shot, timeout, findFrame, q
       result.chose = { space: await link().getAttribute('data-space'), requestType: await link().getAttribute('data-request-type') }
       if (result.chose.space !== projectKey) throw new Error(`the click chose ${result.chose.space}, not ${projectKey}`)
       await sleep(3500)
+      if ((await tour().getAttribute('data-done')) !== '1') throw new Error(`the tick from the wait was lost: ${await tour().getAttribute('data-done')}`)
       result.sampleText = (await app.locator('[data-testid="data-source"]').textContent()).trim()
       await shot('tour-ready', `one click later: Office Map uses ${result.chose.space} (request type ${result.chose.requestType}), "${result.sampleText}", and the tour`)
     })) &&
     (await step('tour-step-1-both-floors', async () => {
       await clickStep(1, () => app.getByRole('tab', { name: 'Both floors', exact: true, selected: true }).waitFor({ timeout: 10_000 }))
-      await shot('tour-1-both-floors', 'step 1, See both floors')
+      await shot('tour-1-both-floors', 'step 1, See both floors, with the pins in')
     })) &&
     (await step('tour-step-2-repeat-problem', async () => {
       const focused = app.locator('[data-testid="repeat-problems"][data-state="focused"]')
@@ -94,13 +104,16 @@ export async function runTour({ page, context, step, shot, timeout, findFrame, q
       const panel = app.locator('[data-testid="room-panel"]')
       await clickStep(3, () => panel.waitFor({ timeout: 15_000 }))
       result.room = await panel.getAttribute('data-room')
-      result.approvedNotes = await panel.locator('[data-testid="room-note"][data-approved="yes"]').count()
-      // Jira's search can list the newest sample request a little late: the page reads again by itself, the line follows
-      if (!result.approvedNotes) await tour().locator('[data-testid="tour-resolve"]').waitFor({ timeout: 75_000 }).catch(() => {})
-      const offer = await tour().locator('[data-testid="tour-resolve"]').count()
-      if (!result.approvedNotes && !offer) throw new Error(`no approved note, and the line offers no Resolve: ${await line()}`)
+      // one click shows a note: the sample office seeds one for Harbour, tagged Sample (brief 37)
+      const card = panel.locator('[data-testid="room-note"][data-approved="yes"]')
+      await card.first().waitFor({ timeout: 30_000 }).catch(() => {})
+      result.approvedNotes = await card.count()
+      if (!result.approvedNotes) throw new Error(`no room note in ${result.room}: ${await line()}`)
+      result.note = { id: await card.first().getAttribute('data-note'), lead: (await card.first().locator('.rnote-lead').textContent()).trim(), sampleTag: await card.first().locator('.rnote-sample').count(), meta: (await card.first().locator('.rnote-m').textContent()).replace(/\s+/g, ' ').trim() }
+      if (!result.note.sampleTag) throw new Error('the seeded note has no Sample tag')
       result.steps[3] = await line()
-      await shot('tour-3-room-note', `step 3, Read a room note: ${result.room}, ${result.approvedNotes} approved note(s)${offer ? '; the line offers Resolve on the sample request' : ''}`)
+      if (await tour().locator('[data-testid="tour-resolve"]').count()) throw new Error('a note is there, and the line still offers Resolve')
+      await shot('tour-3-room-note', `step 3, Read a room note: ${result.room}, "${result.note.lead}" (Sample; ${result.note.meta})`)
     })) &&
     (await step('tour-step-4-help-center', async () => {
       const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 30_000 }), tour().locator('[data-tour-step="4"]').click()])
@@ -132,6 +145,12 @@ export async function runTour({ page, context, step, shot, timeout, findFrame, q
       result.answer = (await app.locator('[data-testid="agent-reply"] p').first().textContent()).trim()
       if (result.asked !== 'What keeps breaking in the office?') throw new Error(`asked "${result.asked}"`)
       if (/couldn't answer/i.test(result.answer)) throw new Error(`the agent said: ${result.answer}`)
+      // the chat opens at the start of the answer: the question is at the top of its list (brief 37)
+      result.chatTop = await app.evaluate(() => {
+        const list = document.querySelector('.ag-body')
+        return Math.round(list.querySelector('.ag-user').getBoundingClientRect().top - list.getBoundingClientRect().top)
+      })
+      if (result.chatTop < 0 || result.chatTop > 16) throw new Error(`the chat opened scrolled: the question is ${result.chatTop}px from the top of its list`)
       result.done = await tour().getAttribute('data-done')
       if (result.done !== '1,2,3,4,5') throw new Error(`ticked ${result.done}, not all five`)
       await shot('tour-5-ask', `step 5, Ask Office Map: "${result.answer.slice(0, 120)}"`)
@@ -164,6 +183,7 @@ export async function runTour({ page, context, step, shot, timeout, findFrame, q
     if (await err.count()) throw new Error(`the app says: ${(await err.textContent()).trim()}`)
     result.removed = (await panel.locator('.sample-msg span').textContent().catch(() => '')).trim()
     log(`  cleanup: ${result.removed}`)
+    if (result.note && !/The sample room note went with them\./.test(result.removed)) throw new Error(`the sample room note ${result.note.id} may still be there: "${result.removed}"`)
   })
   await step('tour-cleanup-space', async () => {
     if (!cleared) return

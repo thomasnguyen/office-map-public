@@ -1,0 +1,16 @@
+== typecheck
+> tsc -p static/office-map/tsconfig.json
+
+== build
+✓ built in 196ms
+== forge lint
+No issues found.
+
+== unit tests
+ℹ tests 151
+ℹ pass 151
+ℹ fail 0
+== copy lint
+copy-lint: clean
+== guide page
+docs/legal/judges/index.html: 39 blocks, 12 screenshots

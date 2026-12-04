@@ -1,0 +1,112 @@
+{
+  "target": "https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449",
+  "finishedAt": "2026-12-04T22:37:48.160Z",
+  "appFrame": null,
+  "fps": null,
+  "source": null,
+  "sourceText": null,
+  "placed": null,
+  "sampleOffice": null,
+  "portal": null,
+  "notes": null,
+  "agent": null,
+  "space": null,
+  "tour": {
+    "project": "FAC",
+    "steps": {
+      "1": "Level 2 lifts off Level 1. A room's shading is how many requests are open there now.",
+      "2": "One kind of problem, in one room and in the room directly above or below it. The panel on the map says what's worth checking.",
+      "3": "Harbour's room note is what fixed it last time; whoever reports that there next sees it first. This one is a sample.",
+      "4": "The report form opened in a new tab. Scroll to its map, click the Kitchen, pick Plumbing.",
+      "5": "Asked for you: \"What keeps breaking in the office?\" The answer comes from the same requests, and each row opens its place on the map."
+    },
+    "before": {
+      "space": "FAC",
+      "requestType": "44"
+    },
+    "meanwhile": "Checking how FAC creates requests… Up to a minute. Meanwhile, try See both floors.",
+    "meanwhileClicked": {
+      "phase": "loading",
+      "done": "1",
+      "line": "Creating 25 sample requests… Up to a minute. The other steps open when the pins land."
+    },
+    "chose": {
+      "space": "FAC",
+      "requestType": "44"
+    },
+    "sampleText": "Facilities requests from Jira · 25 sample",
+    "hint": "Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack.",
+    "room": "l1-harbour",
+    "approvedNotes": 1,
+    "note": {
+      "id": "note-mx9kcklk-51psov",
+      "lead": "Harbour shares an air zone with Summit, so it runs cold on busy mornings.",
+      "sampleTag": 1,
+      "meta": "From FAC-1634 · approved by Sam W. (sample) · today"
+    },
+    "helpCenterPath": "/servicedesk/customer/portal/5/create/44",
+    "asked": "What keeps breaking in the office?",
+    "answer": "3 repeat problems in the last 90 days (3 or more requests of one kind in one room). The biggest: 8 plumbing requests in Level 2 Bathrooms and Level 1 Bathrooms directly below. Bathrooms are usually stacked on the same pipes, so these may be one problem: worth a plumber checking the drain stack. The requests show where and how often, not why: treat these as places worth checking.",
+    "chatTop": 6,
+    "done": "1,2,3,4,5",
+    "removed": "Deleted 25 sample requests. Other FAC requests weren't touched. The sample room note went with them.",
+    "after": {
+      "space": "FAC",
+      "requestType": "44"
+    },
+    "ok": true
+  },
+  "shots": [
+    {
+      "file": "01-tour-start.png",
+      "note": "nothing chosen: one primary button, \"Try it with sample data\", and the quiet \"Choose a request type instead\""
+    },
+    {
+      "file": "02-tour-loading.png",
+      "note": "the click: the sample office is loading, the five steps are laid out: \"Checking how FAC creates requests… Up to a minute. Meanwhile, try See both floors.\""
+    },
+    {
+      "file": "03-tour-loading-both-floors.png",
+      "note": "meanwhile: \"See both floors\" clicked while it loads (loading): \"Creating 25 sample requests… Up to a minute. The other steps open when the pins land.\""
+    },
+    {
+      "file": "04-tour-ready.png",
+      "note": "one click later: Office Map uses FAC (request type 44), \"Facilities requests from Jira · 25 sample\", and the tour"
+    },
+    {
+      "file": "05-tour-1-both-floors.png",
+      "note": "step 1, See both floors, with the pins in"
+    },
+    {
+      "file": "06-tour-2-repeat-problem.png",
+      "note": "step 2, Find the repeat problem: l2-bath:plumbing, \"Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack.\""
+    },
+    {
+      "file": "07-tour-3-room-note.png",
+      "note": "step 3, Read a room note: l1-harbour, \"Harbour shares an air zone with Summit, so it runs cold on busy mornings.\" (Sample; From FAC-1634 · approved by Sam W. (sample) · today)"
+    },
+    {
+      "file": "08-tour-4-help-center-tab.png",
+      "note": "step 4, the new tab: /servicedesk/customer/portal/5/create/44, the map panel showing"
+    },
+    {
+      "file": "09-tour-4-help-center.png",
+      "note": "step 4, Report from the help center: ticked, with its one line"
+    },
+    {
+      "file": "10-tour-5-ask.png",
+      "note": "step 5, Ask Office Map: \"3 repeat problems in the last 90 days (3 or more requests of one kind in one room). The biggest: 8 plumbing requests in \""
+    },
+    {
+      "file": "11-tour-hidden.png",
+      "note": "\"Hide tour\": the row is gone, \"Take the tour\" is in the app's bar"
+    },
+    {
+      "file": "12-tour-site-as-found.png",
+      "note": "put back: Office Map uses FAC, request type 44; the sample office removed"
+    }
+  ],
+  "failures": [],
+  "appConsoleErrors": [],
+  "hostPageConsoleErrors": 15
+}

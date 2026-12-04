@@ -33,11 +33,9 @@ New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo.
 
 ### Try it in a minute
 
-1. In Jira, open the Facilities space, **Queues › Office Map**. The office loads with a pin for each open request.
-2. If the map is empty, click **Load sample office**. It adds 25 made-up requests, each starting "Sample:". **Remove sample requests** takes them out again.
-3. Click **Both floors**. Level 2 lifts off Level 1.
-4. Click **Ask Office Map** and pick "What keeps breaking in the office?" With the sample office loaded, click the Level 2 Bathrooms line. The rest of the office turns to glass, and a pipe joins those bathrooms to the Level 1 bathrooms directly below.
-5. Open the Facilities help center, **Report a maintenance issue**, and click the Kitchen on the map.
+1. **[Install it][install]** on a Jira Service Management site where you're an admin.
+2. Open a service space, **Queues › Office Map**, and click **Try it with sample data**. It adds 25 made-up requests, each labelled Sample, and one sample room note. **Remove sample requests** takes them all out again.
+3. Click the five steps of **Take the tour**: both floors, the repeat problem, a room note, the help center's report form, and "What keeps breaking in the office?" asked for you.
 
 ### Keeping it running for judging
 

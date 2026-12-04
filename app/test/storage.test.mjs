@@ -101,3 +101,15 @@ test('refuses bad input: another project than the page, malformed batches, no la
   await sampleStorage(kvs, Where).putSampleBatch(page({ batch: { ...batch(T(1)), labelled: false } }))
   assert.equal('labelled' in kvs.data.get(`sample-office:FAC:batch:${T(1)}`), false)
 })
+
+test('a batch may list the room notes its load saved; anything that is not a note id and a room id is refused (brief 37)', async () => {
+  const kvs = fakeKvs()
+  const h = sampleStorage(kvs, Where)
+  await h.putSampleBatch(page({ batch: { ...batch(T(1)), notes: [{ id: 'note-abc123-x1', roomId: 'l1-harbour', text: 'dropped' }] } }))
+  const { batches } = await h.sampleStatus(page({}))
+  assert.deepEqual(batches[0].notes, [{ id: 'note-abc123-x1', roomId: 'l1-harbour' }])
+  await assert.rejects(h.putSampleBatch(page({ batch: { ...batch(T(2)), notes: [{ id: 'notes:l1-kitchen', roomId: 'l1-harbour' }] } })), /bad note in batch/)
+  await assert.rejects(h.putSampleBatch(page({ batch: { ...batch(T(2)), notes: [{ id: 'note-abc123-x1', roomId: '../x' }] } })), /bad note in batch/)
+  await assert.rejects(h.putSampleBatch(page({ batch: { ...batch(T(2)), notes: Array.from({ length: 11 }, (_, i) => ({ id: `note-abc123-${i}`, roomId: 'l1-harbour' })) } })), /bad note list/)
+  await assert.rejects(h.putSampleBatch(page({ batch: { ...batch(T(2)), notes: 'all' } })), /bad note list/)
+})

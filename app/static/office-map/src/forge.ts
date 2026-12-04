@@ -162,7 +162,11 @@ export const notesApi: NotesApi = STAND_IN
         n.approved = true
         return n
       },
-      remove: async (_roomId, id) => void localNotes.splice(localNotes.findIndex((x) => x.id === id), 1),
+      remove: async (_roomId, id) => {
+        // a note that's already gone (the stand-in keeps notes for this visit only) is fine
+        const i = localNotes.findIndex((x) => x.id === id)
+        if (i >= 0) localNotes.splice(i, 1)
+      },
     }
   : {
       list: async () => (await (await bridge()).invoke('listNotes', { drafts: true })) as StoredNote[],

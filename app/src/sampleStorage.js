@@ -7,7 +7,10 @@ const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,49}$/
 const TOKEN = /^[a-f0-9]{32}$/
 const ISSUE_ID = /^\d{1,18}$/
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]{0,49}-\d{1,9}$/
+const NOTE_ID = /^note-[a-z0-9-]{4,64}$/
+const ROOM_ID = /^[a-z0-9][a-z0-9-]{0,63}$/
 const MAX_BATCH = 200
+const MAX_NOTES = 10
 /** a load that dies half way leaves its lock; storage drops it after this */
 export const LOCK_TTL = { value: 15, unit: 'MINUTES' }
 
@@ -36,7 +39,13 @@ function checkBatch(batch, projectKey) {
     if (!i || !ISSUE_ID.test(String(i.id)) || !ISSUE_KEY.test(String(i.key))) throw new Error('bad issue in batch')
     return { id: String(i.id), key: String(i.key) }
   })
-  return { v: 1, id: token(batch.id), projectKey, issues, createdAt: String(batch.createdAt ?? '') }
+  // the room notes the load saved (brief 37), so the undo deletes those and no others; older batches have none
+  if (batch.notes !== undefined && (!Array.isArray(batch.notes) || batch.notes.length > MAX_NOTES)) throw new Error('bad note list')
+  const notes = (batch.notes ?? []).map((n) => {
+    if (!n || typeof n.id !== 'string' || !NOTE_ID.test(n.id) || typeof n.roomId !== 'string' || !ROOM_ID.test(n.roomId)) throw new Error('bad note in batch')
+    return { id: n.id, roomId: n.roomId }
+  })
+  return { v: 1, id: token(batch.id), projectKey, issues, ...(notes.length ? { notes } : {}), createdAt: String(batch.createdAt ?? '') }
 }
 
 /** The resolver's handlers, given @forge/kvs (or a stand-in with the same calls). */

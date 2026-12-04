@@ -102,9 +102,13 @@ You should see `ok queue page: FAC requests from Jira`. In the shot: "Open reque
 
 1. **See both floors**: the Both floors tab.
 2. **Find the repeat problem**: the Level 2 Bathrooms and the bathrooms below (the stacked pair, with its hedged hint).
-3. **Read a room note**: Harbour's panel on Level 1. With no approved note the line says so and offers **Resolve FAC-n** on Harbour's open sample request (never a real one).
+3. **Read a room note**: Harbour's panel on Level 1, with the room note the sample office seeds (brief 37, below). With no approved note the line says so and offers **Resolve FAC-n** on Harbour's open sample request (never a real one).
 4. **Report from the help center**: the chosen space's report form in a new tab (`/servicedesk/customer/portal/<desk>/create/<type>`); the line says to scroll to the map, click the Kitchen, pick Plumbing.
-5. **Ask Office Map**: opens the chat with "What keeps breaking in the office?" sent.
+5. **Ask Office Map**: opens the chat with "What keeps breaking in the office?" sent. The chat opens at the start of the answer, the question at the top of its list.
+
+**While it loads (brief 37):** the line reads "… Up to a minute. Meanwhile, try See both floors." and that step is the raised one; its tick is kept when the tour starts.
+
+**The sample room note (brief 37):** the load ends by saving one approved note on Harbour, "Sample note: Harbour shares an air zone with Summit, …" (`SAMPLE_NOTE` in `data/sample.ts`), from the resolved sample request "Harbour too cold, people in jackets", author "Sam W. (sample)". The note card shows the Sample tag in its header and leads with the fix. Its id and room are in the load's batch (`notes: [{ id, roomId }]`, checked in `src/sampleStorage.js`), and **Remove sample requests** deletes the notes a batch lists and no others; the receipt ends "The sample room note went with them." A note that can't be deleted stays listed, so the next Remove tries again. No note is seeded when that request didn't reach a Done status.
 
 **Hide tour** is remembered in the browser (`localStorage` `office-map.tour.v1` in the app's frame: hidden, and the ticked steps); **Take the tour** in the app's bar brings it back while the sample office is loaded. Someone who isn't an admin never sees the start; a space that already has the sample office keeps the old prompt.
 
@@ -114,11 +118,11 @@ node app/e2e/drive.mjs --site demo --gpu queue space:clear shot:/tmp/start.png t
 ```
 You should see `WROTE try: one click chose space FAC (request type 44, "Report a maintenance issue") and loaded the sample office (Facilities requests from Jira · 25 sample); the tour is showing`, a `tour:<n>: "…" ticked` line per step, and at the end `space: link: "Office Map uses Facilities · Change" (space FAC, request type 44)`. If `try` chose another request type, finish with `space:choose:Report a maintenance issue`.
 
-**The whole walk as a test:** `node app/e2e/judge-path.mjs --site demo --tour --out <dir>` (`e2e/tour-path.mjs`). It refuses unless the page's space is chosen and no sample office is loaded, clears the setting, clicks through, then removes the sample office it loaded and puts the setting back as it found it, pass or fail. **Local, no site:** `npx vite --config static/office-map/vite.config.ts --port 5236 --strictPort` in `app/`, then `node app/proof/36-local.mjs <outDir>` (17 checks on the stand-in, including someone who isn't an admin).
+**The whole walk as a test:** `node app/e2e/judge-path.mjs --site demo --tour --out <dir>` (`e2e/tour-path.mjs`). It refuses unless the page's space is chosen and no sample office is loaded, clears the setting, clicks through, then removes the sample office it loaded and puts the setting back as it found it, pass or fail. **Local, no site:** `npx vite --config static/office-map/vite.config.ts --port 5236 --strictPort` in `app/`, then `node app/proof/36-local.mjs <outDir> --url http://localhost:5236` (26 checks on the stand-in, including someone who isn't an admin).
 
-**Selectors (inside the app frame):** the start `[data-testid="tour-start"]` with `data-phase="idle|failed"` (its error is `.tour-error`); the tour `[data-testid="tour"]` with `data-phase="loading|ready"`, `data-done="1,2,3"` and `data-last`; steps `[data-tour-step="<n>"]` with `data-done="yes|no"` and `data-next`; the line `[data-testid="tour-line"]`; the offer `[data-testid="tour-resolve"]`; the bar's button `[data-testid="tour-open"]`. The chat panel has `data-busy="yes|no"`. `.app[data-chrome]` is `36.3`. Code: `ui/Tour.tsx`, `ui/tourState.ts`, `ui/tour.css`, `data/tour.ts` (the plain parts, `test/tour.test.mjs`).
+**Selectors (inside the app frame):** the start `[data-testid="tour-start"]` with `data-phase="idle|failed"` (its error is `.tour-error`); the tour `[data-testid="tour"]` with `data-phase="loading|ready"`, `data-done="1,2,3"` and `data-last`; steps `[data-tour-step="<n>"]` with `data-done="yes|no"` and `data-next`; the line `[data-testid="tour-line"]`; the offer `[data-testid="tour-resolve"]`; the bar's button `[data-testid="tour-open"]`. The chat panel has `data-busy="yes|no"`. `.app[data-chrome]` is `37.1`. Chat messages carry `data-mid`. Code: `ui/Tour.tsx`, `ui/tourState.ts`, `ui/tour.css`, `data/tour.ts` (the plain parts, `test/tour.test.mjs`).
 
-**Evidence:** `app/proof/36-REPORT.md`, `app/proof/36-site/` (the drive chain), `app/proof/36-judge-path-tour/` (the walk on the final build), `app/proof/36-local/`.
+**Evidence:** `app/proof/37-REPORT.md`, `app/proof/37-site/`, `app/proof/37-judge-path-tour/`, `app/proof/37-local/`; brief 36: `app/proof/36-REPORT.md`, `app/proof/36-site/` (the drive chain), `app/proof/36-judge-path-tour/` (the walk on the final build), `app/proof/36-local/`.
 
 **Gotchas:**
 - With the one-click start showing, `space:choose` clicks "Choose a request type instead" first; `space` prints `start: "…"`.

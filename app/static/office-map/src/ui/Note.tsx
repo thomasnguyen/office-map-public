@@ -40,16 +40,18 @@ export function RoomNote({
   small?: boolean
   children?: ReactNode
 }) {
-  // a note saved from a sample request starts "Sample:": the label moves to the header, so the fix can lead
-  const sample = !!text?.startsWith('Sample: ')
-  const parts = text ? splitNote(sample ? text.slice(8).replace(/^./, (c) => c.toUpperCase()) : text) : null
+  // a note saved from a sample request starts "Sample:", and the one the sample office seeds "Sample note:":
+  // the label moves to the header, so the fix can lead
+  const label = text?.match(/^Sample(?: note)?: /)?.[0]
+  const sample = !!label
+  const parts = text ? splitNote(label ? text.slice(label.length).replace(/^./, (c) => c.toUpperCase()) : text) : null
   return (
     <div className={`rnote ${small ? 'small' : ''}`}>
       <div className="rnote-h">
         <NoteIcon size={small ? 14 : 16} />
         <span>{title}</span>
         {sample && (
-          <span className="sample-tag rnote-sample" title="From a made-up sample request">
+          <span className="sample-tag rnote-sample" title="Made up, from the sample office">
             Sample
           </span>
         )}

@@ -36,14 +36,39 @@ export interface SampleIssue {
   key: string
 }
 
-/** One load's requests, kept in app storage under its own key. */
+/** A room note the sample office made (brief 37): its id and room, so the undo deletes that note and no other. */
+export interface SampleNoteRef {
+  id: string
+  roomId: string
+}
+
+/** One load's requests (and its room note), kept in app storage under its own key. */
 export interface SampleBatch {
   v: 1
   /** the load's random token, also its storage key */
   id: string
   projectKey: string
   issues: SampleIssue[]
+  /** room notes this load saved; missing on loads from before brief 37 */
+  notes?: SampleNoteRef[]
   createdAt: string
+}
+
+/** The one room note the sample office seeds, so the tour's "Read a room note" has a note to read. Labelled, like the requests. */
+export const SAMPLE_NOTE_PREFIX = 'Sample note: '
+export const SAMPLE_NOTE = {
+  roomId: 'l1-harbour',
+  category: 'hvac' as const,
+  /** the resolved sample request it says it came from (its key in data/tickets.ts) */
+  fromSeed: 'FAC-119',
+  author: 'Sam W. (sample)',
+  text: `${SAMPLE_NOTE_PREFIX}Harbour shares an air zone with Summit, so it runs cold on busy mornings. Resetting the thermostat doesn't stick; building management has to rebalance the zone.`,
+}
+
+/** Room notes, as the load and the undo need them (the queue page's notesApi; left out, no note is seeded or deleted). */
+export interface SampleNotes {
+  save(n: { roomId: string; text: string; fromKey: string | null; category: string; author: string; approved: boolean }): Promise<{ id: string }>
+  remove(roomId: string, id: string): Promise<void>
 }
 
 export interface SampleStatus {
@@ -70,6 +95,9 @@ export interface SampleStore {
 
 const ISSUE_ID = /^\d{1,18}$/
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]{0,49}-\d{1,9}$/
+const NOTE_ID = /^note-[a-z0-9-]{4,64}$/
+const ROOM_ID = /^[a-z0-9][a-z0-9-]{0,63}$/
+const MAX_NOTES = 10
 export const TOKEN = /^[a-f0-9]{32}$/
 
 /** A stored batch, checked. Anything malformed, or for another project, counts as no batch. */
@@ -84,7 +112,13 @@ export function parseBatch(raw: unknown, projectKey: string): SampleBatch | null
     if (typeof id !== 'string' || !ISSUE_ID.test(id) || typeof key !== 'string' || !ISSUE_KEY.test(key)) return null
     issues.push({ id, key })
   }
-  return { v: 1, id: r.id, projectKey, issues, createdAt: typeof r.createdAt === 'string' ? r.createdAt : '' }
+  // a note ref that doesn't look like one is dropped: the undo then never asks storage to delete it
+  const notes: SampleNoteRef[] = (Array.isArray(r.notes) ? (r.notes as unknown[]) : [])
+    .slice(0, MAX_NOTES)
+    .map((n) => (n ?? {}) as Record<string, unknown>)
+    .filter((n) => typeof n.id === 'string' && NOTE_ID.test(n.id) && typeof n.roomId === 'string' && ROOM_ID.test(n.roomId))
+    .map((n) => ({ id: n.id as string, roomId: n.roomId as string }))
+  return { v: 1, id: r.id, projectKey, issues, ...(notes.length ? { notes } : {}), createdAt: typeof r.createdAt === 'string' ? r.createdAt : '' }
 }
 
 export function newToken(): string {
@@ -482,6 +516,10 @@ export interface LoadResult {
   createErrors: string[]
   /** service desk requests whose reporter (the loading admin) couldn't be cleared: they show "You raised" in the help center */
   reporterKept?: string[]
+  /** the sample room note this load saved (only when the caller passed room notes) */
+  note?: SampleNoteRef | null
+  /** why the sample room note wasn't added, in words */
+  noteError?: string
 }
 
 type Progress = (text: string) => void
@@ -494,7 +532,7 @@ const BUSY = (key: string) => `A sample office is being loaded or removed in ${k
  * edit if the create screen had no Labels field, then the resolved and in-progress ones moved through
  * the workflow. Refuses while a load or undo is running or the project already has sample requests.
  */
-export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, projectKey: string, progress: Progress = () => {}, requestTypeId: string | null = null): Promise<LoadResult> {
+export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, projectKey: string, progress: Progress = () => {}, requestTypeId: string | null = null, notes: SampleNotes | null = null): Promise<LoadResult> {
   if (!isProjectKey(projectKey)) throw new Error(`not a Jira project key: ${JSON.stringify(projectKey)}`)
   const token = newToken()
   const begun = await store.begin(projectKey, token, 'load')
@@ -595,13 +633,53 @@ export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, pro
       if (ticket.status === 'done') resolved++
       else inProgress++
     })
-    return { created: created.map((c) => c.issue), resolved, inProgress, notMoved, createErrors, reporterKept }
+    const out: LoadResult = { created: created.map((c) => c.issue), resolved, inProgress, notMoved, createErrors, reporterKept }
+    if (notes) Object.assign(out, await seedNote(store, batch, created, notMoved, notes, progress))
+    return out
   } finally {
     await store.end(projectKey, token).catch(() => {})
   }
 }
 
+/**
+ * One approved room note on Harbour, from its resolved sample request (brief 37). It is written to the batch
+ * straight away, so the undo finds it; if it can't be recorded it is taken back out. Never fails the load.
+ */
+async function seedNote(
+  store: SampleStore,
+  batch: SampleBatch,
+  created: { issue: SampleIssue; ticket: Ticket }[],
+  notMoved: LoadResult['notMoved'],
+  notes: SampleNotes,
+  progress: Progress,
+): Promise<Pick<LoadResult, 'note' | 'noteError'>> {
+  const from = created.find((c) => c.ticket.key === SAMPLE_NOTE.fromSeed)
+  // the note says which resolved request it came from: no such request, or it didn't reach Done, no note
+  if (!from || from.ticket.status !== 'done' || notMoved.some((n) => n.key === from.issue.key)) return { note: null }
+  progress('Adding the sample room note…')
+  let saved: { id: string }
+  try {
+    saved = await notes.save({ roomId: SAMPLE_NOTE.roomId, text: SAMPLE_NOTE.text, fromKey: from.issue.key, category: SAMPLE_NOTE.category, author: SAMPLE_NOTE.author, approved: true })
+  } catch (e) {
+    return { note: null, noteError: words(e) }
+  }
+  const note = { id: saved.id, roomId: SAMPLE_NOTE.roomId }
+  try {
+    batch.notes = [note]
+    await store.put(batch.projectKey, batch)
+    return { note }
+  } catch (e) {
+    delete batch.notes
+    await notes.remove(note.roomId, note.id).catch(() => {})
+    return { note: null, noteError: `it couldn't be listed for removal (${words(e)})` }
+  }
+}
+
 export interface RemoveResult {
+  /** sample room notes deleted (only when the batches listed any) */
+  notes?: number
+  /** a listed room note that couldn't be deleted: still in the batch, so the next undo tries again */
+  noteFailed?: string[]
   deleted: string[]
   /** in a batch but already gone from Jira */
   gone: string[]
@@ -630,7 +708,7 @@ export function refuseDelete(issue: unknown, rec: SampleIssue, batch: SampleBatc
 }
 
 /** Delete the sample requests Office Map created in `projectKey`, and nothing else. */
-export async function removeSampleOffice(fetch: JiraFetch, store: SampleStore, projectKey: string, progress: Progress = () => {}): Promise<RemoveResult> {
+export async function removeSampleOffice(fetch: JiraFetch, store: SampleStore, projectKey: string, progress: Progress = () => {}, notes: SampleNotes | null = null): Promise<RemoveResult> {
   const out: RemoveResult = { deleted: [], gone: [], kept: [], failed: [] }
   if (!isProjectKey(projectKey)) throw new Error(`not a Jira project key: ${JSON.stringify(projectKey)}`)
   const token = newToken()
@@ -658,7 +736,19 @@ export async function removeSampleOffice(fetch: JiraFetch, store: SampleStore, p
         retry.push(rec)
         out.failed.push({ key: rec.key, why: del.status === 403 ? 'Jira says you lack the Delete issues permission' : `the delete was refused (HTTP ${del.status})` })
       })
-      if (retry.length) await store.put(projectKey, { ...batch, issues: batch.issues.filter((r) => retry.includes(r)) })
+      // the room notes this load made, by the ids it listed: nobody else's note is ever touched
+      const keepNotes: SampleNoteRef[] = []
+      for (const n of batch.notes ?? []) {
+        try {
+          if (!notes) throw new Error('room notes are not available here')
+          await notes.remove(n.roomId, n.id)
+          out.notes = (out.notes ?? 0) + 1
+        } catch (e) {
+          keepNotes.push(n)
+          ;(out.noteFailed ??= []).push(words(e))
+        }
+      }
+      if (retry.length || keepNotes.length) await store.put(projectKey, { ...batch, issues: batch.issues.filter((r) => retry.includes(r)), ...(keepNotes.length ? { notes: keepNotes } : { notes: undefined }) })
       else await store.remove(projectKey, batch.id)
     }
     return out

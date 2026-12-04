@@ -8,7 +8,8 @@ you around.
 1. Open the [install link][install], pick your site and click **Install**. No service space yet? In Jira,
    **Spaces › +**, the **Facilities** template (part 1 below has the clicks).
 2. Open the space, **Queues › Office Map**, and click **Try it with sample data**. It sets Office Map to this space
-   and adds 25 made-up requests, each labelled Sample. That takes up to a minute.
+   and adds 25 made-up requests, each labelled Sample, and one sample room note. That takes up to a minute; while it
+   runs you can already click **See both floors**.
 3. Click the five steps of **Take the tour**, left to right. Each one opens the thing it names: both floors, the
    repeat problem, a room panel, the help center's report form, and the agent's chat. **Remove sample requests** at
    the bottom of the request list takes the sample out again.
@@ -99,6 +100,8 @@ What appears:
   `office-map-sample`. Some are moved to a done status through your space's own workflow.
 - A pin on the map for each open one, on a two-floor sample office (Level 1 and Level 2).
 - A **3 repeat problems** pill at the top left of the map.
+- One room note on Harbour, tagged Sample (its text starts "Sample note:"), so there's a note to read before you
+  write one. **Remove sample requests** deletes it with the requests.
 
 Jira's search can take a minute or two to list new requests. If the list looks short, wait and reload.
 
@@ -116,7 +119,8 @@ asks the chat panel's question (part 6). Here they are by hand, with the rest. *
    office turns to glass, and a pipe joins those bathrooms to the Level 1 bathrooms below. The hint says they "may be
    one problem". It never names a cause. **All repeat problems** goes back.
    ![Both floors, the stacked bathrooms](../app/proof/11-shots/3-both-floors-stacked-pair.png)
-3. **A room panel and its room note.** Click Harbour on Level 1. Its panel lists the room's requests. Click an open
+3. **A room panel and its room note.** Click Harbour on Level 1. Its panel shows the sample room note and lists the
+   room's requests. To write a note yourself: click an open
    one, then **Resolve**. Under "What fixed it?", type what you did and click **Resolve**. The next step drafts a room
    note: click **Approve and save**. The room gets a green note mark. (**Save draft** keeps it unapproved; only
    approved notes show to anyone else.)
@@ -159,7 +163,7 @@ it says "Also in Rovo chat" and shows **Open in Rovo**.
 
 1. **Room notes you made in the tour:** open the room's panel and click **Delete** on the note.
 2. **Sample requests:** at the bottom of the request list, **Remove sample requests**, then confirm with
-   **Delete 25 sample requests**. It deletes only requests the app made, that still carry the `office-map-sample` label
+   **Delete 25 sample requests**. The sample room note on Harbour goes with them. It deletes only requests the app made, that still carry the `office-map-sample` label
    and still start with "Sample:". Your other requests aren't touched. A sample request you've edited away from that
    is left alone; delete it by hand if you want it gone.
 3. **Your own office plan:** **Set up your office › Reset to sample**, if you saved one.

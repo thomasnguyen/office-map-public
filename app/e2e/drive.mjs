@@ -633,7 +633,9 @@ async function main() {
           if (a.n === 3) {
             const panel = app.locator('[data-testid="room-panel"]')
             await panel.waitFor({ timeout: 15_000 })
-            opened = `room panel ${await panel.getAttribute('data-room')}, ${await panel.locator('[data-testid="room-note"][data-approved="yes"]').count()} approved note(s)`
+            const cards = panel.locator('[data-testid="room-note"][data-approved="yes"]')
+            await cards.first().waitFor({ timeout: 20_000 }).catch(() => {}) // the notes are read just after the requests
+            opened = `room panel ${await panel.getAttribute('data-room')}, ${await cards.count()} approved note(s)${(await cards.count()) ? `: "${(await cards.first().locator('.rnote-lead').textContent()).trim()}"${(await cards.first().locator('.rnote-sample').count()) ? ' (tagged Sample)' : ''}` : ''}`
           }
           if (a.n === 5) {
             await app.locator('[data-testid="agent-panel"][data-busy="no"] [data-testid="agent-reply"]').first().waitFor({ timeout: 90_000 })

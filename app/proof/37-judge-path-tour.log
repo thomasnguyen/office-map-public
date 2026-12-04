@@ -1,0 +1,23 @@
+Judge path, the one-click start and the tour: https://<site>
+  before: Office Map uses FAC, request type 44; no sample office
+  01-tour-start.png  nothing chosen: one primary button, "Try it with sample data", and the quiet "Choose a request type instead"
+  02-tour-loading.png  the click: the sample office is loading, the five steps are laid out: "Checking how FAC creates requests… Up to a minute. Meanwhile, try See both floors."
+  03-tour-loading-both-floors.png  meanwhile: "See both floors" clicked while it loads (loading): "Creating 25 sample requests… Up to a minute. The other steps open when the pins land."
+  04-tour-ready.png  one click later: Office Map uses FAC (request type 44), "Facilities requests from Jira · 25 sample", and the tour
+  step 1: Level 2 lifts off Level 1. A room's shading is how many requests are open there now.
+  05-tour-1-both-floors.png  step 1, See both floors, with the pins in
+  step 2: One kind of problem, in one room and in the room directly above or below it. The panel on the map says what's worth checking.
+  06-tour-2-repeat-problem.png  step 2, Find the repeat problem: l2-bath:plumbing, "Bathrooms are usually stacked on the same pipes, so these may be one problem. Worth a plumber checking the drain stack."
+  step 3: Harbour's room note is what fixed it last time; whoever reports that there next sees it first. This one is a sample.
+  07-tour-3-room-note.png  step 3, Read a room note: l1-harbour, "Harbour shares an air zone with Summit, so it runs cold on busy mornings." (Sample; From FAC-1634 · approved by Sam W. (sample) · today)
+  08-tour-4-help-center-tab.png  step 4, the new tab: /servicedesk/customer/portal/5/create/44, the map panel showing
+  step 4: The report form opened in a new tab. Scroll to its map, click the Kitchen, pick Plumbing.
+  09-tour-4-help-center.png  step 4, Report from the help center: ticked, with its one line
+  step 5: Asked for you: "What keeps breaking in the office?" The answer comes from the same requests, and each row opens its place on the map.
+  10-tour-5-ask.png  step 5, Ask Office Map: "3 repeat problems in the last 90 days (3 or more requests of one kind in one room). The biggest: 8 plumbing requests in "
+  11-tour-hidden.png  "Hide tour": the row is gone, "Take the tour" is in the app's bar
+  cleanup: Deleted 25 sample requests. Other FAC requests weren't touched. The sample room note went with them.
+  12-tour-site-as-found.png  put back: Office Map uses FAC, request type 44; the sample office removed
+  after: Office Map uses FAC, request type 44
+(15 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+PASS: 12 screenshots in factory/state/lanes/37-tour-polish/app/proof/37-judge-path-tour, 0 failed steps, 0 failing console errors
