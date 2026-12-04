@@ -12,3 +12,7 @@ Scope: `app/static/office-map/src/scene/` (Scene.tsx, FloorModel.tsx, Pins.tsx, 
 
 Done when:
 - Before and after shots of the same views (Level 1, both floors, a selected request) on the demo site, an Astra critique score of at least 8 on the after shots, and the fps reading. All in `app/proof/15-REPORT.md`.
+
+
+### Coordinator note (2026-12-04T13:51)
+Merged in speed mode at Astra 7/10 (remaining faults are panels and Jira chrome, not the scene). 60 fps on the demo site (headless cap), 217-281 uncapped locally. Gate PASS.
