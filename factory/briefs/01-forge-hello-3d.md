@@ -12,3 +12,30 @@ Done when:
 - `forge deploy -e development` succeeds.
 - The report states the installed URL of the queue page, or the exact human step still needed.
 - Frame rate note: the report states whether the scene renders and roughly how smooth it is, from a screenshot or the deploy logs. Unknown is allowed but must be said.
+
+
+### Review round 1 (2026-12-04T02:41)
+- opus: FAIL. 1) Get the app registered: run `forge register` (or `forge create`) so manifest.yml has a real app id. If that needs a human to create a Developer Space first, stop and write the exact steps in the report: where to create the space, the `forge register` command to run in app/, then `forge deploy -e development` and `forge install --non-interactive --site <devSite> --product jira`. 2) Once the id is real, rerun forge lint and `forge deploy -e development` and attach the passing output. 3) Install on the dev site and give the queue page URL. 4) Write the report with a frame-rate note: take a screenshot of the scene inside the JSM queue page, or say plainly that smoothness is unknown and why. If the app/proof PNGs are local-only renders, say so. 5) Run on Node 22 or 24 to clear the Forge CLI Node version warning. None found. The diff only adds files under app/. Possible scope creep beyond the brief (insights.ts, notes.ts, Notes.tsx, Note.tsx, a 2117-line styles.css) was not reviewed for honesty rules because the diff was truncated.
+- astra: FAIL. Register the app and replace the placeholder ID, then obtain passing Forge lint and development deployment results. Install on the configured dev site and report the queue-page URL, or document the exact human step blocking progress. Supply screenshots for visual review and explicitly report rendering and smoothness, marking unverified observations unknown. 
+- check "forge lint" failed:
+
+```
+Rerunning the command with --verbose may give more details.
+
+Warning: Forge CLI supports Node.js 22.x or 24.x.
+Unsupported Node.js versions are not guaranteed to work correctly.
+
+
+Error: Your app could not be found. Make sure the app details in the manifest.yml file are correct before trying again.
+```
+- check "deploy to dev" failed:
+
+```
+Rerunning the command with --verbose may give more details.
+
+Warning: Forge CLI supports Node.js 22.x or 24.x.
+Unsupported Node.js versions are not guaranteed to work correctly.
+
+
+Error: Your app could not be found. Make sure the app details in the manifest.yml file are correct before trying again.
+```
