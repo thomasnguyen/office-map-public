@@ -1,15 +1,6 @@
-ℹ Packaging app files
-ℹ Uploading app
-ℹ Validating manifest
-ℹ Deploying to environment
 
-✔ Deployed
+Deployed Office Map to the development environment.
 
-Deployed Office Map to the development environment with 1 approval acknowledged.
-
-We've detected new scopes or egress URLs in your app.
-Run forge install --upgrade and restart your tunnel to put them into effect.
-
-ℹ The version of your app [4.0.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
+ℹ The version of your app [4.5.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.
 
 To know more about Runs on Atlassian, go to https://go.atlassian.com/runs-on-atlassian.

@@ -139,6 +139,10 @@ function SampleOffice() {
   const busy = useStore((s) => s.sampleBusy)
   const progress = useStore((s) => s.sampleProgress)
   const msg = useStore((s) => s.sampleMessage)
+  const error = useStore((s) => s.sampleError)
+  const batches = useStore((s) => s.sampleBatches)
+  const pending = useStore((s) => s.samplePending)
+  const dismiss = useStore((s) => s.dismissSample)
   const jiraError = useStore((s) => s.jiraError)
   const loadSample = useStore((s) => s.loadSample)
   const removeSample = useStore((s) => s.removeSample)
@@ -157,7 +161,8 @@ function SampleOffice() {
             <b>Delete {many(count)} from {key}?</b>
           </p>
           <p id="sample-confirm-d">
-            Only requests Office Map created and labelled <code>{SAMPLE_LABEL}</code> are deleted. Every other {key} request stays as it is.
+            A request is deleted only if Office Map created it, it is labelled <code>{SAMPLE_LABEL}</code> and its summary starts with "Sample:". Every
+            other {key} request stays as it is.
           </p>
           <div className="sample-btns">
             <button
@@ -174,10 +179,14 @@ function SampleOffice() {
             </button>
           </div>
         </div>
-      ) : count > 0 ? (
+      ) : pending ? (
+        <p role="status">A sample office is being loaded or removed in {key} right now, maybe in another tab. Reload in a minute.</p>
+      ) : count > 0 || batches > 0 ? (
         <>
           <p>
-            {many(count)} from Office Map {count === 1 ? 'is' : 'are'} in {key}. Their summaries start with "Sample:".
+            {count > 0
+              ? `${many(count)} from Office Map ${count === 1 ? 'is' : 'are'} in ${key}. Their summaries start with "Sample:".`
+              : `An earlier sample load in ${key} didn't finish. Remove clears it.`}
           </p>
           <button className="ghost small" onClick={() => setConfirming(true)}>
             Remove sample requests
@@ -194,10 +203,13 @@ function SampleOffice() {
           </button>
         </>
       )}
-      {msg && !busy && !confirming && (
-        <p className="sample-msg" role="status">
-          {msg}
-        </p>
+      {(error || msg) && !busy && !confirming && (
+        <div className={error ? 'sample-msg is-error' : 'sample-msg'} role={error ? 'alert' : 'status'}>
+          <span>{error ?? msg}</span>
+          <button className="link-btn" onClick={dismiss}>
+            Dismiss
+          </button>
+        </div>
       )}
     </section>
   )

@@ -1,8 +1,8 @@
 {
-  "target": "http://localhost:59917/?standin=empty",
-  "finishedAt": "2026-12-04T04:25:15.328Z",
-  "appFrame": "http://127.0.0.1:59916/?standin=empty",
-  "fps": 4,
+  "target": "http://localhost:60876/?standin=empty",
+  "finishedAt": "2026-12-04T04:44:38.815Z",
+  "appFrame": "http://127.0.0.1:60875/?standin=empty",
+  "fps": 2,
   "source": "jira",
   "sourceText": "FAC has no requests yet (local stand-in, not a site)",
   "placed": {
@@ -42,7 +42,7 @@
   "shots": [
     {
       "file": "01-queue-page-office-map.png",
-      "note": "Office Map on the queue page, Level 1, 4 fps"
+      "note": "Office Map on the queue page, Level 1, 2 fps"
     },
     {
       "file": "02-level-2.png",

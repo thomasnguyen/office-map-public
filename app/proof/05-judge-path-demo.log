@@ -1,0 +1,17 @@
+Judge path: https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449
+  data: FAC requests from Jira
+  01-queue-page-office-map.png  Office Map on the queue page, Level 1, 10 fps
+  02-level-2.png  clicked "Level 2"
+  03-both-floors.png  clicked "Both floors"
+  04-back-to-level-1.png  clicked "Level 1"
+  05-placing.png  "Place on map" on FAC-268: the map asks where it is
+  06-pin-placed.png  FAC-268 placed in Level 1 · Open office
+  07-after-reload.png  reloaded: FAC-268 is still in Level 1 · Open office
+  loaded: 25 sample requests next to 266 others. Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow.
+  08-sample-loaded.png  "Load sample office": FAC requests from Jira · 25 sample
+  09-sample-both-floors.png  the sample office, both floors
+  10-confirm-remove.png  asks first: "Delete 25 sample requests from FAC?"
+  removed: Deleted 25 sample requests. Other FAC requests weren't touched. 266 other requests, same as before.
+  11-sample-removed.png  after undo: FAC requests from Jira
+(14 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+PASS: 11 screenshots in factory/state/lanes/05-sample-office/app/proof/05-judge-path-demo, 0 failed steps, 0 failing console errors

@@ -1,7 +1,7 @@
 ok   app-in-iframe: exit 0 (want 0), 7 screenshots (want 7)
-       Judge path: http://localhost:59917/
+       Judge path: http://localhost:60876/
          data: Sample data
-         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 3 fps
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
          02-level-2.png  clicked "Level 2"
          03-both-floors.png  clicked "Both floors"
          04-back-to-level-1.png  clicked "Level 1"
@@ -11,9 +11,9 @@ ok   app-in-iframe: exit 0 (want 0), 7 screenshots (want 7)
        (2 console errors from the host page outside Office Map, not counted. --strict fails on them.)
        PASS: 7 screenshots in <tmp>/sel05f/app-in-iframe, 0 failed steps, 0 failing console errors
 ok   host-error-strict: exit 1 (want 1), 7 screenshots
-       Judge path: http://localhost:59917/
+       Judge path: http://localhost:60876/
          data: Sample data
-         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 3 fps
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
          02-level-2.png  clicked "Level 2"
          03-both-floors.png  clicked "Both floors"
          04-back-to-level-1.png  clicked "Level 1"
@@ -21,12 +21,12 @@ ok   host-error-strict: exit 1 (want 1), 7 screenshots
          06-pin-placed.png  FAC-138 placed in Level 1 · Open office
          07-after-reload.png  reloaded: FAC-138 is still in Level 1 · Open office
        FAIL: 7 screenshots in <tmp>/sel05f/host-error-strict, 0 failed steps, 2 failing console errors
-       console console: selftest: host page noise  (http://localhost:59917/)
-       console console: selftest: host page noise  (http://localhost:59917/)
+       console console: selftest: host page noise  (http://localhost:60876/)
+       console console: selftest: host page noise  (http://localhost:60876/)
 ok   app-console-error: exit 1 (want 1), 7 screenshots
-       Judge path: http://localhost:59917/?inject=consoleError
+       Judge path: http://localhost:60876/?inject=consoleError
          data: Sample data
-         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 3 fps
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
          02-level-2.png  clicked "Level 2"
          03-both-floors.png  clicked "Both floors"
          04-back-to-level-1.png  clicked "Level 1"
@@ -35,12 +35,12 @@ ok   app-console-error: exit 1 (want 1), 7 screenshots
          07-after-reload.png  reloaded: FAC-138 is still in Level 1 · Open office
        (2 console errors from the host page outside Office Map, not counted. --strict fails on them.)
        FAIL: 7 screenshots in <tmp>/sel05f/app-console-error, 0 failed steps, 2 failing console errors
-       console console: selftest: error inside the app frame  (http://127.0.0.1:59916/?inject=consoleError)
-       console console: selftest: error inside the app frame  (http://127.0.0.1:59916/?inject=consoleError)
+       console console: selftest: error inside the app frame  (http://127.0.0.1:60875/?inject=consoleError)
+       console console: selftest: error inside the app frame  (http://127.0.0.1:60875/?inject=consoleError)
 ok   app-throws-string: exit 1 (want 1), 7 screenshots
-       Judge path: http://localhost:59917/?inject=throwString
+       Judge path: http://localhost:60876/?inject=throwString
          data: Sample data
-         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 3 fps
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
          02-level-2.png  clicked "Level 2"
          03-both-floors.png  clicked "Both floors"
          04-back-to-level-1.png  clicked "Level 1"
@@ -49,10 +49,10 @@ ok   app-throws-string: exit 1 (want 1), 7 screenshots
          07-after-reload.png  reloaded: FAC-138 is still in Level 1 · Open office
        (2 console errors from the host page outside Office Map, not counted. --strict fails on them.)
        FAIL: 7 screenshots in <tmp>/sel05f/app-throws-string, 0 failed steps, 2 failing console errors
-       console exception: string thrown in the app frame  (http://127.0.0.1:59916/?inject=throwString)
-       console exception: string thrown in the app frame  (http://127.0.0.1:59916/?inject=throwString)
+       console exception: string thrown in the app frame  (http://127.0.0.1:60875/?inject=throwString)
+       console exception: string thrown in the app frame  (http://127.0.0.1:60875/?inject=throwString)
 ok   app-404-other-origin: exit 1 (want 1), 7 screenshots
-       Judge path: http://localhost:59917/?inject=cross404
+       Judge path: http://localhost:60876/?inject=cross404
          data: Sample data
          01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
          02-level-2.png  clicked "Level 2"
@@ -63,19 +63,19 @@ ok   app-404-other-origin: exit 1 (want 1), 7 screenshots
          07-after-reload.png  reloaded: FAC-138 is still in Level 1 · Open office
        (2 console errors from the host page outside Office Map, not counted. --strict fails on them.)
        FAIL: 7 screenshots in <tmp>/sel05f/app-404-other-origin, 0 failed steps, 2 failing console errors
-       console console: Failed to load resource: the server responded with a status of 404 (Not Found)  (http://localhost:59917/selftest-missing-on-another-origin.png)
-       console console: Failed to load resource: the server responded with a status of 404 (Not Found)  (http://localhost:59917/selftest-missing-on-another-origin.png)
+       console console: Failed to load resource: the server responded with a status of 404 (Not Found)  (http://localhost:60876/selftest-missing-on-another-origin.png)
+       console console: Failed to load resource: the server responded with a status of 404 (Not Found)  (http://localhost:60876/selftest-missing-on-another-origin.png)
 ok   missing-canvas: exit 1 (want 1), 0 screenshots
-       Judge path: http://localhost:59917/no-canvas
+       Judge path: http://localhost:60876/no-canvas
        FAIL: 0 screenshots in <tmp>/sel05f/missing-canvas, 1 failed steps, 0 failing console errors
        FAIL office-map-renders: no visible 3D canvas in any frame after 5000 ms
 ok   no-auth: exit 0 (want 0), 0 screenshots (want 0)
        No saved login at <tmp>/sel05f/does-not-exist.json; skipping the judge path (no screenshots).
        Log in once with: node app/e2e/save-session.mjs --site dev
 ok   sample-office-standin: exit 0 (want 0), 11 screenshots (want 11)
-       Judge path: http://localhost:59917/?standin
+       Judge path: http://localhost:60876/?standin
          data: FAC requests from Jira (local stand-in, not a site)
-         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 4 fps
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 3 fps
          02-level-2.png  clicked "Level 2"
          03-both-floors.png  clicked "Both floors"
          04-back-to-level-1.png  clicked "Level 1"
@@ -90,10 +90,24 @@ ok   sample-office-standin: exit 0 (want 0), 11 screenshots (want 11)
          11-sample-removed.png  after undo: FAC requests from Jira (local stand-in, not a site)
        (2 console errors from the host page outside Office Map, not counted. --strict fails on them.)
        PASS: 11 screenshots in <tmp>/sel05f/sample-office-standin, 0 failed steps, 0 failing console errors
+ok   sample-office-label-refused: exit 1 (want 1), 7 screenshots
+       Judge path: http://localhost:60876/?standin=nolabel
+         data: FAC requests from Jira (local stand-in, not a site)
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+         05-placing.png  "Place on map" on FAC-1: the map asks where it is
+         06-pin-placed.png  FAC-1 placed in Level 1 · Open office
+         07-after-reload.png  reloaded: FAC-1 is still in Level 1 · Open office
+       (2 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+       FAIL: 7 screenshots in <tmp>/sel05f/sample-office-label-refused, 1 failed steps, 1 failing console errors
+       FAIL load-sample-office: the app says: FAC won't take the label office-map-sample on its requests (HTTP 400), so the sample office wasn't loaded: Office Map only leaves sample requests it can find and remove again. 23 of the 25 sample requests just created were deleted again. 2 remain in FAC (FAC-4, FAC-5): Jira says you lack the Delete issues permission. Not all of them carry the office-map-sample label, so "Remove sample requests" won't delete them. Delete them in Jira: their summaries start with "Sample:".
+       console console: [office-map] could not load the sample office: Jy: FAC won't take the label office-map-sample on its requests (HTTP 400), so the sample office wasn't loaded: Office Map only leaves sample requests it can find and remove again. 23 of the 25 sample requests just created were deleted again. 2 remain in FAC (FAC-4, FAC-5): Jira says you lack the Delete issues permission. Not all of them carry the office-map-sample label, so "Remove sample requests" won't delete them. Delete them in Jira: their summaries start with "Sample:".  (http://127.0.0.1:60875/assets/index-BybYk2PA.js)
 ok   sample-office-empty-standin: exit 0 (want 0), 8 screenshots (want 8)
-       Judge path: http://localhost:59917/?standin=empty
+       Judge path: http://localhost:60876/?standin=empty
          data: FAC has no requests yet (local stand-in, not a site)
-         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 4 fps
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
          02-level-2.png  clicked "Level 2"
          03-both-floors.png  clicked "Both floors"
          04-back-to-level-1.png  clicked "Level 1"

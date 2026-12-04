@@ -157,9 +157,13 @@ async function settle(sample) {
   await app.waitForFunction((want) => {
     const p = document.querySelector('[data-testid="sample-office"]')
     const t = document.querySelector('[data-testid="data-source"]')
-    return p && p.getAttribute('data-busy') === 'idle' && t && t.getAttribute('data-source') === 'jira' &&
+    if (!p || p.getAttribute('data-busy') !== 'idle') return false
+    if (p.querySelector('.sample-msg.is-error')) return true // shown below as the failure
+    return t && t.getAttribute('data-source') === 'jira' &&
       (want === null ? Number(t.getAttribute('data-sample')) > 0 : Number(t.getAttribute('data-sample')) === want)
   }, sample, { timeout: Math.max(timeout, 180_000) })
+  const err = app.locator('[data-testid="sample-office"] .sample-msg.is-error span')
+  if (await err.count()) throw new Error(`the app says: ${(await err.textContent()).trim()}`)
 }
 
 /** "Load sample office", look, "Remove sample requests", confirm, check only the sample went. */
@@ -176,7 +180,7 @@ async function loadAndUndoSample() {
     await app.getByRole('button', { name: 'Load sample office', exact: true }).click({ timeout: 10_000 })
     await settle(null)
     sampleOffice.loaded = await snapshot()
-    sampleOffice.loadMessage = (await panel.locator('.sample-msg').textContent().catch(() => '')).trim()
+    sampleOffice.loadMessage = (await panel.locator('.sample-msg span').textContent().catch(() => '')).trim()
     const { before, loaded } = sampleOffice
     if (loaded.real !== before.real) throw new Error(`real requests went from ${before.real} to ${loaded.real} while loading`)
     if (loaded.sample !== loaded.recorded) throw new Error(`${loaded.sample} sample requests on the map but ${loaded.recorded} recorded`)
@@ -201,7 +205,7 @@ async function loadAndUndoSample() {
     await dialog.getByRole('button', { name: /^Delete \d+ sample requests?$/ }).click({ timeout: 10_000 })
     await settle(0)
     sampleOffice.after = await snapshot()
-    sampleOffice.undoMessage = (await panel.locator('.sample-msg').textContent().catch(() => '')).trim()
+    sampleOffice.undoMessage = (await panel.locator('.sample-msg span').textContent().catch(() => '')).trim()
     const { before, after } = sampleOffice
     if (after.recorded !== 0) throw new Error(`${after.recorded} sample requests still recorded after undo`)
     if (after.real !== before.real) throw new Error(`real requests went from ${before.real} to ${after.real} after undo`)

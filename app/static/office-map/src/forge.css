@@ -117,8 +117,25 @@
   background: #fff8f7;
 }
 .sample-msg {
-  margin-top: 8px !important;
+  margin-top: 8px;
   color: var(--ink-2);
+}
+.sample-msg.is-error {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #ffeceb;
+  color: #ae2e24;
+}
+.link-btn {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--blue);
+  cursor: pointer;
 }
 .sample-progress {
   display: flex;

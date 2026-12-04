@@ -29,6 +29,8 @@ export interface FakeOptions {
   /** the Resolve transition's screen asks for a resolution */
   resolutionScreen?: boolean
   labelsOnScreen?: boolean
+  /** the edit screen has a Labels field (for adding the label after create) */
+  labelsOnEdit?: boolean
   /** another required field on the create screen that the sample can't fill */
   extraRequired?: string
   /** issue id or key -> HTTP status for its DELETE */
@@ -172,6 +174,13 @@ export function fakeJira(state: FakeState = emptyState(), opt: FakeOptions = {},
     if ((m = p.match(/^\/rest\/api\/3\/issue\/([^/]+)$/))) {
       const i = find(decodeURIComponent(m[1]))
       if (!i) return res(404, { errorMessages: ['Issue does not exist or you do not have permission to see it.'] })
+      if (method === 'PUT') {
+        const add = body?.update?.labels?.map((l: any) => l.add).filter(Boolean) ?? []
+        if (add.length && opt.labelsOnEdit === false) return res(400, { errors: { labels: "Field 'labels' cannot be set. It is not on the appropriate screen, or unknown." } })
+        i.labels = [...new Set([...i.labels, ...add])]
+        onChange(state)
+        return res(204)
+      }
       if (method === 'DELETE') {
         const fail = opt.failDelete?.[i.id] ?? opt.failDelete?.[i.key]
         if (fail) return res(fail, { errorMessages: ['You do not have permission to delete issues in this project.'] })

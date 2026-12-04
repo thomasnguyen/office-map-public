@@ -1,53 +1,83 @@
 # Brief 05 proof: "Load sample office" and its undo
 
 ## What's built
-- **Load sample office.** A panel at the foot of the queue (at the top when the project is empty) creates the prototype's 25 sample requests (`data/tickets.ts`, same rows as `office-map-poc/src/data/tickets.ts`) in the queue page's project, as the signed-in user, with `requestJira`:
-  1. `GET /rest/api/3/issue/createmeta/<KEY>/issuetypes`, then that type's fields. It picks "Service request" (never a sub-task), and refuses before creating anything if the screen has a required field it can't fill, naming the field.
-  2. One `POST /rest/api/3/issue/bulk`. Each request goes in with the summary "Sample: <prototype summary>", the label `office-map-sample`, a description saying it's made up, its map spot (`officeMap.location`) and a sample mark (`officeMap.sample` = `{ v: 1, category, channel }`). Only Office Map writes that property.
-  3. The created ids and keys go into app storage right away (Forge KVS, key `sample-office:<KEY>`, through a resolver in `src/index.js`). If that write fails, the requests it just created are deleted again.
-  4. The 11 resolved ones and the 2 in-progress ones are moved through the project's own workflow (see "Resolved" below).
-- **Remove sample requests.** It asks first in the panel: "Delete 25 sample requests from FAC? Only requests Office Map created and labelled `office-map-sample` are deleted." Then for each issue **in the stored record** it reads the issue back by id and deletes it only if it has the same id, is still in the same project, still has the label and still has the sample mark. Otherwise it leaves it alone and says why. An issue that's already gone (404) is skipped. A refused delete stays in the record for the next try. Code: `static/office-map/src/data/sample.ts`.
-- **Labelled as sample wherever they show.** Rows from `officeMap.sample` get a "Sample" tag and their summary starts "Sample:". The data tag reads "FAC requests from Jira · 25 sample". A real request is never tagged, even one someone labelled `office-map-sample` by hand: the tag comes from the property, which only the app writes. The 21 real FAC requests show exactly as before.
-- **Empty project.** The local sample office no longer shows under a "Sample data" tag inside Jira. An empty project shows the empty map, "FAC has no requests yet" and a blue **Load sample office** button (`05-judge-path-selftest/sample-office-empty-standin/01-queue-page-office-map.png`). Outside Jira (vite dev, the plain self-test) the browser-only sample office is unchanged.
-- **Kind and channel survive.** Sample requests keep the prototype's category (pin colour) and "Email" channel from the mark rather than the word guess.
-- **Manifest.** One new scope, `storage:app`. Create, transition and delete all fall under the existing `write:jira-work`, and createmeta falls under `read:jira-work`. New `function` module `resolver` (handler `index.handler`), wired to the queue page as its resolver. Dependencies added: `@forge/resolver`, `@forge/kvs`.
+- **Load sample office.** A panel at the foot of the queue creates the prototype's 25 sample requests in the queue page's project, as the signed-in user, with `requestJira`. When the project is empty, the panel sits at the top. The requests are the same rows as `office-map-poc/src/data/tickets.ts`. The steps:
+  1. **Take the lock.** It writes `sample-office:<KEY>:lock` with `keyPolicy: 'FAIL_IF_EXISTS'` and a 15-minute TTL. Forge storage does that atomically, so two loads can't both start. A load is refused while any sample batch exists; that is checked under the lock.
+  2. **Plan the create.** It reads createmeta and picks "Service request" (never a sub-task). It refuses before creating anything if a required field can't be filled.
+  3. **Write the pending marker.** The load's own batch (`sample-office:<KEY>:batch:<token>`, empty) is written **before** the first request exists.
+  4. **Create.** One `POST /rest/api/3/issue/bulk`. Each request gets:
+     - the summary "Sample: …";
+     - the label `office-map-sample` (when the create screen takes it);
+     - a description saying it's made up;
+     - its map spot;
+     - the mark `officeMap.sample` = `{ v: 1, category, channel, batch: <token> }`.
+  5. **Record the ids** in the batch the moment Jira returns them. Batches never overwrite each other: each load has its own key.
+  6. **Add the label if needed.** If the create screen had no Labels field, the label goes on with an edit (`PUT /issue/<id>`, `update.labels.add`). If any request refuses it, the load is refused and everything it made is deleted. Sample requests are never left unlabelled.
+  7. **Move statuses.** The 11 resolved and 2 in-progress requests go through the project's own workflow (see below).
+  8. **Release the lock.**
+- **Rollback on failure is checked one request at a time.** If a later step fails (storage, label), every just-created request is deleted, and each DELETE result is checked. Labelled requests that couldn't be deleted stay in the batch, so Remove can retry. The error names how many remain and which, for example "23 of the 25 … deleted again. 2 remain in FAC (FAC-4, FAC-5): Jira says you lack the Delete issues permission." It also tells the user what to do with them.
+- **Remove sample requests.** The confirm dialog says exactly what is checked: "A request is deleted only if Office Map created it, it is labelled `office-map-sample` and its summary starts with "Sample:". Every other FAC request stays as it is." Remove takes the same lock. For each issue **in a stored batch**, it reads the issue back by id and deletes it only if **all** of these hold:
+  - the id is the same;
+  - it is still in the project;
+  - it has the label;
+  - it has the mark, and the mark's `batch` equals that batch's id;
+  - its summary starts "Sample: ".
+
+  No stored flag can switch a check off; the old `labelled` flag is gone from the app and the resolver. An issue that's already gone is skipped. A refused delete stays in the batch for the next try. Code: `static/office-map/src/data/sample.ts`, storage `src/sampleStorage.js` (wired in `src/index.js`).
+- **Errors stay.** Load and undo errors live in their own `sampleError`, shown in red in the panel with a Dismiss button. The refresh after an operation no longer clears them (the panel goes idle only after the refresh). They clear on Dismiss or when the next load or undo starts.
+- **Labelled as sample wherever they show.** Rows with the mark get a "Sample" tag, and their summary starts "Sample:". The data tag reads "FAC requests from Jira · 25 sample". A real request labelled `office-map-sample` by hand is never tagged.
+- **FAC-137** ("Kitchen tap drips all night") is room-only in the prototype. A stored spot needs x and z, so it gets the **centre of the Kitchen** (`sampleSpot`). The Kitchen plumbing cluster stays at 3, as in the prototype (tested, and visible in `10-confirm-remove.png`).
+- **Manifest:** one new scope, `storage:app`. Create, edit, transition and delete use the existing `write:jira-work`; createmeta uses `read:jira-work`. New `function` module `resolver`. Dependencies: `@forge/resolver`, `@forge/kvs`.
 
 ## Proven
-- `npm test`: **28 of 28** pass (`05-npm-test.log`). New `test/sample.test.mjs` (15 tests) runs `sample.ts` against a fake Jira (`data/fakeJira.ts`) and an in-memory store. It covers:
-  - **Load:** 25 created in one bulk call; every one has the prefix, label and mark; the record equals what was created. Read back through `fetchRequests`, the rooms, spots, kinds, statuses and channels match the prototype.
-  - **Undo, with 4 real requests on the site:** one is labelled `office-map-sample` by hand, and one is in project HR with both marks. Exactly the 25 created get DELETEd, all 4 real ones survive, and the hand-labelled one is never even read. A second undo makes no calls.
-  - **Stale key:** an issue deleted by hand is skipped with no DELETE, and the other 24 go.
-  - **Record alone isn't enough:** a recorded issue that lost its label, lost its mark, or moved project is kept.
-  - **Tampered record:** a record listing the 4 real requests deletes nothing.
-  - **Other cases:** malformed or other-project records are ignored. A 403 on one delete keeps that one in the record, and the next undo deletes it. Loading twice is refused. A required screen field refuses with no POST. A partly failed bulk create maps the right requests. A failed record write deletes what was just created.
-  - **Mutation check:** I disabled the label and mark checks, and 2 tests failed. I removed the 404-skip, and 1 failed.
-- Typecheck, build and `forge lint` pass (`05-checks.log`). Lint shows only the expected major-version approval for the new scope.
-- `forge deploy -e development --approve MAJOR_VERSION_RULE` deployed **app version 4.0.0** (`05-deploy.log`). `forge install --upgrade --non-interactive … -e development` printed "Upgrade complete!" on the demo site (one-atlas-mxlo) and the dev site (thomassworkspace-38857794). Both show version 4, Up-to-date (`05-install-upgrade.log`). No consent prompt in the CLI.
-- **Judge-path self-test: SELFTEST PASS, 9 of 9** (`05-judge-path-selftest/selftest.log`). `judge-path.mjs --sample-office` is new and opt-in. After the usual steps it clicks Load sample office and checks the sample count equals the stored count and every sample row's summary starts "Sample: ". It then clicks Remove, waits for the dialog, clicks "Delete 25 sample requests", and fails unless the record is empty and the real requests (count and open keys) are the same as before. It runs against the self-test's **local stand-in** (`?standin`: the built app with the fake Jira in the tab; the data tag says "local stand-in, not a site"):
-  - `sample-office-standin`: FAC with 3 requests, FAC-2 labelled `office-map-sample` by hand. Before: FAC-1, FAC-2, FAC-3. Loaded: 28 total, 25 sample, 14 open sample rows. After the undo: FAC-1, FAC-2, FAC-3. 11 shots, from `08-sample-loaded.png` to `11-sample-removed.png`.
-  - `sample-office-empty-standin`: an empty FAC, like a judge's new site. It goes 0 → 25 → 0 in 8 shots.
+- `npm test`: **41 of 41** (`05-npm-test.log`). New are `test/sample.test.mjs` (22), `test/storage.test.mjs` (5) and `test/resolver.test.mjs` (1, added after the first real-site run). Regression tests for the review:
+  1. **Every check applies.** A tampered batch with `labelled: false` lists 5 real requests plus an unlabelled "Sample: " request with the mark: **nothing deleted**. A recorded issue that lost its "Sample: " prefix is kept, and so is one whose mark is from another load (a hand-made look-alike). A project that won't take the label even by edit: the load is refused, all 25 are deleted, and nothing stays listed. A project whose create screen lacks Labels: the label is added by 25 edits, and undo works.
+  2. **Concurrency.** Two loads at once, 20 rounds: at most one runs, everything created is listed, and undo leaves 0. A load or undo started mid-load is refused as busy. The pending batch is written before the create call. The resolver's lock, run on an in-memory KVS with `FAIL_IF_EXISTS`: three begins at once, exactly one wins, 20 rounds. A second batch never overwrites the first, and more than 20 batches are read across pages.
+  3. **Rollback.** Storage fails after create: all 25 deleted, and the message says "25 of the 25". Storage failure plus 403s on 3 deletes: "22 of the 25 … 3 remain in FAC (FAC-1, FAC-2, FAC-3)" and "couldn't list them", and exactly those 3 are left. A storage blip plus one 403: the leftover stays listed, and a later undo deletes it.
+  4. **Errors stay.** A self-test case (below) checks the error is still on screen after the refresh.
+  5. Dialog text: `10-confirm-remove.png`.
+  6. FAC-137 in the Kitchen at its centre, with 3 Kitchen plumbing requests.
+- **Mutation check:** I broke each new rule in turn, and `npm test` caught each one:
+
+  | Broken rule | Failing tests |
+  |---|---|
+  | No label check | 2 |
+  | No prefix check | 1 |
+  | No batch check | 2 |
+  | Rollback ignores failed deletes | 3 |
+  | No lock in the store | 1 |
+  | Resolver lock without `FAIL_IF_EXISTS` | 1 |
+  | No label edit | 3 |
+- Typecheck, build, and `forge lint` ("No issues found"): `05-checks.log`.
+- `forge deploy -e development`: 4.2.0 after the review fixes, 4.4.0 with the resolver fix (the real-site run), and 4.5.0 with the same code (`05-deploy.log`). The scopes haven't changed since 4.0.0, which added `storage:app`; both installs were upgraded then. `forge install list`: both sites at version 4, Up-to-date (`05-install-upgrade.log`).
+- **Judge-path self-test: SELFTEST PASS, 10 of 10** (`05-judge-path-selftest/selftest.log`). All runs use the **local stand-in** (`?standin`): the built app with the fake Jira in the tab, and the tag says "local stand-in, not a site". `judge-path.mjs --sample-office` (opt-in) loads the sample office, checks it, then removes it, confirms, and checks that only the sample requests went. It now fails as soon as the panel shows an error, and quotes the error.
+  - `sample-office-standin`: FAC has FAC-1, FAC-2 (labelled `office-map-sample` by hand) and FAC-3. After the load: 25 sample, 25 listed. After the undo: FAC-1, FAC-2, FAC-3, 0 listed. 11 shots.
+  - `sample-office-empty-standin`: like a judge's new site; 0 → 25 → 0. 8 shots.
+  - `sample-office-label-refused` (expects exit 1): the stand-in won't take the label and refuses deletes of FAC-4 and FAC-5. The run fails with the app's own words, still shown after the refresh: "23 of the 25 … 2 remain in FAC (FAC-4, FAC-5) …". Shot `fail-load-sample-office.png`.
 
 ## Resolved sample requests on other workflows
-The app never assumes transition ids. For each request it reads `GET …/transitions?expand=transitions.fields` and takes a transition into the Done status category, preferring names like "Resolve". If the screen asks for a resolution, it picks "Done" (or Fixed/Resolved, else the first). If there's no Done transition from the first status, it takes one In-progress step and looks again, up to 3 hops. Unit tests cover a direct resolve, a resolution screen and a two-step workflow.
-**A workflow with no Done-category status:** the 25 requests are still created and can still be removed. The 11 that should be resolved stay in their first status, and the panel says "11 requests stayed in FAC's first status: the workflow has no transition to a Done status from here." Those 11 then show as open pins, not in history, so the map shows more open requests than the prototype. A transition screen with any other required field is treated the same way.
+The app never assumes transition ids. For each request it reads `GET …/transitions?expand=transitions.fields` and takes a transition into the Done category, preferring names like "Resolve". If the screen asks for a resolution, it fills "Done" (or Fixed/Resolved, else the first). If there's no Done transition from the first status, it takes one In-progress step and looks again, up to 3 hops.
+**On a workflow with no Done-category status**, the 25 are still created and can still be removed. The 11 that should be resolved stay in their first status, and the panel says "11 requests stayed in FAC's first status: the workflow has no transition to a Done status from here." The map then shows more open pins than the prototype. A transition screen with any other required field is handled the same way.
 
-## Not proven yet: the real site
-There is still no `factory/state/auth.json`. I didn't log in, take browser cookies, or create or delete anything on a site. So "one click makes the map look like the prototype, and undo removes only those" **has no real-site screenshots**. Owner, from the repo root, once this lane is merged:
-
-```
-cd .
-(cd app && npm install && npm run e2e:browsers)        # once
-node app/e2e/save-session.mjs --site demo               # log in, open Office Map, click "Allow access" if Forge asks (new scope), close the window
-node app/e2e/judge-path.mjs --site demo --sample-office --out app/proof/05-judge-path-demo
-```
-Expect PASS. In `summary.json`, `sampleOffice.before.real` and `sampleOffice.after.real` should both be 21, `loaded.sample` 25, and `after.recorded` 0. Shots `08-sample-loaded.png` to `11-sample-removed.png`. The run creates 25 issues on the demo site and deletes them again. The place-a-pin step still writes a spot on one real unplaced FAC request, as in brief 04. If a run stops between load and undo, open Office Map and click "Remove sample requests" by hand.
+## Proven on the real site (demo, one-atlas-mxlo, FAC)
+- **Run 1 found a real bug.** `src/index.js` used a default import of `@forge/resolver`. That package is CommonJS, so the default import gave the module object, and every storage call failed with "out_namespaceObject is not a constructor". The load stopped at its first storage call, before creating anything, and the panel showed the error. A census afterwards showed the site unchanged. Proof is in `05-judge-path-demo-run1-resolver-bug/` (`fail-load-sample-office.png`, `run.log`, `summary.json`). The fix uses the named export `makeResolver`. The new `test/resolver.test.mjs` loads `src/index.js` the way Node resolves it. It fails with the old import ("Resolver is not a constructor") and passes now.
+- **Run 2 passed.** I redeployed to development (app version 4.4.0) and ran `node app/e2e/judge-path.mjs --site demo --sample-office --out app/proof/05-judge-path-demo`: **PASS, 11 shots, 0 failed steps, 0 app console errors** (`05-judge-path-demo.log`, `05-judge-path-demo/summary.json`).
+  - **Load:** 25 sample requests created, FAC-277 to FAC-301. "Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow." The demo's FAC workflow has a Done-category status, so all 11 resolved.
+  - **Real requests while loaded:** the queue showed the 21 open real requests unchanged next to 14 open sample ones (35 open). The data tag read "FAC requests from Jira · 25 sample" (`08-sample-loaded.png`, `09-sample-both-floors.png`).
+  - **Confirm:** the dialog asked first (`10-confirm-remove.png`).
+  - **Undo:** "Deleted 25 sample requests. Other FAC requests weren't touched." 21 open real requests, same keys as before, and 0 sample requests left listed (`11-sample-removed.png`).
+  - As in brief 04, the place-a-pin step wrote a spot on one real request: FAC-268 went to Level 1 · Open office, and the spot survived the reload.
+- **JQL head count, before and after** (`e2e/census.mjs`: GET-only, uses the saved login and never prints it; `05-census-before.json`, `05-census-after.json`, `05-census.log`):
+  - Before: `project = "FAC"` returned **266** requests and `labels = "office-map-sample"` returned **0**. The coordinator's "21" is the open ones. The other 245 are Resolved, Done or Canceled (JSM's demo data).
+  - After the undo: **266**, with **0 missing and 0 extra** by key, the same 21 open ones, and **0** labelled `office-map-sample` on the whole site. The census ends "SAME: exactly the earlier requests, none labelled office-map-sample."
+- Afterwards I reran `npm test` (41 of 41), typecheck, build, lint ("No issues found") and the self-test (SELFTEST PASS, 10 of 10). I redeployed the same code: **4.5.0** (`05-deploy.log`).
 
 ## Unknowns and honest gaps
-- **Delete permission.** The undo runs as the user, so they need "Delete issues" in the project. JSM's default scheme may give that only to admins. If Jira refuses, the panel says "Jira says you lack the Delete issues permission" and the record is kept for a retry. The owner is a site admin, so the demo should be fine.
-- **Labels on the create screen.** If the project's create screen has no Labels field, the requests are created without the label, the panel says so, and the undo relies on the record and the `officeMap.sample` mark instead of the label. Tested with the fake. I don't know which case the demo FAC is.
-- **Consent.** `storage:app` is a new scope, so Forge may show "Allow access" again the first time someone opens the page.
-- **Ages and people differ from the prototype.** Jira sets `created` itself, so every sample request says "today", not "8w ago". The reporter is whoever clicked. The prototype's reporter goes into the description. Request participants are 0.
-- **FAC-137 ("Kitchen tap drips all night")** is room-only in the prototype. A spot needs x and z, so it arrives with no spot and shows "Place on map", like FAC-138.
-- **Room notes** (the green outlines on Kitchen and Harbour) are not loaded: notes aren't stored in Jira yet.
-- **Project key renamed** after loading: the record is keyed by project key, so the button would no longer find it. The requests still carry the label and "Sample:" for a JQL clean-up (`labels = office-map-sample`).
-- The bulk create and the KVS resolver have only run against the fake and in lint and deploy, not on a site yet.
+- **Real Forge storage behaviour:** the demo run exercised the lock, the batches, the list read and the clean-up. It didn't exercise two loads at once: the real-site lock contention is proven only on the in-memory KVS (with `keyPolicy: 'FAIL_IF_EXISTS'`).
+- **Dev site:** not run there. Its JSM may still be activating.
+- **Process slip:** I ran one read-only `git stash list` by accident while scripting a test. It changed nothing, and that was my only git command.
+- **A load that dies part way** (tab closed) leaves its lock for up to 15 minutes ("being loaded or removed right now"). Its batch lists whatever was created, and Remove clears it.
+- **A forged batch** (someone calling the resolver by hand) can only make Remove delete issues that also carry the label, "Sample: " and a mark naming that batch's id. That matches what Office Map itself writes, and the delete runs with the user's own Jira permissions.
+- **Delete permission:** the undo needs "Delete issues" in the project. If Jira refuses, the panel says so and the requests stay listed.
+- **Ages and people differ from the prototype:** every sample request is "today", the reporter is whoever clicked (the prototype's reporter is in the description), and participants are 0. Room notes aren't loaded.
+- **Project key renamed after loading:** the batches are keyed by project key, so Remove won't find them. The requests can still be found with `labels = office-map-sample`.

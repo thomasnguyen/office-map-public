@@ -1,9 +1,10 @@
 // The local stand-in for Jira that the judge-path self-test uses (`?standin` on the page URL). A fake
 // Facilities project with three real-looking requests, one of them labelled office-map-sample by hand
-// (`?standin=empty`: no requests at all, like a judge's new site), kept in this tab's sessionStorage so
-// a reload keeps it. Never used inside Forge.
+// (`?standin=empty`: no requests at all, like a judge's new site; `?standin=nolabel`: a project that
+// won't take the label and refuses two deletes, for the error path), kept in this tab's sessionStorage
+// so a reload keeps it. Never used inside Forge.
 import { addIssue, emptyState, fakeJira, type FakeState } from './data/fakeJira'
-import { memoryStore, SAMPLE_LABEL } from './data/sample'
+import { memoryStore, SAMPLE_LABEL, type SampleStore } from './data/sample'
 import type { JiraFetch } from './data/jira'
 
 function param(): string | null {
@@ -14,7 +15,8 @@ function param(): string | null {
   }
 }
 const EMPTY = param() === 'empty'
-const KEY = `office-map.standin.v1${EMPTY ? '.empty' : ''}`
+const NOLABEL = param() === 'nolabel'
+const KEY = `office-map.standin.v2.${param() ?? ''}`
 
 export function standIn(): boolean {
   return param() !== null
@@ -52,11 +54,15 @@ const persist = () => {
     // this tab only
   }
 }
-const jira = fakeJira(saved.jira, {}, (s) => {
+const OPTIONS = NOLABEL ? { labelsOnScreen: false, labelsOnEdit: false, failDelete: { 'FAC-4': 403, 'FAC-5': 403 } } : {}
+const jira = fakeJira(saved.jira, OPTIONS, (s) => {
   saved.jira = s
   persist()
 })
-const store = memoryStore(saved.storage)
+const store = memoryStore(saved.storage, (data) => {
+  saved.storage = data
+  persist()
+})
 
 /** a little latency, like a real site, so the progress text is visible */
 const wait = () => new Promise((r) => setTimeout(r, 40))
@@ -66,11 +72,4 @@ export const standInFetch: JiraFetch = async (path, init) => {
   return jira.fetch(path, init)
 }
 
-export const standInStore = {
-  get: store.get,
-  set: async (k: string, r: Parameters<typeof store.set>[1]) => {
-    await store.set(k, r)
-    saved.storage = store.data
-    persist()
-  },
-}
+export const standInStore: SampleStore = store

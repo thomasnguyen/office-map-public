@@ -4,14 +4,9 @@
 > tsc -p static/office-map/tsconfig.json
 
 ## npm run build
-- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 205ms
+✓ built in 223ms
 ## forge lint
 
-factory/state/lanes/05-sample-office/app/manifest.yml
-0:0     approval This deployment triggers a major version upgrade in the default environment because: Change due to scope modification
-For more information, see: https://go.atlassian.com/forge-major-app-version-upgrades  MAJOR_VERSION_RULE
+No issues found.
 
-⚠ 1 issue (0 errors, 0 warnings, 1 approval)
-  Issue found is not automatically fixable with forge lint.

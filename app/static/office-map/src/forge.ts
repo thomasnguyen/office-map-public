@@ -4,7 +4,7 @@
 // @forge/bridge is loaded only inside Forge: it throws on import anywhere else (vite dev, the
 // judge-path self-test), and those run on sample data, or on the local stand-in below.
 import { DEFAULT_PROJECT_KEY, isProjectKey, type JiraFetch } from './data/jira'
-import { parseRecord, type SampleStore } from './data/sample'
+import { parseBatch, type BeginResult, type SampleStore } from './data/sample'
 import { standIn, standInFetch, standInStore } from './standin'
 
 /** True inside a Forge Custom UI iframe. */
@@ -29,9 +29,19 @@ export const jiraFetch: JiraFetch = STAND_IN ? standInFetch : async (path, init)
 export const sampleStore: SampleStore = STAND_IN
   ? standInStore
   : {
-      get: async (projectKey) => parseRecord(await (await bridge()).invoke('getSampleRecord', { projectKey }), projectKey),
-      set: async (projectKey, record) => {
-        await (await bridge()).invoke('setSampleRecord', { projectKey, record })
+      status: async (projectKey) => {
+        const r = (await (await bridge()).invoke('sampleStatus', { projectKey })) as { batches?: unknown[]; pending?: { op: 'load' | 'remove'; startedAt: number } | null }
+        return { batches: (r.batches ?? []).map((b) => parseBatch(b, projectKey)).filter((b) => b !== null), pending: r.pending ?? null }
+      },
+      begin: async (projectKey, token, op) => (await (await bridge()).invoke('beginSample', { projectKey, token, op })) as BeginResult,
+      end: async (projectKey, token) => {
+        await (await bridge()).invoke('endSample', { projectKey, token })
+      },
+      put: async (projectKey, batch) => {
+        await (await bridge()).invoke('putSampleBatch', { projectKey, batch })
+      },
+      remove: async (projectKey, batchId) => {
+        await (await bridge()).invoke('removeSampleBatch', { projectKey, batchId })
       },
     }
 
