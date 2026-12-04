@@ -39,4 +39,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 34-fresh-rerun | done | | Fresh site: re-run what failed; chat fills only what it should |
 | 35-judges-public | done | docs | The judges' steps where judges can read them |
 | 36-one-click-tour | done | ui | One click to try it, and a tour inside the app |
-| 37-tour-polish | doing | ui | The tour lands in one click each |
+| 37-tour-polish | done | ui | The tour lands in one click each |
