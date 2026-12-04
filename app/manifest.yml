@@ -5,6 +5,15 @@ modules:
       resolver:
         function: resolver
       title: Office Map
+  # Confluence: the live office guide. Read-only map plus Known issues (approved room notes).
+  # Its requests come from Jira through requestJira, so it works only where the app is also installed in Jira.
+  macro:
+    - key: office-map-guide
+      resource: main
+      resolver:
+        function: guide-resolver
+      title: Office Map guide
+      description: The live office map from Jira, with known issues by room.
   # The help center's raise-request form: the employee clicks where the problem is. JSM saves the
   # panel's view.submit fields as the issue property keyed by the app id; the trigger below copies the
   # spot to officeMap.location. Its resolver runs as the app (src/portal.js).
@@ -25,6 +34,9 @@ modules:
   function:
     - key: resolver
       handler: index.handler
+    # read-only: approved room notes for the Confluence macro (src/guide.js)
+    - key: guide-resolver
+      handler: guide.handler
     - key: portal-resolver
       handler: index.portalHandler
     - key: copy-spot
