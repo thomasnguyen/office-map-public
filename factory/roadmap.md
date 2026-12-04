@@ -18,6 +18,6 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 10-confluence-guide | done |  | Confluence macro: the live office guide with known issues |
 | 11-design-pass | done | ui | Design pass on the real app against the prototype |
 | 15-scene-polish | running | ui | The 3D office, ten times more appealing and still professional |
-| 16-judge-path-restore | running |  | The test robot leaves real requests as it found them |
+| 16-judge-path-restore | done |  | The test robot leaves real requests as it found them |
 | 12-readme-devpost | done | docs | README and Devpost story drafts in the owner's voice |
 | 13-video-script | done | docs | Three-minute video script from the tour, for the owner to rewrite aloud |
