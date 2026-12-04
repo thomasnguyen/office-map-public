@@ -1,16 +1,51 @@
 # Office Map
 
-**Facilities requests from Jira Service Management, on a 3D model of the office.**
+**See every facilities request on a 3D map of your office, inside the Jira Service Management queue you already use.**
 
-Office Map is a Forge app for facilities teams. It puts the Facilities queue on a 3D office in the JSM queue page, flags repeat problems by place, and keeps what fixed a room as a room note the next reporter sees. A Rovo agent, the **Office Map agent**, answers "what keeps breaking?" and checks for an open request before anyone files a second one.
-
-Built for Codegeist 2026, Business Teams category, with a Rovo agent. Everything below was run on an Atlassian demo site with JSM and Rovo, not on my own dev site, whose JSM isn't active yet.
+For the office manager or workplace team at a 50 to 2,000-person company that already runs facilities requests in Jira Service Management. Your JSM admin installs it. Employees keep reporting in the help center they know, and a Rovo agent, the **Office Map agent**, answers "what keeps breaking?" by room.
 
 DRAFT: install link · video link · Devpost link
 
 ![queue page](docs/img/queue.png) <!-- TODO swap after 11/15 -->
 
-### Try it in a minute
+## The problem
+
+- **"The tap is broken."** Which tap? Someone writes back to ask, or walks the floor to find it.
+- **The same room breaks again, and nobody sees it.** In a list, six plumbing requests in one set of bathrooms look like six separate jobs.
+- **The same problem gets reported twice.** A JSM user on the Atlassian Community asked for a floor map that shows what's already reported, to cut duplicate tickets.
+
+## What you get on day one
+
+- **Every request on a 3D map of your office**, in the JSM queue page your team already works in. A pin per open request, with its real JSM status: Waiting for support, In progress, Resolved.
+- **Employees click the spot.** On the help center form they click the room and pick the kind of problem. If it's already reported, and they can already open that request, they see it and click **Add me** to become a request participant instead of raising a duplicate.
+- **Repeat problems by room.** Three or more requests of one kind in one room in 90 days are flagged. Rooms stacked on two floors with the same problem are flagged together as "may be one problem". The hint says what's worth checking, never the cause.
+- **A room note.** When facilities resolve a request, they say what fixed it. A person approves the note, and the next person who reports a problem in that room sees it.
+- **Rovo answers "what keeps breaking?"** The Office Map agent reads the same queue. It also checks for an open request before anyone raises a second one. Sites without Rovo get the same answers in a panel on the map.
+- **A Confluence page for the whole office.** The **Office Map guide** macro shows the live map and what's not working right now.
+
+**Not yet: your own floor plan.** Today the app draws one sample office, two floors, defined in the code. Loading your own plan is the next thing to build, and the first thing a real office needs.
+
+## Why not a separate facilities platform
+
+Putting requests on a floor plan isn't new. The tools that do it are separate platforms, sold on quotes, per seat or per site:
+
+- **ServiceNow Workplace Service Delivery** lets employees "report a workplace issue using the floor map" ([ServiceNow Store](https://store.servicenow.com/store/app/e1e8e72e1be06a50a85b16db234bcb12)). A ServiceNow partner says it needs fulfiller licences, "the priciest seats ServiceNow sells", and a floor plan exported from AutoCAD, one file per floor ([Elia](https://www.elia.io/blog/servicenow-workplace-service-delivery-overview)).
+- **ServiceChannel** puts work orders on a map of each location, priced per location ([ServiceChannel](https://servicechannel.com/blog/see-your-facilities-in-a-whole-new-way-with-servicechannel-spaces), [Facilio](https://facilio.com/blog/servicechannel-pricing)).
+- **Planon and Archibus** are enterprise workplace systems with prices you get from a sales call ([Planon](https://planonsoftware.com/us/software/iwms/asset-maintenance-management), [Archibus](https://help.archibus.com/user_en/Subsystems/webc/Content/background_gen/space_hier.htm)).
+- **Maintenance tools** like UpKeep, MaintainX and Limble charge about $20 to $75 per technician seat a month, and bring a second system for employees to learn ([UpKeep](https://www.upkeep.com/), [rfp.wiki](https://rfp.wiki/specialty-industries/facility-management-software/maintainx/limble)).
+
+Office Map asks for none of that. No new system: employees use your help center, facilities use your queue. No CAD export. No per-seat platform licence. Nothing to migrate: the requests, statuses and request participants are the ones already in JSM, and a request's spot is saved on the Jira issue itself.
+
+## Proof
+
+Only what was measured. There are no customers yet, so there are no time-saved figures and no quotes.
+
+- **Run on a real JSM site.** Every feature above was run on an Atlassian demo site with JSM and Rovo, with screenshots in `app/proof/`.
+- **120 fps.** The in-app counter read 120 frames a second inside the Jira queue page, on a MacBook Pro.
+- **The sample office cleans up after itself.** **Load sample office** adds 25 requests, each starting "Sample:" and labelled. **Remove sample requests** deletes only those. The site's 266 real Facilities requests were the same before and after, 0 missing, 0 extra.
+- **81 tests.** For the sample office and the help center check, I broke each safety rule on purpose, 15 in all, and a test caught every one.
+
+## Try it in a few clicks
 
 1. Open Jira, the Facilities space, **Queues › Office Map**. The office loads with a pin for each open request.
 2. If the map is empty, click **Load sample office**. It adds 25 made-up requests, each starting "Sample:", and **Remove sample requests** takes them out again.
@@ -18,28 +53,23 @@ DRAFT: install link · video link · Devpost link
 4. Click **Ask Office Map** and pick "What keeps breaking in the office?" With the sample office loaded, click the Level 2 Bathrooms line in the answer. The rest of the office turns to glass, and a pipe joins those bathrooms to the Level 1 bathrooms directly below.
 5. Open the Facilities help center, **Report a maintenance issue**, and click the Kitchen on the map.
 
+## Pricing
+
+**Planned, not live.** Priced per JSM agent, not per Jira user. A company with 500 Jira users and 3 JSM agents, all in facilities, pays for 3 seats. If IT agents work in JSM on the same site, they count too. Atlassian lets apps that only use JSM bill this way ([Atlassian Developer docs](https://developer.atlassian.com/platform/marketplace/setting-the-price-for-jsm-only-apps)). The price isn't set, and the app isn't on the Marketplace yet.
+
+Built on Forge for Codegeist 2026, Business Teams category, with a Rovo agent. A one-page sales sheet: [docs/pitch/one-pager.md](docs/pitch/one-pager.md).
+
 ## Why
 
-Facilities teams get requests that don't say where, and they can't see when the same room keeps breaking. Office Map puts every request on a 3D map of the office, inside the Jira Service Management queue they already use. Big platforms solve this at a high price, and teams on JSM have had nothing. The evidence:
+The research behind the problem, and behind the gap:
 
-- **Requests say what broke, not where.** "The tap is broken." Which tap? University facilities pages tell people to give the building, floor and room ([Georgetown](https://facilities.georgetown.edu/request/), [Bates](https://www.bates.edu/facility/customer-services/work-orders/), [Montana GSD](https://gsd.mt.gov/CFM/work-orders)), which I read as a sign people often leave them out. A facilities software vendor puts it plainly: requests "that simply state that a tap is broken, but don't specify a location... will require follow up with the facility user, or investigation by the facilities team" ([FMI Works](https://www.fmiworks.com/articles/common-maintenance-request-challenges); a vendor, not a study). I didn't find an independent study that measures the time lost, so I won't quote one.
+- **Requests say what broke, not where.** University facilities pages tell people to give the building, floor and room ([Georgetown](https://facilities.georgetown.edu/request/), [Bates](https://www.bates.edu/facility/customer-services/work-orders/), [Montana GSD](https://gsd.mt.gov/CFM/work-orders)), which I read as a sign people often leave them out. A facilities software vendor puts it plainly: requests "that simply state that a tap is broken, but don't specify a location... will require follow up with the facility user, or investigation by the facilities team" ([FMI Works](https://www.fmiworks.com/articles/common-maintenance-request-challenges); a vendor, not a study). I didn't find an independent study that measures the time lost, so I won't quote one.
 - **Repeat problems hide in a list.** Maintenance teams already hunt for "bad actor" assets that keep failing, by going through their work-order history ([Allied Reliability](https://www.alliedreliability.com/services/reliability-consulting/root-cause-analysis)). One technician at a large tech office noticed about ten broken-toilet-seat work orders over six years, all in the women's restrooms, from memory, not from a tool ([r/maintenance](https://www.reddit.com/r/maintenance/comments/1hx3ebp/all_my_broken_toilet_seat_work_orders_are_in)).
-- **Big platforms already do this, at a high price.** ServiceNow Workplace Service Delivery lets employees "report a workplace issue using the floor map" ([ServiceNow Store](https://store.servicenow.com/store/app/e1e8e72e1be06a50a85b16db234bcb12)). A ServiceNow partner says those cases need fulfiller licences, "the priciest seats ServiceNow sells", and a CAD file for every floor ([Elia](https://www.elia.io/blog/servicenow-workplace-service-delivery-overview)). ServiceChannel puts every work order on a map of the location, priced per location ([ServiceChannel](https://servicechannel.com/blog/see-your-facilities-in-a-whole-new-way-with-servicechannel-spaces), [Facilio](https://facilio.com/blog/servicechannel-pricing)). Planon and Archibus are enterprise workplace systems with prices you get from a sales call ([Planon](https://planonsoftware.com/us/software/iwms/asset-maintenance-management), [Archibus](https://help.archibus.com/user_en/Subsystems/webc/Content/background_gen/space_hier.htm)). Each is a separate platform.
-- **Nothing on the Atlassian Marketplace does it.** On 2026-12-03 I searched the Marketplace for "floor plan", "floor map", "office map", "indoor map", "facilities", "3D" and more. I found street-map apps and desk-booking floor plans, but no app that puts JSM requests on an indoor floor plan. Atlassian's own [Facilities template](https://www.atlassian.com/software/jira/templates/facilities-service-management) has no floor-plan view either. A keyword search can miss a brand-new app.
+- **Facilities already runs in JSM.** Atlassian ships a free Facilities template for JSM ([Atlassian](https://www.atlassian.com/software/jira/templates/facilities-service-management)), and says over 60% of its Service Collection customers use it for work outside IT ([Q3 FY26 letter](https://www.atlassian.com/blog/company-news/shareholder-letter-q3fy26)). The template has no floor-plan view.
+- **Nothing on the Atlassian Marketplace does it.** On 2026-12-03 I searched the Marketplace for "floor plan", "floor map", "office map", "indoor map", "facilities", "3D" and more. I found street-map apps and desk-booking floor plans, but no app that puts JSM requests on an indoor floor plan. A keyword search can miss a brand-new app.
 - **People have asked for it.** On the Atlassian Community, one JSM user wanted a "map view of each floor and able to drop a little pin of where the issue is". The reply: "I don't know any solutions on the Atlassian Marketplace" ([thread](https://community.atlassian.com/forums/Jira-Service-Management/Has-anyone-tried-to-add-a-quot-interactive-map-quot-as-a-field/qaq-p/1114580)). Another wanted a building plan of their rooms "without an app" and was pointed to the Assets schema graph ([thread](https://community.atlassian.com/forums/Jira-Service-Management/Is-it-possible-to-create-a-building-plan-visually-in-Jira/qaa-p/3150284)).
 
-So the problem is real and common, and today it's solved by expensive, separate platforms. Office Map tries it inside the JSM a team already has.
-
-## What it does
-
-| | |
-|---|---|
-| **The queue as an office** | The JSM queue page shows the office in 3D with a pin per open request, a list beside it, and tabs for Level 1, Level 2 and Both floors. On a MacBook Pro the in-app counter read **120 fps** inside Jira. |
-| **Repeat problems by place** | Three or more requests of one kind in one room within 90 days is a repeat problem. Rooms colour by how many problems they have. The hint says what is worth checking, never the cause. |
-| **Report by clicking the map** | On the help center form, the person reporting clicks where the problem is and picks what kind. If an open request already covers it, they can **Add me** as a request participant instead of raising a second one. |
-| **Room notes** | Resolve a request from the room panel and the app drafts a note on what fixed it. A person approves it. The next person who reports in that room sees it. |
-| **Office Map agent** | A Rovo agent with ten actions, and the same actions in an in-app chat for sites without Rovo. |
-| **Office guide in Confluence** | A macro, **Office Map guide**, puts the live map and the room's known issues on a Confluence page. |
+## What it does, in detail
 
 ### The queue page
 
