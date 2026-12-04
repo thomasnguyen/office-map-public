@@ -60,7 +60,11 @@ if (cmd === 'next') {
   await run('git', ['commit', '-q', '-m', `${id}: work in progress`], { cwd: lane })
   // proof screenshots the worker saved travel with the run, so reviewers see them
   await run('/bin/zsh', ['-c', `cp ${lane}/app/proof/*.png ${runDir}/ 2>/dev/null; true`])
-  const r = await runChecks(lane, runDir)
+  // the gate deploys and drives the demo site, so it takes the shared environment lock like any lane
+  const lock = await run('node', [join(REPO, 'factory', 'envlock.mjs'), 'take', `gate-${id}`, '--wait'])
+  if (lock.code !== 0) { console.log(`environment busy, gate not run: ${lock.out.trim()}`); process.exit(1) }
+  let r
+  try { r = await runChecks(lane, runDir) } finally { await run('node', [join(REPO, 'factory', 'envlock.mjs'), 'release', `gate-${id}`]) }
   console.log(`run: ${runDir}\nchecks: ${r.pass ? 'PASS' : 'FAIL'}`)
   for (const c of r.results) console.log(`- ${c.name}: ${c.skipped ? 'skipped' : c.ok ? 'ok' : 'FAILED'}${!c.ok && !c.skipped ? `\n${c.tail}` : ''}`)
   log({ kind: 'checks', id, pass: r.pass, runDir })
