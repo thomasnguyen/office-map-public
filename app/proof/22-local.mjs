@@ -1,6 +1,6 @@
 // Brief 22: the six fixed views on the local preview (vite dev server), for iterating between demo-site holds.
 // The local preview runs on the invented sample office in the browser: design work only, never proof of the real site.
-//   node app/proof/22-local.mjs <outDir> [--port 5222] [--only level1,pipe] [--uncapped]
+//   node app/proof/22-local.mjs <outDir> [--port 5222] [--only level1,pipe] [--uncapped] [--look a|b|c]
 // 1040x684 is the size of the app's frame in Jira at a 1440px window. --uncapped lifts Chromium's 60 fps limit, so
 // the in-app counter shows headroom.
 import { chromium } from 'playwright'
@@ -21,12 +21,13 @@ if (!port) {
   port = server.httpServer.address().port
 }
 const only = arg('--only', '')
+const lookName = arg('--look', '')
 const want = (n) => !only || only.split(',').includes(n)
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.argv.includes('--uncapped') ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : [])] })
 
 async function open(query, w, h) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 })
-  await ctx.addInitScript(() => { window.__officeMapE2E = true; window.__officeMapQuality = 'high' })
+  await ctx.addInitScript((l) => { window.__officeMapE2E = true; window.__officeMapQuality = 'high'; if (l) window.__officeMapLook = l }, lookName)
   const page = await ctx.newPage()
   page.on('console', (m) => { if (m.type() === 'error') console.log('console:', m.text().slice(0, 240)) })
   page.on('pageerror', (e) => console.log('pageerror:', e.message.slice(0, 300)))

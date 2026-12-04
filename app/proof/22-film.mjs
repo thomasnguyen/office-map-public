@@ -30,7 +30,7 @@ async function film(name, run) {
   const raw = readdirSync(dir).find((f) => f.endsWith('.webm') && !f.startsWith('take-'))
   renameSync(resolve(dir, raw), resolve(dir, `take-${name}.webm`))
 }
-const strip = (name, ss, fps, tile) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(ss), '-i', resolve(dir, `take-${name}.webm`), '-vf', `crop=720:640:320:44,fps=${fps},scale=520:-1,tile=${tile}`, '-frames:v', '1', resolve(dir, `strip-${name}.jpg`)])
+const strip = (name, ss, fps, tile) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(ss), '-i', resolve(dir, `take-${name}.webm`), '-vf', `crop=720:640:320:44,fps=${fps},scale=480:-1,tile=${tile}`, '-frames:v', '1', '-q:v', '4', resolve(dir, `strip-${name}.jpg`)])
 await film('load', async (page) => {
   await page.goto(`http://localhost:${port}/`, { waitUntil: 'domcontentloaded' })
   await page.locator('canvas').first().waitFor()
@@ -45,6 +45,9 @@ await film('switch', async (page) => {
   await page.getByRole('tab', { name: 'Both floors', exact: true }).click()
   await page.waitForTimeout(1800)
 })
+// the first 1.5 s of the load (the model standing up room by room, the pins dropping), and the floor switch
+strip('load', 0.25, 8, '4x3')
+strip('switch', 2.9, 6, '4x3')
 console.log('films in', dir)
 await browser.close()
 await server.close()

@@ -15,22 +15,26 @@ const toCam = new THREE.Vector3()
 // The pin is a map marker: a round head that tapers to a point on the floor, with a dot in the middle.
 // One shape, turned on a lathe, shared by every pin.
 /** head radius and the height of its centre, in metres */
-const R = 0.22
-const H = 0.82
-const MARKER = (() => {
-  const a = Math.asin(R / H) // where the straight side meets the head
-  const pts = [new THREE.Vector2(0.004, 0)]
+const R = 0.2
+const H = 0.45
+/** the marker's shape, turned on a lathe: a head of radius r centred h up, tapering to a point at y0 */
+function marker(r: number, h: number, y0 = 0): THREE.LatheGeometry {
+  const a = Math.asin(r / (h - y0)) // where the straight side meets the head
+  const pts = [new THREE.Vector2(0.004, y0)]
   for (let i = 0; i <= 28; i++) {
     const t = -a + ((Math.PI / 2 + a) * i) / 28
-    pts.push(new THREE.Vector2(Math.max(0.0001, R * Math.cos(t)), H + R * Math.sin(t)))
+    pts.push(new THREE.Vector2(Math.max(0.0001, r * Math.cos(t)), h + r * Math.sin(t)))
   }
   const g = new THREE.LatheGeometry(pts, 44)
   g.computeVertexNormals()
   return g
-})()
-const DOT = new THREE.CircleGeometry(0.085, 36)
+}
+const MARKER = marker(R, H)
+/** the same shape a little larger, drawn inside out behind the marker: a narrow white rim that lifts a pin off whatever it stands on */
+const RIM = marker(R + 0.034, H, -0.05)
+const DOT = new THREE.CircleGeometry(0.078, 36)
 /** the kind of request, drawn on the head in the same line icons the list uses */
-const BADGE = new THREE.CircleGeometry(0.19, 40)
+const BADGE = new THREE.CircleGeometry(0.176, 40)
 
 // the list's icons (ui/icons.tsx), as paths on the same 20 px grid
 const GLYPHS: Record<Category, { d: string; dot?: [number, number, number] }> = {
@@ -82,7 +86,7 @@ function faceDot(dot: THREE.Mesh | null, group: THREE.Object3D, camera: THREE.Ca
 }
 
 /** how wide a pin's head is drawn, in CSS pixels: the same from far off and close up, as on any map */
-const HEAD_PX = 22
+const HEAD_PX = 24
 const tanHalf = Math.tan((FOV * Math.PI) / 360)
 /** the scale that makes a pin at p that many pixels across, within reason */
 function screenScale(camera: THREE.Camera, p: THREE.Vector3, viewH: number, px = HEAD_PX) {
@@ -98,6 +102,7 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
   const dotMat = useRef<THREE.MeshBasicMaterial>(null)
   const badge = useRef<THREE.Mesh>(null)
   const badgeMat = useRef<THREE.MeshBasicMaterial>(null)
+  const rimMat = useRef<THREE.MeshBasicMaterial>(null)
   const size = useRef(1)
   const rise = useRef(0)
   const labels = useLabelLayer()
@@ -156,14 +161,14 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
     // hover and selection lift the pin a little off the floor
     const up = selected || hovered ? 1 : 0
     rise.current = reducedMotion ? up : damp(rise.current, up, 20, dt)
-    g.position.y = base + dropY + rise.current * 0.16
+    g.position.y = base + dropY + rise.current * 0.12
     // in the two-floor count, pins standing on top of each other step apart so every request can be counted
     g.position.x = toWorldX(spot.x) + (fan ? fan.x * xray.v : 0)
     g.position.z = toWorldZ(spot.z) + (fan ? fan.z * xray.v : 0)
     tmp.set(g.position.x, g.position.y, g.position.z)
     // outside the two-floor view pins are a size down, so the floor's heat wash is not read as pin colour
     // a size up in the two-floor views, where the pins are what is being counted
-    let k = screenScale(camera, tmp, view.height, small ? HEAD_PX : 25) * (done && !counted ? 0.58 : 1) * (1 + 0.2 * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v)
+    let k = screenScale(camera, tmp, view.height, small ? HEAD_PX : 25) * (done && !counted ? 0.58 : 1) * (1 + (selected ? 0.34 : 0.2) * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v)
     if (pulseAt) {
       const q = clamp01((now - pulseAt) / 650)
       if (q > 0 && q < 1) k *= 1 + 0.2 * Math.sin(Math.PI * q)
@@ -183,6 +188,10 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
       setTransparent(dotMat.current, o < 0.995)
     }
     if (badgeMat.current) badgeMat.current.opacity = o
+    if (rimMat.current) {
+      rimMat.current.opacity = o
+      setTransparent(rimMat.current, o < 0.995)
+    }
     if (dot.current) dot.current.visible = !badge.current
     faceDot(dot.current, g, camera)
     faceDot(badge.current, g, camera)
@@ -209,6 +218,9 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
         document.body.style.cursor = ''
       }}
     >
+      <mesh geometry={RIM}>
+        <meshBasicMaterial ref={rimMat} color="#ffffff" side={THREE.BackSide} />
+      </mesh>
       <mesh geometry={MARKER} castShadow>
         {/* nearly flat colour: a marker on a map, not a glossy ball. Half of it is lit, half is its own colour */}
         <meshStandardMaterial ref={head} color={shade} emissive={body} emissiveIntensity={hollow ? 0.3 : 0.5} roughness={1} envMapIntensity={0} />
@@ -221,13 +233,7 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
           <meshBasicMaterial ref={badgeMat} map={glyph(t.category, centre)} transparent depthWrite={false} />
         </mesh>
       )}
-      {selected && (
-        <mesh position={[0, 0.05, 0]} rotation-x={-Math.PI / 2} renderOrder={5}>
-          <ringGeometry args={[0.3, 0.41, 64]} />
-          <meshBasicMaterial color="#1868db" transparent opacity={0.75} depthTest={false} />
-        </mesh>
-      )}
-      <Html portal={labels} position={[0, H + R + 0.5, 0]} center calculatePosition={crisp} zIndexRange={[50, 20]} style={{ pointerEvents: 'none' }}>
+      <Html portal={labels} position={[0, H + R + 0.36, 0]} center calculatePosition={crisp} zIndexRange={[50, 20]} style={{ pointerEvents: 'none' }}>
         <div className="pin-label" style={{ display: visible && (hovered || (selected && !inPanel)) ? undefined : 'none' }}>
           <b>{t.key}</b> {t.summary}
           {roomOnly && <span className="pin-note"> · room only</span>}
@@ -246,14 +252,18 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
     const out: Record<string, { x: number; z: number }> = {}
     if (!column || !counted) return out
     /** metres between two pins' centres: a head and a clear gap */
-    const D = 0.82
+    const D = 0.7
     // the pipe stands where the two rooms overlap: pins keep clear of it
     const rooms = [...column].map(roomById)
     const px = (Math.max(...rooms.map((r) => r.x0)) + Math.min(...rooms.map((r) => r.x1))) / 2
     const pz = (Math.max(...rooms.map((r) => r.z0)) + Math.min(...rooms.map((r) => r.z1))) / 2
-    const CLEAR = 0.62
+    const CLEAR = 0.46
+    // the two-floor view looks in from the south-west: on the floor, 'towards the camera' is this way
+    const CAMX = -0.447
+    const CAMZ = 0.894
+    const REACH = 1.3
     // the two-floor view looks in over the west and south walls, which would hide a pin standing right behind them
-    const NEAR = 1.25
+    const NEAR = 1.0
     const FAR = 0.4
     for (const id of column) {
       const room = roomById(id)
@@ -267,17 +277,23 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
       }
       for (let it = 0; it < 240; it++) {
         for (const [i, p] of ps.entries()) {
-          let dx = p.x - px
-          let dz = p.z - pz
+          // the pipe, and the strip of floor in front of it (towards the camera): a pin standing there would have
+          // its head across the pipe. Keep clear of the nearest point of that strip
+          const t = Math.min(REACH, Math.max(0, (p.x - px) * CAMX + (p.z - pz) * CAMZ))
+          const qx = px + CAMX * t
+          const qz = pz + CAMZ * t
+          let dx = p.x - qx
+          let dz = p.z - qz
           let d = Math.hypot(dx, dz)
           if (d >= CLEAR) continue
           if (d < 1e-3) {
-            dx = Math.cos(i * 2.4)
-            dz = Math.sin(i * 2.4)
+            // dead on the line: step off to the side, the same side every time for the same pin
+            dx = -CAMZ * (i % 2 ? 1 : -1)
+            dz = CAMX * (i % 2 ? 1 : -1)
             d = 1
           }
-          p.x = Math.min(room.x1 - FAR, Math.max(room.x0 + NEAR, px + (dx / d) * CLEAR))
-          p.z = Math.min(room.z1 - NEAR, Math.max(room.z0 + FAR, pz + (dz / d) * CLEAR))
+          p.x = Math.min(room.x1 - FAR, Math.max(room.x0 + NEAR, qx + (dx / d) * CLEAR))
+          p.z = Math.min(room.z1 - NEAR, Math.max(room.z0 + FAR, qz + (dz / d) * CLEAR))
         }
         for (let i = 0; i < ps.length; i++)
           for (let j = i + 1; j < ps.length; j++) {
@@ -360,8 +376,11 @@ export function DraftPin() {
   if (!draft && !merge) return null
   return (
     <group ref={ref}>
+      <mesh geometry={RIM}>
+        <meshBasicMaterial color="#1868db" side={THREE.BackSide} />
+      </mesh>
       <mesh geometry={MARKER}>
-        <meshStandardMaterial color="#ffffff" roughness={0.55} />
+        <meshStandardMaterial color="#b9bdc4" emissive="#ffffff" emissiveIntensity={0.55} roughness={1} envMapIntensity={0} />
       </mesh>
       <mesh ref={dot} geometry={DOT}>
         <meshBasicMaterial color="#1868db" />

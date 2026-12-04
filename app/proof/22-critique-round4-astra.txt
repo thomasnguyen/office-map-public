@@ -1,0 +1,53 @@
+**1. First read**
+
+A credible office dollhouse with useful pins. The architecture reads before the problems in frames 1–3; the teal **8** reads first in frame 4. That fourth frame is the memorable one.
+
+It is not yet a high-end architectural model. The pale materials blur together, furniture looks repeated, and several walls obscure the information the camera should expose. Frame 5 has the strongest sense of physical space; frame 4 has the strongest product idea.
+
+**2. What works**
+
+- **The white model on blue mat is a coherent identity.** Birch furniture and restrained plants give it enough warmth without making it whimsical.
+- **The stacked floors communicate an actual building.** Frame 3 makes the spatial relationship immediately understandable.
+- **The selected kitchen outline works.** Its blue perimeter in frame 5 picks out the room without repainting its interior.
+- **Pins have useful silhouettes and disciplined colours.** Teal plumbing pins are especially clear against the warm floors.
+- **Frame 6 is composed efficiently.** The whole floor fits, room names remain readable, and the selected location is obvious.
+
+**3. Faults, ranked by visibility**
+
+1. **The x-ray loses the building that makes the insight meaningful.**  
+   Frame 4 looks like two detached bathroom boxes connected by a rod. The surrounding building is so faint that “directly above” requires interpretation. Its solid front walls also hide much of the lower room.  
+   **Fix:** retain surrounding wall-top outlines at roughly 25% opacity and floor edges at 12–15%. Make the two rooms’ camera-facing walls translucent while keeping their teal top edges solid. Both bathroom interiors and the connecting pipe should be visible together.
+
+2. **Lighting washes away material and depth.**  
+   Frames 1, 2 and 6 have broad pale surfaces, but insufficient contact shadow where desks meet floors, cabinets meet walls, and walls meet slabs. The result is closer to a pleasant planning tool than a photographed architectural model.  
+   **Fix:** reduce ambient fill around 15%, strengthen the warm directional key, and add restrained contact shadows beneath furniture and along wall bases. Keep wall faces white; use shadows to separate them instead of greying everything.
+
+3. **The cameras sacrifice important content.**  
+   Frame 3’s upper front wall conceals substantial interior space and lower-floor pins. Frame 5 enlarges the model until the front and right portions leave the frame, while the panel covers much of the remaining right side.  
+   **Fix:** in the stacked view, lower camera-facing walls to approximately desk height while preserving thin full-height outlines. In frame 5, pull back roughly 15% and shift the model left so the selected kitchen stays prominent with a visible slab margin.
+
+4. **Furniture repetition gives the scene its strongest synthetic tell.**  
+   The identical desk islands, chairs and monitors dominate the open offices. Lounge furniture and plants have visibly simplified, blocky silhouettes.  
+   **Fix:** refine three reusable assets first: chairs with separate seat/back/base, monitors with thin screens and actual stands, sofas with cushion seams. Introduce only three controlled desk arrangements, varying chair rotation by 5–10° and adding occasional keyboards or closed laptops. Avoid random clutter.
+
+5. **Glazing reads as pale obstruction rather than glass.**  
+   Window frames and opaque-looking panes form a busy perimeter fence, particularly across the front of frames 1–3.  
+   **Fix:** reduce mullion thickness around 25%, make panes substantially more transparent, and reserve a faint cool reflection for grazing angles. The wall-top drawing should remain stronger than the glazing.
+
+6. **Labels and pins do not consistently win against geometry.**  
+   The bathroom pins in frame 4 overlap; the small furniture marker in frame 2 disappears into the desks. The kitchen label in frame 5 sits against a complicated stair-and-wall intersection.  
+   **Fix:** maintain a 24px minimum pin diameter at these capture sizes, with a narrow white rim. Separate projected pin centres by at least 28px using short anchors where necessary. Offset room labels 12–16px from busy edges. Keep the eight individual pins countable in the payoff frame.
+
+7. **The drafting mat becomes too assertive in the close-up.**  
+   Frame 4 has heavy diagonal grid lines competing with the fine architectural edges. The large slab skirts elsewhere also make the model feel chunky.  
+   **Fix:** halve the mat-line contrast in close views and keep minor lines at a one-pixel visual weight. Reduce the apparent slab-edge thickness around 25%, retaining a small bevel and contact shadow.
+
+**4. One idea that would add wow**
+
+Make the x-ray feel like a **precision architectural section**: two fully legible bathroom interiors suspended within the faint outline of the entire building, their cut edges traced in teal, with one clean pipe visibly meeting both floors. Add delicate fixture contact shadows and retain the current large count.
+
+That would make the insight and the craftsmanship occupy the same frame. No additional effects needed.
+
+**5. Camera-readiness**
+
+**6.5/10 overall.** Frame 5 has the best material potential; frame 4 has the best memorable composition. The identity is already specific, but lighting, occlusion and asset detail prevent these from being homepage-ready architectural imagery.

@@ -5,13 +5,14 @@ import * as THREE from 'three'
 import { FLOOR_NAMES, OPENINGS, PLAN_D, PLAN_W, ROOMS, WALL_H, toWorldX, toWorldZ, type FloorId, type Room } from '../data/office'
 import { computeInsights, roomHeat } from '../insights'
 import { pinSpot, useStore } from '../store'
-import { CAP, FLOOR_COLOR, buildShell, type Arc } from './build'
+import { CAP, FLOOR_COLOR, SIDES, buildShell, type Arc, type Side } from './build'
 import { furnish } from './furniture'
 import { NoteIcon } from '../ui/Note'
 import { isFresh } from './Notes'
+import { SLAB } from './Ground'
 import { crisp, useLabelLayer } from './labels'
 import { FLOOR_SURFACE, GLASS_OPACITY, finishMaterial, floorGeometry, surfaceMap, surfaceRoughness, surfaceSize, tintFor } from './materials'
-import { HOVER_LIFT, hover, lift, presence, reducedMotion, roomRise, setTransparent, standing, xray } from './motion'
+import { HOVER_LIFT, damp, hover, lift, perf, presence, reducedMotion, roomRise, setTransparent, standing, xray } from './motion'
 import { FINISHES, mergeParts, type Finish, type Part } from './parts'
 
 /** what a hovered room's floor leans towards: Jira's soft blue, so it reads as "you can open this" and not as heat */
@@ -20,6 +21,8 @@ const HOVER_TINT = new THREE.Color('#cfe1fb')
 /** amber for one open ticket, orange for two, red for three or more */
 export const HEAT = ['#000000', '#f5a524', '#ef7a2e', '#e0453a']
 
+/** how far the top of a wall fades when the camera looks in over it: all the way, leaving only its drawn line (a faint veil of wall read as grime) */
+const OPEN = 1
 /** furniture taller than this can hide a pin standing behind it */
 const TALL = 0.95
 /** the heat wash lies just above the rugs, so a rug never hides a room's colour */
@@ -34,17 +37,47 @@ interface PieceSpec {
   ghost: number
   /** and how much is left when its room is one of the pair: furniture steps back so every counted pin shows */
   kept: number
+  /** furniture and trim, as against the walls: the first thing to stop casting shadows on a slow machine */
+  fine: boolean
+  /** the part of a wall above the sill: it opens up when it stands between the camera and its room */
+  facing?: Facing
 }
 
-/** one merged mesh: turns to glass when the x-ray is on and its room is outside the focus column */
-function Piece({ geo, finish, ghost, kept, inColumn, paired }: PieceSpec & { inColumn: boolean; paired: boolean }) {
+interface Facing {
+  /** the middle of that side of the room, and the way out of the room through it, in the floor's own space */
+  mx: number
+  mz: number
+  nx: number
+  nz: number
+  outside: boolean
+  floor: FloorId
+}
+
+const toCamera = new THREE.Vector3()
+
+/**
+ * One merged mesh. It turns to glass when the x-ray is on and its room is outside the focus column. And the top
+ * of an outside wall opens up when it is the wall you are looking over: from wherever the camera is, the walls
+ * nearest it step back to their sill and keep only their drawn line, so the rooms behind them are never hidden.
+ */
+function Piece({ geo, finish, ghost, kept, fine, facing, inColumn, paired }: PieceSpec & { inColumn: boolean; paired: boolean }) {
   const mesh = useRef<THREE.Mesh>(null)
   const mat = useMemo(() => finishMaterial(finish), [finish])
   useEffect(() => () => mat.dispose(), [mat])
   const glass = finish === 'glass'
-  useFrame(() => {
+  const open = useRef(0)
+  useFrame(({ camera }, dt) => {
     if (!mesh.current) return
-    const o = 1 - (1 - (inColumn ? (paired ? kept : 1) : ghost)) * xray.v
+    let o = 1 - (1 - (inColumn ? (paired ? kept : 1) : ghost)) * xray.v
+    if (facing) {
+      // how squarely the camera looks in over this wall (seen from straight above, no wall is in the way)
+      toCamera.set(camera.position.x - facing.mx, camera.position.y - (facing.floor === 2 ? lift.y : 0) - WALL_H, camera.position.z - facing.mz).normalize()
+      const over = Math.min(1, Math.max(0, (toCamera.x * facing.nx + toCamera.z * facing.nz - 0.16) / 0.2))
+      // outside walls always; in the two-floor x-ray, the pair's own inside walls too
+      const want = over * (facing.outside ? 1 : paired ? xray.v : 0)
+      open.current = reducedMotion ? want : damp(open.current, want, 7, dt)
+      o *= 1 - OPEN * open.current
+    }
     if (glass) mat.opacity = GLASS_OPACITY * o
     else {
       mat.opacity = o
@@ -53,9 +86,9 @@ function Piece({ geo, finish, ghost, kept, inColumn, paired }: PieceSpec & { inC
     }
     mesh.current.visible = o > 0.01
     // glass does not throw a shadow, real or ghosted: only what is solid keeps its weight
-    mesh.current.castShadow = !glass && o > 0.5
+    mesh.current.castShadow = !glass && o > 0.5 && !(fine && perf.low)
   })
-  return <mesh ref={mesh} geometry={geo} material={mat} castShadow={!glass} receiveShadow={!glass} renderOrder={glass ? 3 : 0} />
+  return <mesh ref={mesh} geometry={geo} material={mat} castShadow={!glass} receiveShadow={!glass} renderOrder={glass ? 3 : facing ? 2 : 0} />
 }
 
 /** door swings, drawn on the floor as a plan draws them: a fine quarter circle from the hinge */
@@ -84,17 +117,34 @@ function Standing({ room, inColumn, paired, along }: { room: Room; inColumn: boo
   const built = useMemo(() => {
     const shell = buildShell(room)
     const pieces: PieceSpec[] = []
-    const add = (parts: Part[], ghost: number, kept = 1) => {
+    const add = (parts: Part[], ghost: number, kept = 1, fine = false, facing?: Facing) => {
       const g = mergeParts(parts)
-      for (const f of FINISHES) if (g[f]) pieces.push({ geo: g[f], finish: f, ghost, kept })
+      for (const f of FINISHES) if (g[f]) pieces.push({ geo: g[f], finish: f, ghost, kept, fine, facing })
     }
-    add(shell.walls, 0.09)
-    add(shell.caps, 0.42)
+    add(shell.walls, 0.022)
+    add(shell.caps, 0.26)
+    // above the sill, each side of the room is its own piece, so the side nearest the camera can open up
+    const cx = toWorldX((room.x0 + room.x1) / 2)
+    const cz = toWorldZ((room.z0 + room.z1) / 2)
+    const where: Record<Side, [number, number, number, number]> = {
+      n: [cx, toWorldZ(room.z0), 0, -1],
+      s: [cx, toWorldZ(room.z1), 0, 1],
+      w: [toWorldX(room.x0), cz, -1, 0],
+      e: [toWorldX(room.x1), cz, 1, 0],
+    }
+    for (const side of SIDES) {
+      const up = shell.upper[side]
+      const [mx, mz, nx, nz] = where[side]
+      const facing: Facing = { mx, mz, nx, nz, outside: up.outside, floor: room.floor }
+      add(up.walls, 0.022, 1, false, facing)
+      add(up.trim, 0, 1, true, facing)
+      add(up.glass, 0.04, 0.6, false, facing)
+    }
     // in the counted pair, whatever stands tall enough to hide a pin steps back; the fixtures on the floor stay
     const fit = [...shell.trim, ...furnish(room)]
-    add(fit.filter((p) => p.y + p.sy <= TALL), 0, 1)
-    add(fit.filter((p) => p.y + p.sy > TALL), 0, 0.1)
-    add(shell.glass, 0.1, 0.5)
+    add(fit.filter((p) => p.y + p.sy <= TALL), 0, 1, true)
+    add(fit.filter((p) => p.y + p.sy > TALL), 0, 0.16, true)
+    add(shell.glass, 0.04, 0.6)
     return { pieces, arcs: arcGeometry(shell.arcs) }
     // the plan is read when the room is built; ROOMS and OPENINGS are named so a reloaded office rebuilds
   }, [room, ROOMS, OPENINGS])
@@ -128,38 +178,45 @@ function Standing({ room, inColumn, paired, along }: { room: Room; inColumn: boo
   )
 }
 
-/** the floor plate: goes glassy under x-ray so the floor below shows through */
+/** the floor plate: goes glassy under x-ray so the floor below shows through, and keeps a fine outline so each level still reads as a plate */
 function Slab({ glassy }: { glassy: boolean }) {
   const mat = useRef<THREE.MeshStandardMaterial>(null)
   const mesh = useRef<THREE.Mesh>(null)
+  const edge = useRef<THREE.LineBasicMaterial>(null)
+  const outline = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(PLAN_W + 0.12, SLAB, PLAN_D + 0.12)), [PLAN_W, PLAN_D])
   useFrame(() => {
     const m = mat.current
     if (!m) return
-    const o = glassy ? 1 - 0.9 * xray.v : 1
+    const o = glassy ? 1 - 0.94 * xray.v : 1
     if (mesh.current) mesh.current.castShadow = o > 0.5
     m.opacity = o
     setTransparent(m, o < 0.995)
     m.depthWrite = o > 0.6
+    if (edge.current) edge.current.opacity = glassy ? 0.16 * xray.v : 0
   })
   return (
-    <mesh ref={mesh} position={[0, -0.14, 0]} receiveShadow castShadow>
-      <boxGeometry args={[PLAN_W + 0.16, 0.28, PLAN_D + 0.16]} />
-      <meshStandardMaterial ref={mat} color="#e6eaf0" roughness={0.9} />
-    </mesh>
+    <group position={[0, -SLAB / 2, 0]}>
+      <mesh ref={mesh} receiveShadow castShadow>
+        <boxGeometry args={[PLAN_W + 0.12, SLAB, PLAN_D + 0.12]} />
+        <meshStandardMaterial ref={mat} color="#eef1f5" roughness={0.9} />
+      </mesh>
+      <lineSegments geometry={outline}>
+        <lineBasicMaterial ref={edge} color={CAP} transparent opacity={0} depthWrite={false} />
+      </lineSegments>
+    </group>
   )
 }
 
 /**
- * A room's open requests, as a wash of colour over its whole floor: amber, orange, red. It is laid on like a
- * stain (multiplied into the floor), so the floor's grain and every shadow on it still show through: it reads
- * as a marking on the model, not as a different floor. The count on the room's label says how many.
+ * A room's open requests, as a light, clean wash of colour over its whole floor: amber, orange, red. It is kept
+ * thin, and thinner still over a big room, so the floor under it stays the floor and its shadows still show. The
+ * count on the room's label says how many; the wash says where to look.
  */
 function Patch({ room, color, base, pulse, inColumn }: { room: Room; color: string; base: number; pulse: boolean; inColumn: boolean }) {
   const mat = useRef<THREE.MeshBasicMaterial>(null)
   const mesh = useRef<THREE.Mesh>(null)
-  // a big room tinted as strongly as a small one would shout: the same heat gets a lighter wash over more floor
   const area = (room.x1 - room.x0) * (room.z1 - room.z0)
-  const wash = Math.min(1, Math.max(area > 45 ? 0.5 : 0.66, Math.sqrt(22 / area) * (area > 45 ? 0.8 : 1)))
+  const wash = Math.min(1, Math.max(0.42, Math.sqrt(20 / area)))
   useFrame(({ clock }) => {
     if (!mat.current || !mesh.current) return
     // a repeat problem breathes: one slow swell every 3.2 s, never a flash
@@ -170,7 +227,27 @@ function Patch({ room, color, base, pulse, inColumn }: { room: Room; color: stri
   return (
     <mesh ref={mesh} position={[toWorldX((room.x0 + room.x1) / 2), HEAT_Y, toWorldZ((room.z0 + room.z1) / 2)]} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[room.x1 - room.x0 - 0.1, room.z1 - room.z0 - 0.1]} />
-      <meshBasicMaterial ref={mat} color={color} transparent premultipliedAlpha blending={THREE.MultiplyBlending} depthWrite={false} />
+      <meshBasicMaterial ref={mat} color={color} transparent depthWrite={false} />
+    </mesh>
+  )
+}
+
+/**
+ * In the two-floor x-ray the building's floor plates turn to glass, so each of the two rooms keeps a plate of its
+ * own: a white slab with a clean cut edge, the way a section model shows the piece it is about.
+ */
+function Plate({ room }: { room: Room }) {
+  const mat = useRef<THREE.MeshStandardMaterial>(null)
+  const mesh = useRef<THREE.Mesh>(null)
+  useFrame(() => {
+    if (!mat.current || !mesh.current) return
+    mat.current.opacity = xray.v
+    mesh.current.visible = xray.v > 0.02
+  })
+  return (
+    <mesh ref={mesh} position={[toWorldX((room.x0 + room.x1) / 2), -0.05, toWorldZ((room.z0 + room.z1) / 2)]} visible={false} castShadow receiveShadow>
+      <boxGeometry args={[room.x1 - room.x0 + 0.02, 0.1, room.z1 - room.z0 + 0.02]} />
+      <meshStandardMaterial ref={mat} color="#ffffff" roughness={0.9} transparent />
     </mesh>
   )
 }
@@ -386,10 +463,15 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
       {rooms.map((room) => {
         // heat is what is open now; resolved requests show as grey pins, never as colour on the floor
         const level = Math.min(3, roomHeat(tickets, room.id, false))
-        if (column?.has(room.id)) return <Patch key={room.id} room={room} color="#0e9f9f" base={0.3} pulse={false} inColumn />
+        if (column?.has(room.id)) return <Patch key={room.id} room={room} color="#0e9f9f" base={0.26} pulse={false} inColumn />
         if (level === 0) return null
-        return <Patch key={room.id} room={room} color={HEAT[level]} base={level >= 3 ? 0.5 : level === 2 ? 0.42 : 0.32} pulse={level >= 3 || repeats.has(room.id)} inColumn={inCol(room.id)} />
+        return <Patch key={room.id} room={room} color={HEAT[level]} base={level >= 3 ? 0.34 : level === 2 ? 0.28 : 0.22} pulse={level >= 3 || repeats.has(room.id)} inColumn={inCol(room.id)} />
       })}
+      {rooms
+        .filter((room) => column?.has(room.id))
+        .map((room) => (
+          <Plate key={`plate-${room.id}`} room={room} />
+        ))}
       {rooms.map((room) => (
         <Standing key={room.id} room={room} inColumn={inCol(room.id)} paired={!!column?.has(room.id)} along={along(room)} />
       ))}

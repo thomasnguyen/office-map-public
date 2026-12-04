@@ -110,6 +110,20 @@ You should see `ok repeat: 3 listed: L2 Bathrooms; L1 Harbour; L1 Kitchen` and `
 
 `npm run dev` in `app/`, then `node app/e2e/local-shot.mjs <outDir> queue=#1040x684 room=@l1-harbour#1040x684 xray=+repeat+insight#1040x684 portal=portal@l1-kitchen#1000x900 guide=guide#1100x900`. It runs on the invented sample office in the browser, so it's for design work only, never proof of the real site. 1040x684 is the size of the app's frame in Jira at a 1440px window.
 
+## The 3D scene's fixed shot set (brief 22)
+
+**Purpose:** the same six views of the model every time, for judging the scene: Level 1, Level 2, both floors, the stacked pair, a selected request, the help-center map.
+
+**Drive (writes: loads the sample office if none is loaded, removes it only if this run loaded it):**
+```
+node app/proof/22-shots.mjs <round-name> [--expect <data-model>] [--keep-sample] [--skip-portal]
+```
+It writes `app/proof/22-<round-name>/`: `full-*.png` (1440x900), `map-*.png` (the same shots cropped to the Office Map frame) and `run.log` with the fps of each view. Take the environment lock first. `--expect` waits until the site serves the build whose scene carries that mark: `.scene-wrap[data-model]` (`MODEL` in `scene/Scene.tsx`; bump it when you want a round to prove it shot the new build).
+
+**Local, no deploy:** `node app/proof/22-local.mjs <outDir> [--only level1,level2,both,pipe,selected,portal] [--uncapped]` runs its own vite server and shoots the same views on the invented sample office at 1040x684, 2x. `22-film.mjs` films the load and a floor switch and tiles frame strips. `22-sw-fps.mjs <app dir>` reads the fps on the software renderer.
+
+**Gotchas:** after "Load sample office" Jira's search can take minutes to return the new requests, so the list (and the pins) lag the load. Judge a load by the sample panel's own `data-sample-count`, not by the list's `data-sample`. The walls nearest the camera fade above their sill, so a shot taken while the camera is still moving can catch a wall half open: wait 1.5 s after a camera move.
+
 ## Place on map
 
 **Purpose:** give a request without a location a spot on the map. It saves to the issue property `officeMap.location` (`{ roomId, x, z }`), which also feeds the JQL field `officeMapRoom`.

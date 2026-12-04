@@ -1,0 +1,67 @@
+## 1. First read
+
+**A convincing office miniature, but not yet a premium architectural model.** The rooms and furniture register immediately; material quality does not. The dominant impression is pale blue haze, beige desks and repeated grey chairs.
+
+Frame 3 is the strongest overall composition: the separated floors make the product memorable. Frame 4 has the clearest story, but the bathrooms feel detached from their building. Frame 5 shows the most promising architectural detail—and exposes the flat materials most clearly.
+
+## 2. What works
+
+- **The office feels occupied without people.** Monitors, chairs, kitchen fittings, meeting tables and plants establish believable use and scale.
+- **The restrained palette fits Jira.** Birch, white and blue-grey give the model character without turning it into a toy.
+- **The wall-top outlines do useful work.** Room boundaries stay readable through a dense scene. The blue selection in frame 5 is particularly immediate.
+- **The stacked view earns its third dimension.** Frame 3 communicates an actual relationship between floors.
+- **Pins have clear silhouettes.** White symbols and category colours survive the pale background. Teal is especially effective in frame 4.
+
+## 3. Faults, ranked by visibility
+
+**1. The lighting washes away material and depth.**  
+White walls, pale upholstery and floors converge into similar values. Furniture often looks placed on a flat render rather than grounded in a physical model.
+
+**Fix:** Reduce hemisphere intensity by roughly 20%; make the warm key more directional. Add restrained contact shading beneath desks, chair bases, cabinets and wall junctions. Keep wall faces white, but give their shaded sides a visibly cooler value. The biggest gain is darker contact, not brighter highlights.
+
+**2. The glazing looks like overlapping grey film.**  
+Especially in frames 3 and 5, perimeter panes and partitions create cloudy bands across furniture. They obscure the model without convincingly reading as glass.
+
+**Fix:** Reduce pane opacity to roughly 8–12%, retain thin mullions and a restrained edge reflection. Remove unnecessary doubled transparent faces. Let the wall-top outlines carry boundaries; glass should reveal the interior.
+
+**3. The single-floor cameras flatten the architecture.**  
+Frames 1 and 2 sit between a useful plan and an attractive perspective. You see plenty of furniture tops but relatively little wall depth. The broad empty mat below makes the model feel smaller.
+
+**Fix:** Lower the camera elevation by 5–8°, keep the 30° lens, and enlarge the model around 10%. Recenter it within the space above the floor controls. Preserve enough overhead visibility to read the bathrooms.
+
+**4. The x-ray loses the building that makes the discovery meaningful.**  
+Frame 4 reads as two floating bathroom boxes. The surrounding building is so faint that “directly above” becomes a diagram rather than an architectural revelation.
+
+**Fix:** Retain the full floor-plate perimeter and selected structural corners at 15–20% opacity. Give both bathroom slabs a crisp white edge and a small contact shadow. Keep the teal connector a constant 3–4px on screen; its current weight competes with the room contents.
+
+**5. Furniture repetition exposes the asset kit.**  
+Identical desk clusters, uniformly positioned chairs and faceted green plants create a procedural look. The meeting tables and kitchen offer character; the open office feels stamped out.
+
+**Fix:** Introduce three restrained workstation arrangements. Rotate a minority of chairs by 5–12°, vary monitor angles slightly, and add one small desk object per cluster. Refine chair backs, table-edge thickness and cabinet seams before adding more objects. Replace the most conspicuously faceted plant crowns with quieter, finer silhouettes.
+
+**6. The drafting mat competes with the miniature.**  
+The grid is conspicuous in frames 3 and 4, where large diagonal lines become a second composition. The slabs’ bright layered edges also make the building look mounted on thick foam trays.
+
+**Fix:** Lower grid contrast by about 40%. Keep a few readable scale marks. Reduce apparent plinth thickness by roughly one-third and use one clean edge with a soft underside shadow.
+
+**7. Labels and pins sometimes hide the thing they identify.**  
+Bathroom pins crowd together in frame 1; frame 4 packs large markers over small fixtures. Room labels have enough borders, shadows and badges to read as scattered UI stickers.
+
+**Fix:** Use 26–28px pins in overview views, reserving 32–34px for selected requests. Enforce roughly 8px silhouette separation. Give labels a quieter 1px border and minimal shadow; anchor them consistently near the room’s front edge. Keep count badges, but reduce their visual weight relative to the room name.
+
+**8. Framing is inconsistent across the set.**  
+Frame 5 presses the model against the lower-right boundary while the panel covers substantial architecture. Frame 6 has a good overview, but its selected pin resembles a glossy white ball.
+
+**Fix:** In frame 5, pull back about 8% and shift the model left to preserve a 24px perimeter. In frame 6, replace the spherical marker with a compact blue location pin using the same silhouette language as the main map.
+
+## 4. One idea that would add wow
+
+**Make the stacked view look like a photographed architectural maquette.** Give the upper plate a clean, thin section edge and a broad, soft shadow cast onto the lower floor. Preserve faint perimeter glazing and structural outlines around the teal bathroom pair.
+
+That single treatment would make the vertical separation feel physically real while keeping the discovery legible. It strengthens the product’s existing idea without adding decoration.
+
+## 5. Camera-readiness
+
+**7/10 overall.**
+
+Frame 3 is closest to homepage quality. The model has specificity and a memorable spatial premise, but washed-out lighting, cloudy glazing and repeated furniture keep these frames below a 9. The next pass should concentrate on light, glass and camera placement; more scene content would have less impact.

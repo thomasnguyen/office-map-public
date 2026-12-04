@@ -127,3 +127,8 @@ export function stepPresence(now: number) {
     if (p.to === 1 && !risen && now - p.t0 > (RISE_MS + WAVE_MS) * HERO) risen = true
   }
 }
+
+// ---------- a machine that can't keep up ----------
+
+/** set by the scene when it has dropped its extras (a software renderer, an old laptop): furniture then stops casting shadows too */
+export const perf = { low: false }

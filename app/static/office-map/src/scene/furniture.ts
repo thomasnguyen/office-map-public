@@ -11,12 +11,14 @@ const WHITE = '#fbfbf9'
 const BIRCH = '#e4d5bd'
 const OAK = '#d6c4a6'
 const STEEL = '#c6ccd4'
-const GRAPHITE = '#8792a6'
+const GRAPHITE = '#78849a'
+/** desk tops: a pale white oak, so a bank of desks reads as furniture and not as white bars on the floor */
+const DESK = '#eadfcb'
 /** the one dark thing in an office: server racks */
 const RACK = '#6d798e'
 /** chair cloth, the darker and the lighter */
-const SLATE = '#8792a5'
-const MIST = '#b7c3d1'
+const SLATE = '#8a95a8'
+const MIST = '#b0bbca'
 const SOFA = '#c9d2dd'
 const GREENS = ['#7db07a', '#6a9f6c', '#93bf8a']
 const POT = '#efece6'
@@ -47,7 +49,11 @@ function spin(parts: Part[], cx: number, cz: number, a: number): Part[] {
   })
 }
 /** how far a chair was left turned and pushed: a little, and never the same twice, so a row of them reads as used and not as stamped out */
-const left = (x: number, z: number, most: number) => (rnd(x * 7.3 + z * 13.7) - 0.5) * 2 * most
+const left = (x: number, z: number, most: number) => {
+  // most are left nearly straight; a minority are left turned
+  const turned = rnd(x * 3.1 + z * 5.9) > 0.58
+  return (rnd(x * 7.3 + z * 13.7) - 0.5) * 2 * most * (turned ? 1 : 0.18)
+}
 /** the same "random" number every time for the same seed: furniture must not move between renders */
 function rnd(seed: number): number {
   const s = Math.sin(seed * 12.9898 + 78.233) * 43758.5453
@@ -107,7 +113,7 @@ function taskChair(out: Part[], x: number, z: number, face: Face, c = MIST) {
   )
   // armrests: a post and a pad each side
   for (const dx of [-0.25, 0.25]) parts.push(box(x + dx, z - 0.02, 0.45, 0.02, 0.17, 0.02, STEEL, 'metal'), box(x + dx, z - 0.02, 0.62, 0.05, 0.018, 0.24, STEEL, 'matte', { r: 0.008 }))
-  out.push(...spin(facing(parts, x, z, face), x, z, left(x, z, 0.42)))
+  out.push(...spin(facing(parts, x, z, face), x, z, left(x, z, 0.3)))
 }
 
 /** a chair for a meeting or a dining table: four thin legs, a seat, and a back held clear of it on two posts */
@@ -136,7 +142,7 @@ const monitor = (x: number, z: number, y: number): Part[] => [
 function desk(out: Part[], x: number, z: number, seat: Face, chair = MIST) {
   // drawn with the seat to the south, then turned
   const parts: Part[] = [
-    box(x, z, 0.705, 1.38, 0.035, 0.72, WHITE, 'matte', { r: 0.014 }),
+    box(x, z, 0.705, 1.38, 0.035, 0.72, DESK, 'wood', { r: 0.012 }),
     // legs set in from the edge, a foot and a rail each side
     ...[-0.56, 0.56].flatMap((dx) => [
       box(x + dx, z - 0.24, 0.02, 0.04, 0.685, 0.04, STEEL, 'metal'),
@@ -144,9 +150,19 @@ function desk(out: Part[], x: number, z: number, seat: Face, chair = MIST) {
       box(x + dx, z, 0, 0.05, 0.022, 0.62, STEEL, 'metal', { r: 0.006 }),
       box(x + dx, z, 0.66, 0.03, 0.04, 0.5, STEEL, 'metal'),
     ]),
-    ...spin(monitor(x, z - 0.2, 0.74), x, z - 0.2, left(x + 3, z, 0.14)),
-    box(x + left(x, z + 5, 0.05), z + 0.13, 0.74, 0.4, 0.012, 0.13, STEEL, 'matte', { r: 0.005 }),
   ]
+  // what is on the desk differs from seat to seat: one screen, two, or a laptop; now and then a lamp or a small plant
+  const kind = rnd(x * 2.7 + z * 9.1)
+  if (kind < 0.2) {
+    parts.push(box(x - 0.04, z - 0.08, 0.74, 0.34, 0.016, 0.24, STEEL, 'metal', { r: 0.006 }), box(x - 0.04, z - 0.2, 0.75, 0.34, 0.22, 0.012, GRAPHITE, 'satin', { r: 0.005, tilt: -0.3 }))
+  } else if (kind < 0.42) {
+    parts.push(...spin(monitor(x - 0.3, z - 0.2, 0.74), x - 0.3, z - 0.2, 0.16), ...spin(monitor(x + 0.3, z - 0.2, 0.74), x + 0.3, z - 0.2, -0.16), box(x, z + 0.13, 0.74, 0.4, 0.012, 0.13, STEEL, 'matte', { r: 0.005 }))
+  } else {
+    parts.push(...spin(monitor(x, z - 0.2, 0.74), x, z - 0.2, left(x + 3, z, 0.14)), box(x + left(x, z + 5, 0.05), z + 0.13, 0.74, 0.4, 0.012, 0.13, STEEL, 'matte', { r: 0.005 }))
+  }
+  const extra = rnd(x * 5.3 + z * 1.9)
+  if (extra > 0.86) lamp(parts, x + 0.52, z - 0.2, 0.74, 0.36, 0.16)
+  else if (extra < 0.1) parts.push(cyl(x - 0.52, z - 0.18, 0.74, 0.11, 0.1, POT, 'matte', { taper: 1.2 }), ball(x - 0.52, z - 0.18, 0.82, 0.2, 0.18, 0.2, GREENS[0], 'leaf'))
   taskChair(parts, x, z + 0.62, 'n', chair)
   out.push(...facing(parts, x, z, seat))
 }

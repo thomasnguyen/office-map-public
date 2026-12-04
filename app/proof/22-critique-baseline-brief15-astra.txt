@@ -1,0 +1,49 @@
+**1. First read**
+
+A legible office dollhouse with coloured pins. The office reads immediately; the quality of an architectural model does not yet. Repeated furniture blocks, broad grey wall caps and soft rendering make it feel like a competent 3D prototype.
+
+Frame 4 is the memorable image: two bathrooms, vertically connected, with a clear count. Frame 3 promises depth but hides much of the lower floor. Frames 1 and 2 are useful maps; neither is a homepage hero.
+
+**2. What works**
+
+- The white, birch and blue-grey palette belongs in Jira without making the scene look like Jira chrome. Keep it.
+- The stairs, room divisions and furniture arrangements establish scale quickly. The model has a coherent, recognisable plan.
+- Teal pins separate clearly from the warm floors. White room labels generally stay readable.
+- Frame 4 has the strongest hierarchy and silhouette. Removing surrounding mass makes the relationship between floors understandable.
+- Frame 6 is the cleanest overall composition: the complete model fits, the selection reads, and the camera leaves enough breathing room.
+
+**3. Faults, ranked by visibility**
+
+1. **The stacked building conceals the thing it should reveal.** In frame 3, the upper slab and its front wall form a broad white barrier across Level 1. You see a second storey more clearly than you see its requests.  
+   **Fix:** increase the floor separation by roughly 30%, raise the camera elevation by 8–10°, and reduce foreground wall height in this overview to about 60%. Keep full-height rear walls and their top outlines for architectural context.
+
+2. **Furniture reads as repeated primitives.** Open-office chairs resemble grey paddles; monitors resemble blocks; the large objects in Copy & IT resemble dark monoliths. Frame 5 exposes this most clearly.  
+   **Fix:** give chairs distinct seats, thinner backs and a visible pedestal; give monitors a thin screen, stem and foot. Add a recessed front and one horizontal seam to the equipment cabinets. Use small bevels that catch light. Improve these repeated silhouettes before adding more objects.
+
+3. **The lighting makes everything slightly mushy.** Desks, chairs and walls lack crisp contact with their surfaces. Soft shadows create atmosphere, but not enough construction detail.  
+   **Fix:** retain the broad key shadow, then add tight contact shading within roughly 5–10 cm of wall bases, furniture feet and stair treads. Reduce the fill slightly so vertical faces separate from horizontal ones. Keep white walls white.
+
+4. **The wall caps dominate the model.** The thick blue-grey bands make partitions look heavy, particularly around small rooms. Selected outlines exaggerate that weight.  
+   **Fix:** lighten wall tops from `#8a97ab` toward `#a5afbd`, reduce internal partition thickness by about 20%, and hold selection strokes to approximately 2 screen pixels. Preserve a darker, fine edge for the drawn-plan effect.
+
+5. **Pins are oversized relative to the furniture and unevenly readable.** Their bulbous heads and white highlights feel closer to game markers than precise facilities annotations. In frame 4, overlapping pins make the eight requests difficult to verify visually.  
+   **Fix:** reduce head diameter by 15–20%, reduce the white highlight, and target a consistent 24–28px projected height in overview shots. In the bathroom close-up, adjust the camera and pin spacing so every head has at least 6px of separation while retaining its location.
+
+6. **Frame 5 sacrifices composition to proximity.** The model spills out of the frame, the right panel hides substantial geometry, and foreground rooms are cut apart. It reads as a zoomed viewport rather than a composed selection state.  
+   **Fix:** pull the camera back about 15% and centre the kitchen in the unobstructed area. Leave at least 24px between its silhouette and the panel. Include the whole kitchen plus a deliberate strip of neighbouring space.
+
+7. **The x-ray loses too much building context.** Frame 4 is striking, but the two rooms resemble detached boxes above an oversized background grid. The pipe also becomes a thick graphic stripe.  
+   **Fix:** retain surrounding wall-top outlines at roughly 15–20% opacity, reduce the visible pipe width by one-third, and keep its connections unambiguous. The bathroom pair should remain visibly located inside one building.
+
+8. **Floor finishes and labels flatten the material hierarchy.** Warm floors sometimes read as peach colour fields, and the identical white label pills give every room equal visual emphasis.  
+   **Fix:** use restrained, correctly scaled birch grain and faint bathroom tile joints; avoid increasing saturation. Remove most label shadow, give labels consistent 12px type, and reserve stronger weight for the selected room. In frame 6, show Harbour’s green memory line and note mark clearly—the adjacent note currently has little visible counterpart in the model.
+
+**4. One idea that would add wow**
+
+Make the x-ray a **precision architectural section**. Keep both bathroom interiors richly resolved—thin cubicle partitions, recognisable fixtures, faint tile joints and tight contact shadows—inside a barely visible shell of the complete office. Use fine teal perimeter lines and a slimmer connector.
+
+The contrast between two solid, detailed rooms and the ghosted building would make frame 4 feel designed specifically for this product. It is the strongest route to a memorable homepage image within the existing system.
+
+**5. Camera-readiness: 6/10**
+
+The visual concept is coherent and the spatial story works. Frame 4 reaches **7/10** for composition and immediate meaning. Across the set, furniture detail, contact lighting and camera framing still visibly fall short of the high-end architectural-model bar.

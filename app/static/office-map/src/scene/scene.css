@@ -5,7 +5,7 @@
   gap: 5px;
   font-size: 12px;
   font-weight: 620;
-  line-height: 18px;
+  line-height: 16px;
   color: var(--ink);
   background: rgb(255 255 255 / 0.95);
   padding: 2px 8px;
@@ -22,7 +22,7 @@
 .label-layer .room-label .label-open {
   min-width: 16px;
   height: 16px;
-  margin-right: -4px;
+  margin-right: -3px;
   padding: 0 4px;
   border-radius: 4px;
   display: inline-grid;
@@ -56,7 +56,7 @@
 
 /* the mat runs to the horizon and the corners of the picture fall off a little, like a photograph of a model */
 .scene-wrap {
-  background: #bccfe8;
+  background: #a3b9d8;
   /* the labels and the vignette stack inside the map, never against the panels that float over it */
   isolation: isolate;
 }
@@ -74,7 +74,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(120% 105% at 50% 46%, rgb(30 52 92 / 0) 58%, rgb(30 52 92 / 0.13) 100%);
+  background: radial-gradient(120% 105% at 50% 46%, rgb(24 44 84 / 0) 56%, rgb(24 44 84 / 0.16) 100%);
 }
 .label-layer {
   z-index: 1;

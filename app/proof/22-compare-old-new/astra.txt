@@ -1,0 +1,44 @@
+**Ship B.** It wins as an architectural model and narrowly wins for reading requests. A has cleaner silhouettes and clearer floor heat; B’s room counts and category icons provide more useful information in two seconds.
+
+### 1. First read
+
+**A:** “An office floor plan with coloured pins.” The pins read immediately, but the furniture looks like placeholder blocks. The lifted floors are striking; the building itself is forgettable.
+
+**B:** “A miniature office building with live facilities data.” Windows, glass partitions, furnished reception and actual stair construction make it feel designed. In the overview, **Kitchen 2 / Bathrooms 2** communicates workload faster than A’s washes alone.
+
+### 2. What works
+
+| Criterion | A | B |
+|---|---|---|
+| **High-end architectural model** | Soft, luminous, coherent materials. Too simplified at close range: solid stair wedge, blank perimeter walls, block furniture. | **Winner.** Glazing, door openings, cabinetry and finer furniture give believable scale. The exploded view looks substantially more finished. |
+| **Two-second data read** | Strong pin silhouettes; warm room washes are easy to locate. Room names have less competition. | **Narrow winner.** Counts make affected rooms explicit; pin icons identify request kinds. Architectural detail competes with these gains in the close-up. |
+
+B looks more inhabited without needing people or decorative animation. A’s identical white-centred pins and repeated furniture feel more like a generic generated demo.
+
+### 3. Faults, ranked by visibility
+
+1. **B turns room heat into orange floor outlines.** These resemble selection boundaries and compete with the green memory line and blue selected wall tops. **Remove the orange perimeter strokes. Restore A’s broad warm floor washes, lighter in the open office, and retain B’s count badges.** This is the biggest fix.
+
+2. **B’s close-up is too busy around the data.** Door-swing arcs, glass edges, dark monitors and chair shadows form a second map underneath the actual map. **Remove door-swing arcs, halve glass-edge opacity and lighten monitor faces to blue-grey `#626f86`.** Keep windows, the reception desk and stair rail: those details earn their pixels.
+
+3. **Both lifted-floor views hide too much of Level 1.** The upper plate reads first; the lower floor’s requests become incidental. **Raise Level 2 another 15–20% and use the specified glass treatment during the repeat-problem reveal.** Wall-top outlines should preserve the building while the relevant rooms become unmistakable.
+
+4. **B’s drafting dimensions compete with the product.** The “20 m,” “12 m,” ticks and dashed guides push it toward a CAD screenshot. The close-up’s cropped dimension is particularly distracting. **Hide dimensions in normal and selected views; retain only the pale 1 m grid.**
+
+5. **B’s pin symbols are too fine for their job.** At overview scale, several become tiny white scratches. A’s dots read more decisively, though they communicate less. **Increase B’s glyph size roughly 25% and stroke weight to 2px at the intended display size.** Keep the pin bodies unchanged.
+
+**Yes, B’s added detail hurts legibility**, especially in the selected-room view. Quiet the technical linework and dark furniture contrast; preserve the architectural construction.
+
+### 4. One idea that would add wow
+
+Make the **repeat-problem x-ray** the signature shot: over 900ms, lift Level 2 while unrelated surfaces turn to glass; retain slate wall-top outlines, frame the two relevant rooms in teal, then draw the connecting pipe. Land the pins 80ms apart and increment the count with each landing.
+
+That creates a memorable visible connection between floors. More furniture will not.
+
+### 5. Camera-readiness
+
+- **A: 6.5/10** — clear and calm, but visibly schematic.
+- **B: 8/10** — believable and distinctive, with excess linework diluting the data.
+
+**B should ship with A’s floor washes and quieter architectural annotations.**
+astra exit 0

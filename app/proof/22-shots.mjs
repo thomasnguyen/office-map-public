@@ -41,12 +41,14 @@ async function frameWith(selector) {
   }
   throw new Error(`nothing matching ${selector}`)
 }
+// "loaded" is read off the sample panel's own count, not the list: Jira's search can lag minutes behind a create,
+// and round 7's first try timed out waiting for the list while 25 requests it had made sat on the site
 const settle = (want) => app.waitForFunction((w) => {
   const p = document.querySelector('[data-testid="sample-office"]')
-  const t = document.querySelector('[data-testid="data-source"]')
   if (!p || p.getAttribute('data-busy') !== 'idle') return false
   if (p.querySelector('.sample-msg.is-error')) return true
-  return w === 'some' ? Number(t?.getAttribute('data-sample')) > 0 : Number(t?.getAttribute('data-sample')) === 0
+  const n = Number(p.getAttribute('data-sample-count'))
+  return w === 'some' ? n > 0 : n === 0
 }, want, { timeout: 240_000 })
 async function floor(name) {
   await app.getByRole('tab', { name, exact: true }).click({ timeout: 10_000 })
@@ -95,6 +97,11 @@ try {
     const err = panel.locator('.sample-msg.is-error span')
     if (await err.count()) throw new Error(`sample load: ${(await err.textContent()).trim()}`)
     loaded = true
+    // give the list up to two minutes to show them (the pins come from the list), reloading to ask again
+    for (let i = 0; i < 8 && !(Number(await app.locator('[data-testid="data-source"]').getAttribute('data-sample')) > 0); i++) {
+      await sleep(15_000)
+      await openQueue()
+    }
     say(`WROTE sample:load (${(await app.locator('[data-testid="data-source"]').textContent()).trim()})`)
   }
   await sleep(2500)

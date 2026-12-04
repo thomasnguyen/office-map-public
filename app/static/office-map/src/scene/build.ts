@@ -10,11 +10,11 @@ import { box, type Part } from './parts'
 const T_EXT = 0.19
 const T_INT = 0.1
 
-export const WALL = '#fdfdfb'
+export const WALL = '#ffffff'
 export const CAP = '#8a97ab'
-const GLASS = '#9cc3d6'
+const GLASS = '#a9c6d6'
 const FRAME = '#c3cad5'
-const SILL = '#f4f5f6'
+const SILL_BOARD = '#f4f5f6'
 const DOOR = '#e4d5bd'
 
 /** rooms whose outside walls stay solid: nobody glazes a bathroom or a comms room down to the sill */
@@ -37,21 +37,40 @@ export interface Arc {
   bz: number
 }
 
-export interface Shell {
-  /** full-height wall and pier, painted */
+/** the four sides of a room, as edgesOf lists them */
+export type Side = 'n' | 's' | 'w' | 'e'
+export const SIDES: Side[] = ['n', 's', 'w', 'e']
+
+/** the part of one side's wall above the sill: what opens up when it stands between the camera and the room */
+export interface Upper {
   walls: Part[]
-  /** the cut face on top of every wall: the plan, drawn on the model */
-  caps: Part[]
-  /** frames, sills, door leaves, mats */
   trim: Part[]
   glass: Part[]
+  /** an outside wall (nothing on the other side) */
+  outside: boolean
+}
+
+export interface Shell {
+  /** every wall up to sill height, painted: this much always stands */
+  walls: Part[]
+  /** the cut line on top of every wall: the plan, drawn on the model. It stays even where the wall under it opens up */
+  caps: Part[]
+  /** sills, door leaves, mats, the rail under a glass front */
+  trim: Part[]
+  /** glass that is not part of a wall: door leaves */
+  glass: Part[]
+  upper: Record<Side, Upper>
   arcs: Arc[]
 }
+
+/** up to here a wall always stands; above it, a wall facing the camera opens up */
+export const SILL = 0.42
 
 const EPS = 1e-3
 const near = (a: number, b: number) => Math.abs(a - b) < EPS
 
 interface Edge {
+  side: Side
   axis: 'x' | 'z'
   /** the line the edge lies on, and its run along the other axis */
   c: number
@@ -63,10 +82,10 @@ interface Edge {
 
 function edgesOf(room: Room): Edge[] {
   return [
-    { axis: 'x', c: room.z0, a: room.x0, b: room.x1, inward: 1 },
-    { axis: 'x', c: room.z1, a: room.x0, b: room.x1, inward: -1 },
-    { axis: 'z', c: room.x0, a: room.z0, b: room.z1, inward: 1 },
-    { axis: 'z', c: room.x1, a: room.z0, b: room.z1, inward: -1 },
+    { side: 'n', axis: 'x', c: room.z0, a: room.x0, b: room.x1, inward: 1 },
+    { side: 's', axis: 'x', c: room.z1, a: room.x0, b: room.x1, inward: -1 },
+    { side: 'w', axis: 'z', c: room.x0, a: room.z0, b: room.z1, inward: 1 },
+    { side: 'e', axis: 'z', c: room.x1, a: room.z0, b: room.z1, inward: -1 },
   ]
 }
 
@@ -91,60 +110,84 @@ function run(e: Edge, s0: number, s1: number, off: number, th: number, y: number
   return e.axis === 'x' ? box(mid, at, y, s1 - s0, h, th, c, f, { r }) : box(at, mid, y, th, h, s1 - s0, c, f, { r })
 }
 
-function solid(out: Shell, e: Edge, s0: number, s1: number, th: number) {
-  out.walls.push(run(e, s0, s1, th / 2, th, 0, WALL_H, WALL, 'paint'))
-  out.caps.push(run(e, s0, s1, th / 2, th, WALL_H, 0.04, CAP, 'matte'))
+/** how much of a wall's top the drawn line takes: the rest is a white rim either side that catches the light */
+const LINE = 0.5
+/** the rim of an outside wall: where a line stops short of a corner, so two walls' lines meet and do not cross */
+const RIM = (T_EXT * (1 - LINE)) / 2
+
+/**
+ * The cut line on top of a wall. An outside wall carries it down its middle; a partition is two half walls, one
+ * from each room, and each draws its half of the line against the shared edge, so together they make one.
+ */
+function line(out: Shell, e: Edge, s0: number, s1: number, th: number, trim: [number, number]) {
+  const a = s0 + trim[0]
+  const b = s1 - trim[1]
+  if (b - a < 0.02) return
+  if (th === T_EXT) out.caps.push(run(e, a, b, th / 2, th * LINE, WALL_H, 0.028, CAP, 'matte'))
+  else out.caps.push(run(e, a, b, (th * LINE) / 2, th * LINE, WALL_H, 0.028, CAP, 'matte'))
+}
+
+function solid(out: Shell, e: Edge, s0: number, s1: number, th: number, trim: [number, number]) {
+  out.walls.push(run(e, s0, s1, th / 2, th, 0, SILL, WALL, 'paint'))
+  out.upper[e.side].walls.push(run(e, s0, s1, th / 2, th, SILL, WALL_H - SILL, WALL, 'paint'))
+  line(out, e, s0, s1, th, trim)
 }
 
 /** an outside wall with daylight: a sill wall, piers, and panes between them */
-function windowed(out: Shell, e: Edge, s0: number, s1: number) {
+function windowed(out: Shell, e: Edge, s0: number, s1: number, trim: [number, number]) {
   const len = s1 - s0
   const PIER = 0.28
-  const SILL_H = 0.42
   const HEAD = 0.09
-  if (len < PIER * 2 + 0.7) return solid(out, e, s0, s1, T_EXT)
+  if (len < PIER * 2 + 0.7) return solid(out, e, s0, s1, T_EXT, trim)
+  const up = out.upper[e.side]
   const bays = Math.max(1, Math.round((len - PIER) / 1.9))
   const bay = (len - PIER) / bays
-  out.walls.push(run(e, s0, s1, T_EXT / 2, T_EXT, 0, SILL_H, WALL, 'paint'))
+  out.walls.push(run(e, s0, s1, T_EXT / 2, T_EXT, 0, SILL, WALL, 'paint'))
+  // the head of each window carries the wall across the opening, so the wall keeps one top edge and one line
+  line(out, e, s0, s1, T_EXT, trim)
   for (let i = 0; i <= bays; i++) {
     const p0 = s0 + i * bay
-    out.walls.push(run(e, p0, p0 + PIER, T_EXT / 2, T_EXT, SILL_H, WALL_H - SILL_H, WALL, 'paint'))
-    out.caps.push(run(e, p0, p0 + PIER, T_EXT / 2, T_EXT, WALL_H, 0.04, CAP, 'matte'))
+    up.walls.push(run(e, p0, p0 + PIER, T_EXT / 2, T_EXT, SILL, WALL_H - SILL, WALL, 'paint'))
     if (i === bays) break
     const w0 = p0 + PIER
     const w1 = p0 + bay
-    // the pane sits a little outside the wall's middle, with a sill board under it and the cut drawn as a fine line
-    out.glass.push(run(e, w0, w1, T_EXT * 0.42, 0.024, SILL_H, WALL_H - SILL_H - HEAD, GLASS, 'glass'))
-    out.trim.push(run(e, w0, w1, T_EXT / 2, T_EXT + 0.03, SILL_H, 0.022, SILL, 'matte'))
-    // the head of the window carries the wall's line across the opening, so the wall keeps one top edge
-    out.walls.push(run(e, w0, w1, T_EXT / 2, T_EXT, WALL_H - HEAD, HEAD, WALL, 'paint'))
-    out.caps.push(run(e, w0, w1, T_EXT / 2, T_EXT, WALL_H, 0.04, CAP, 'matte'))
+    // the pane sits a little outside the wall's middle, with a sill board under it
+    up.glass.push(run(e, w0, w1, T_EXT * 0.42, 0.02, SILL, WALL_H - SILL - HEAD, GLASS, 'glass'))
+    out.trim.push(run(e, w0, w1, T_EXT / 2, T_EXT + 0.03, SILL, 0.02, SILL_BOARD, 'matte'))
+    up.walls.push(run(e, w0, w1, T_EXT / 2, T_EXT, WALL_H - HEAD, HEAD, WALL, 'paint'))
     // a slim mullion halves a wide pane
-    if (w1 - w0 > 1.25) out.trim.push(run(e, (w0 + w1) / 2 - 0.016, (w0 + w1) / 2 + 0.016, T_EXT * 0.42, 0.045, SILL_H, WALL_H - SILL_H - HEAD, FRAME, 'metal'))
+    if (w1 - w0 > 1.25) up.trim.push(run(e, (w0 + w1) / 2 - 0.012, (w0 + w1) / 2 + 0.012, T_EXT * 0.42, 0.034, SILL, WALL_H - SILL - HEAD, FRAME, 'metal'))
   }
 }
 
 /** a glass front: a low rail, full-height panes on the wall line, slim posts */
 function glazed(out: Shell, e: Edge, s0: number, s1: number) {
   const len = s1 - s0
-  const POST = 0.04
-  out.trim.push(run(e, s0, s1, 0, T_INT * 0.7, 0, 0.07, FRAME, 'metal'))
-  out.glass.push(run(e, s0, s1, 0, 0.022, 0.07, WALL_H - 0.07, GLASS, 'glass'))
-  out.caps.push(run(e, s0, s1, 0, 0.04, WALL_H, 0.02, CAP, 'matte'))
+  const POST = 0.03
+  const up = out.upper[e.side]
+  out.trim.push(run(e, s0, s1, 0, T_INT * 0.7, 0, 0.06, FRAME, 'metal'))
+  up.glass.push(run(e, s0, s1, 0, 0.02, 0.06, WALL_H - 0.06, GLASS, 'glass'))
+  out.caps.push(run(e, s0, s1, 0, 0.034, WALL_H, 0.02, CAP, 'matte'))
   const n = Math.max(1, Math.round(len / 1.3))
   for (let i = 0; i <= n; i++) {
     const p = s0 + (len * i) / n
     const p0 = Math.min(Math.max(p - POST / 2, s0), s1 - POST)
-    out.trim.push(run(e, p0, p0 + POST, 0, 0.06, 0, WALL_H + 0.02, FRAME, 'metal'))
+    up.trim.push(run(e, p0, p0 + POST, 0, 0.045, 0.06, WALL_H - 0.04, FRAME, 'metal'))
   }
 }
 
 /** everything standing on a room's edges */
 export function buildShell(room: Room): Shell {
-  const out: Shell = { walls: [], caps: [], trim: [], glass: [], arcs: [] }
+  const edges = edgesOf(room)
+  // which of the room's four sides are outside walls (north, south, west, east, as edgesOf lists them)
+  const [extN, extS, extW, extE] = edges.map((e) => across(room, e).length === 0)
+  const side = (outside: boolean): Upper => ({ walls: [], trim: [], glass: [], outside })
+  const out: Shell = { walls: [], caps: [], trim: [], glass: [], arcs: [], upper: { n: side(extN), s: side(extS), w: side(extW), e: side(extE) } }
   const ops = OPENINGS.filter((o) => o.floor === room.floor)
-  for (const e of edgesOf(room)) {
+  for (const e of edges) {
     const others = across(room, e)
+    /** a wall's line stops a rim short of a corner where the wall it meets is an outside wall */
+    const trim = (p0: number, p1: number): [number, number] => [near(p0, e.a) && (e.axis === 'x' ? extW : extN) ? RIM : 0, near(p1, e.b) && (e.axis === 'x' ? extE : extS) ? RIM : 0]
     const gaps = ops
       .filter((o) => o.axis === e.axis && near(e.axis === 'x' ? o.z : o.x, e.c))
       .map((o) => {
@@ -170,11 +213,11 @@ export function buildShell(room: Room): Shell {
         const mid = (p0 + p1) / 2
         const other = others.find((n) => mid > n.a && mid < n.b)?.room
         if (!other) {
-          if (SOLID_OUTSIDE.has(room.kind)) solid(out, e, p0, p1, T_EXT)
-          else windowed(out, e, p0, p1)
+          if (SOLID_OUTSIDE.has(room.kind)) solid(out, e, p0, p1, T_EXT, trim(p0, p1))
+          else windowed(out, e, p0, p1, trim(p0, p1))
         } else if (GLAZED.has(room.kind) && SHARED.has(other.kind)) glazed(out, e, p0, p1)
         else if (GLAZED.has(other.kind) && SHARED.has(room.kind)) continue // the meeting room draws the glass for both
-        else solid(out, e, p0, p1, T_INT / 2)
+        else solid(out, e, p0, p1, T_INT / 2, trim(p0, p1))
       }
     }
   }
@@ -236,19 +279,19 @@ function doors(out: Shell, room: Room) {
 /** every room of one floor */
 export const floorRooms = (floor: FloorId) => ROOMS.filter((r) => r.floor === floor)
 
-// Floors are calm, cool and close to one another in tone, a step darker than the white walls and desks standing
-// on them, so the furniture reads. Wood floors are whitewashed: the grain shows, the colour does not. So a warm
+// Floors are calm, cool and close to one another in tone, and a clear step darker than the white walls and the
+// furniture standing on them: the model's depth comes from its materials first and from shadow second. Wood floors are whitewashed: the grain shows, the colour does not. So a warm
 // floor only ever means one thing: the room has open requests (the stain FloorModel lays over it).
 export const FLOOR_COLOR: Record<RoomKind, string> = {
-  open: '#dde3ec',
-  meeting: '#d6dde8',
-  kitchen: '#e4e3e0',
-  bath: '#dfe8ee',
-  reception: '#e4e3e0',
-  hall: '#e4e7eb',
-  booth: '#d9dfea',
-  utility: '#e0e4ea',
-  lounge: '#e4e3e0',
-  wellness: '#dde4e2',
-  library: '#dfe1e6',
+  open: '#c4c7cc',
+  meeting: '#bfc3c9',
+  kitchen: '#c9c9c8',
+  bath: '#c8cdd1',
+  reception: '#c9c9c8',
+  hall: '#cdcfd2',
+  booth: '#c1c4ca',
+  utility: '#c9ccd0',
+  lounge: '#c9c9c8',
+  wellness: '#c4c9c8',
+  library: '#c5c6ca',
 }

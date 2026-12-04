@@ -9,9 +9,11 @@ import { PLAN_D, PLAN_W, WALL_H } from '../data/office'
 import { useStore } from '../store'
 import { damp, lift, setTransparent, xray } from './motion'
 
+/** how thick a floor plate is */
+export const SLAB = 0.2
 /** the mat's surface, below the floor plate and the base board */
-export const MAT_Y = -0.42
-const INK = '#5f7699'
+export const MAT_Y = -SLAB - 0.11
+const INK = '#506a92'
 // wide enough that the mat, not the page behind it, is what shows around the model from every angle
 const SHEET_W = PLAN_W + 320
 const SHEET_D = PLAN_D + 320
@@ -23,7 +25,7 @@ function Sheet() {
     c.width = c.height = 500
     const g = c.getContext('2d')!
     g.clearRect(0, 0, 500, 500)
-    g.strokeStyle = 'rgba(255,255,255,0.085)'
+    g.strokeStyle = 'rgba(255,255,255,0.1)'
     g.lineWidth = 2
     for (let i = 1; i < 5; i++) {
       g.beginPath()
@@ -51,8 +53,8 @@ function Sheet() {
     c.width = c.height = 256
     const g = c.getContext('2d')!
     const r = g.createRadialGradient(128, 128, 0, 128, 128, 128)
-    r.addColorStop(0, 'rgba(255,255,255,0.55)')
-    r.addColorStop(0.42, 'rgba(255,255,255,0.24)')
+    r.addColorStop(0, 'rgba(255,255,255,0.3)')
+    r.addColorStop(0.42, 'rgba(255,255,255,0.12)')
     r.addColorStop(1, 'rgba(255,255,255,0)')
     g.fillStyle = r
     g.fillRect(0, 0, 256, 256)
@@ -61,9 +63,12 @@ function Sheet() {
     return t
   }, [])
   const grid = useRef<THREE.MeshBasicMaterial>(null)
-  useFrame(() => {
-    // in the two-floor x-ray the grid steps back to half strength, so the pair is what you read
-    if (grid.current) grid.current.opacity = 1 - 0.65 * xray.v
+  const closeUp = useStore((s) => !!s.focus)
+  const quiet = useRef(0)
+  useFrame((_, dt) => {
+    // in a close-up the grid steps back by a third, and in the two-floor x-ray by more, so the model is what you read
+    quiet.current = damp(quiet.current, closeUp ? 1 : 0, 8, dt)
+    if (grid.current) grid.current.opacity = (1 - 0.45 * quiet.current) * (1 - 0.85 * xray.v)
   })
   const w = SHEET_W
   const d = SHEET_D
@@ -71,7 +76,7 @@ function Sheet() {
     <group rotation-x={-Math.PI / 2} position={[0, MAT_Y, 0]}>
       <mesh receiveShadow>
         <planeGeometry args={[w, d]} />
-        <meshStandardMaterial color="#c9daf0" roughness={1} />
+        <meshStandardMaterial color="#a9bfdd" roughness={1} />
       </mesh>
       <mesh position={[0, 0, 0.002]}>
         <planeGeometry args={[PLAN_W * 3.9, PLAN_D * 5.2]} />
@@ -85,23 +90,38 @@ function Sheet() {
   )
 }
 
-/** the white board the model is mounted on, a step wider than the building. In the x-ray it steps back with the rest */
+/** how far the base board stands out past the building on every side, metres */
+export const BOARD = 0.55
+
+/**
+ * The white board the model is mounted on, a step wider than the building, standing on a recessed foot so a fine
+ * dark line runs under its edge: the board reads as a made thing lying on the mat. In the x-ray it steps back.
+ */
 function Board() {
-  const geo = useMemo(() => new RoundedBoxGeometry(PLAN_W + 1.5, 0.14, PLAN_D + 1.5, 3, 0.045), [PLAN_W, PLAN_D])
-  const mat = useRef<THREE.MeshStandardMaterial>(null)
-  const mesh = useRef<THREE.Mesh>(null)
+  const top = useMemo(() => new RoundedBoxGeometry(PLAN_W + BOARD * 2, 0.08, PLAN_D + BOARD * 2, 2, 0.012), [PLAN_W, PLAN_D])
+  const group = useRef<THREE.Group>(null)
   useFrame(() => {
-    if (!mat.current || !mesh.current) return
+    if (!group.current) return
     const o = 1 - 0.84 * xray.v
-    mat.current.opacity = o
-    setTransparent(mat.current, o < 0.995)
-    mat.current.depthWrite = o > 0.6
-    mesh.current.castShadow = o > 0.5
+    for (const c of group.current.children) {
+      const mesh = c as THREE.Mesh
+      const m = mesh.material as THREE.MeshStandardMaterial
+      m.opacity = o
+      setTransparent(m, o < 0.995)
+      m.depthWrite = o > 0.6
+      mesh.castShadow = o > 0.5
+    }
   })
   return (
-    <mesh ref={mesh} geometry={geo} position={[0, MAT_Y + 0.07, 0]} castShadow receiveShadow>
-      <meshStandardMaterial ref={mat} color="#f6f8fb" roughness={0.92} />
-    </mesh>
+    <group ref={group}>
+      <mesh geometry={top} position={[0, MAT_Y + 0.07, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#fbfcfd" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, MAT_Y + 0.015, 0]} castShadow>
+        <boxGeometry args={[PLAN_W + BOARD * 2 - 0.14, 0.03, PLAN_D + BOARD * 2 - 0.14]} />
+        <meshStandardMaterial color="#8c99ad" roughness={1} />
+      </mesh>
+    </group>
   )
 }
 
@@ -131,7 +151,7 @@ function Dimension() {
   const group = useRef<THREE.Group>(null)
   const closeUp = useStore((s) => !!s.focus)
   const shown = useRef(0)
-  const OFF = 1.5
+  const OFF = BOARD + 0.9
   const { lines, wide } = useMemo(() => {
     const pos: number[] = []
     const bar = (x: number, z: number, sx: number, sz: number) => {
@@ -197,7 +217,7 @@ function Risers() {
     const g = group.current
     if (!g) return
     // from the top of the lower walls to the underside of the upper floor plate
-    const h = lift.y - 0.28 - WALL_H - 0.06
+    const h = lift.y - SLAB - WALL_H - 0.06
     g.visible = h > 0.4
     if (!g.visible) return
     tex.repeat.set(1, h / 0.34)

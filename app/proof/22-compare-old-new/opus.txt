@@ -1,0 +1,92 @@
+# Office Map: A vs B
+
+**Overall: ship B,** with three quieting changes listed below. B has the better model and the better data labels, but it has broken the heat encoding. Score: A 6/10, B 7/10 as shot, about 8.5/10 once fixed.
+
+## (1) First read
+
+- **A** reads as a clean diagram. Your eye lands on two salmon rooms (Kitchen, Bathrooms) and the pins. It feels correct and flat, like a good SaaS illustration rather than a model.
+- **B** reads as an architectural model. The things that make it so are:
+  - glazed facades
+  - a plinth with dimension rulers (20 m, 12 m)
+  - oval boardroom tables
+  - glass partitions in Harbour and Summit
+  - a thick Level 2 slab with dashed leader lines down to Level 1
+
+  In B, your eye lands first on the building, second on the count badges, and only third on which rooms are hot.
+
+### Judgement 1: homepage-grade model
+
+**B wins clearly.**
+
+- **Both floors view:** B's Level 2 slab with window bands and dashed drop lines looks like a sectional model in an architect's lobby. A's version looks like two trays.
+- **Light and contact:** B's soft contact shadows under furniture give it material weight that A lacks.
+- **Rulers:** the plinth with rulers is the single best "drafting mat" move in either version.
+
+### Judgement 2: 2-second data read
+
+**Split decision.**
+
+- **Room heat: A wins.** A's full-floor washes (Kitchen and Bathrooms salmon, Harbour, Summit and Reception peach) answer "which rooms are hot" instantly. B moved most of the heat into thin orange perimeter lines (Open office, Reception, Summit). At a glance those read as decoration. They also contradict the legend, which says "Room shading".
+- **Room names and counts: B wins.** "Kitchen 2", "Bathrooms 2" and "Summit 1" are faster than decoding wash intensity against a three-swatch legend. This is the best data change in B.
+- **Pins: tie, with a lean to A.** A's white dot is a cleaner target. B's 10px glyph inside the pin head (drop, bolt, thermometer) turns to mush at overview zoom, so the glyph adds nothing until you zoom in.
+
+**Yes, the extra detail hurts legibility in B,** in the specific places listed under faults below.
+
+## (2) What works
+
+- **B's count badges on labels.** They make the legend almost unnecessary.
+- **B's navy "Level 1 / Level 2" chips.** They anchor the stacked view far better than A's white chips, which disappear into the white walls.
+- **B's dashed vertical leader lines between floors.** They read as "the same building, lifted" with no explanation. This sets up the x-ray beat well.
+- **The blue selected-room line and the pin ring.** They are identical and clean in both versions.
+- **The overall palette in both.** The white card model on a pale blue mat is calm and on-system, with nothing whimsical in it.
+
+## (3) Faults, ranked by how much a viewer would notice
+
+1. **B: heat became lines instead of a wash.** Now three line systems share the floor: orange heat, green note and blue selection. In B's Kitchen, the orange and green lines run side by side along the left wall and read as one striped border, so the room-memory mark is lost.
+   - Fix: remove the orange perimeter lines entirely.
+   - Restore A's floor wash at A's strength:
+     - Amber `#f5a524` at about 35% on the floor.
+     - Orange `#ef7a2e` at about 40% on the floor.
+     - Big rooms such as Open office at about 18%.
+   - Lines then mean only two things: blue is selected, green is remembered.
+
+2. **B: dark furniture values compete with the pins.** The near-black monitors and brown/black chair bases in Open office form a grid of high-contrast dots. At a glance they read as a field of markers, and the amber pin in Open office is the hardest pin to find in any of the six frames.
+   - Fix: re-tone chair bases and monitors to `#8a97ab` or lighter (about `#9aa5b6`).
+   - Cap furniture darkness so that nothing in the model is darker than the wall tops. Only the pins and the server racks should be allowed below that value. Lightening the racks a step would also help.
+
+3. **B: glyphs inside the pins at overview zoom.**
+   - Fix: show the white dot at overview, as A does, at 7px with a white fill.
+   - Swap to the glyph only when the camera distance is under about 60% of the overview distance (the close-up), or on hover and selection.
+
+4. **B: rulers collide with the chrome and the frame edge.**
+   - In the selected view, a "20…" fragment peeks out from under the legend pill.
+   - In the Level 1 view, "12 m" is clipped at the right edge.
+   - Fix: fade the rulers out below the close-up distance threshold. In the overview, keep every ruler label at least 32px inside the canvas and clear of the floating panels.
+
+5. **Both: labels poke out from under the room panel.** In the selected views you can see "arb" in A, and "C" plus a ghosted "Harbour" in B.
+   - Fix: hide any label whose screen rect intersects a floating panel, with a 120ms fade.
+
+6. **Both, worse in A: Level 1 heat is invisible in the both-floors view.**
+   - Fix: give Level 1 room washes plus a 1px wall-top tint in the heat colour, so the lower floor still reports its state under the slab.
+
+7. **A: the model looks like a placeholder next to the product's ambition.** The blocky furniture and blank facades are the reason A cannot be the homepage frame. This one does not need fixing, because B already solves it.
+
+## (4) One wow idea
+
+**Make the plinth tell the time, in the both-floors view.**
+
+- The dimension rulers on B's plinth already say "architectural". When the floors lift, tick the 20 m ruler from 0 to 20 in sync with the lift, using `--ease-snap` and 900ms.
+- At the same moment, drop the room count badges in with a stagger (40ms per label) as each floor settles.
+
+The viewer then sees the building measure itself and then report itself in one physical gesture. That is the frame for the cover of the demo video.
+
+## (5) Camera-readiness
+
+| Version | Score | Notes |
+|---|---|---|
+| **A** | 6/10 | Fully legible, but forgettable as a model. |
+| **B** | 7/10 as shot | The heat lines and dark chair bases cost it the glance. |
+| **B with fixes 1–3** | about 8.5/10 | |
+
+**Ship B,** with the heat wash restored, the furniture tones lightened and the pin glyphs gated to close zoom.
+opus exit 0
