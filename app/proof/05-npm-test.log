@@ -1,0 +1,54 @@
+
+> office-map@0.1.0 test
+> node --test "test/*.test.mjs"
+
+✔ JQL reads one project, newest first, and refuses anything that is not a project key (0.815458ms)
+✔ property path is the issue property endpoint, key escaped (0.071833ms)
+✔ JSM status categories map to the three map states; the pill keeps Jira's own name (0.272083ms)
+✔ a stored spot is used only if the room exists and x, z are numbers (0.071042ms)
+✔ pin colour guess from the words; unknown words are Other (0.9485ms)
+✔ requests from the search become tickets with their spots; no spot means "Place on map" (0.577625ms)
+✔ pages through the search with nextPageToken (0.561917ms)
+✔ if Jira ignores `properties` in the search, each spot is read from the issue (0.271375ms)
+✔ placing writes officeMap.location, and the next load (a reload) shows the pin (0.229792ms)
+✔ a spot outside the plan is refused before any call (0.267708ms)
+✔ Jira errors come back in words, with the HTTP status (0.322334ms)
+✔ scopes: read and write Jira work, app storage, nothing else (0.714208ms)
+✔ officeMap.location is indexed for JQL: room, x, z (0.186333ms)
+✔ src/index.js loads and exports a resolver handler (6.808791ms)
+✔ loads the prototype office: 25 requests, labelled, "Sample:" summaries, spots, the same statuses (56.304333ms)
+✔ FAC-137 (room only in the prototype) lands in the Kitchen at its centre, so Kitchen plumbing stays a cluster of 3 (6.769958ms)
+✔ undo deletes exactly the 25 it created; real requests survive, including look-alikes (21.365791ms)
+✔ a stale key (deleted by hand already) is skipped, not an error, and nothing else is touched (15.560833ms)
+✔ being listed is not enough: lost label, lost mark, mark from another load, lost "Sample: " prefix or moved project means kept (14.687375ms)
+✔ a tampered list naming real requests deletes nothing, even one that says labelled:false (7.198833ms)
+✔ a batch for another project, or a malformed one, counts as no batch (0.48325ms)
+✔ a failed delete stays on the list so the next undo tries again (22.332125ms)
+✔ loading twice is refused while sample requests exist (9.253583ms)
+✔ two loads at once: never two batches of 25, and undo leaves nothing behind (351.457625ms)
+✔ the pending marker: the batch is written before the first request is created (7.524916ms)
+✔ transitions come from the workflow: a resolution screen is filled, a two-step workflow is walked (19.101708ms)
+✔ a workflow with no Done status: the requests are still created and the ones to resolve stay open, named (7.414625ms)
+✔ no Labels field on the create screen: the label is added with an edit, and undo works as usual (12.396458ms)
+✔ a project that will not take the label at all: load refused, everything it made deleted, nothing left listed (7.630583ms)
+✔ label refused AND some deletes refused: says how many remain and that Remove will not delete them (19.731541ms)
+✔ one label edit refused plus a refused delete elsewhere: the labelled leftover is removed by undo, the unlabelled one never deleted (19.746416ms)
+✔ a field the sample cannot fill: refused before anything is created (4.629291ms)
+✔ partly failed bulk create: the ones made are listed and mapped to the right sample request (8.91175ms)
+✔ storage fails after create: every request just created is deleted again, and the message says so (7.459542ms)
+✔ storage fails AND some deletes are refused (403): the message counts what remains and says it is not listed (6.016083ms)
+✔ storage fails once, deletes refused: what remains stays listed and a later undo removes it (15.364041ms)
+✔ issue type: Service request first, never a sub-task (0.259083ms)
+✔ the lock: two loads begun at once, exactly one gets it; it is written with FAIL_IF_EXISTS and a TTL (58.265542ms)
+✔ a load is refused while any batch exists; an undo is not (11.397291ms)
+✔ batches live under their own keys: a second batch never overwrites the first (72.815917ms)
+✔ only the lock holder releases it (12.232291ms)
+✔ refuses bad input: another project than the page, malformed batches, no labelled flag kept (2.122625ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 730.537958

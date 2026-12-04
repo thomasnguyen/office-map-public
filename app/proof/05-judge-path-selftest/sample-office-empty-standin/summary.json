@@ -1,0 +1,79 @@
+{
+  "target": "http://localhost:60876/?standin=empty",
+  "finishedAt": "2026-12-04T04:44:38.815Z",
+  "appFrame": "http://127.0.0.1:60875/?standin=empty",
+  "fps": 2,
+  "source": "jira",
+  "sourceText": "FAC has no requests yet (local stand-in, not a site)",
+  "placed": {
+    "skipped": "every open request already has a spot"
+  },
+  "sampleOffice": {
+    "before": {
+      "total": 0,
+      "sample": 0,
+      "real": 0,
+      "recorded": 0,
+      "realKeys": [],
+      "sampleRows": 0,
+      "text": "FAC has no requests yet (local stand-in, not a site)"
+    },
+    "loaded": {
+      "total": 25,
+      "sample": 25,
+      "real": 0,
+      "recorded": 25,
+      "realKeys": [],
+      "sampleRows": 14,
+      "text": "FAC requests from Jira (local stand-in, not a site) · 25 sample"
+    },
+    "loadMessage": "Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow.",
+    "after": {
+      "total": 0,
+      "sample": 0,
+      "real": 0,
+      "recorded": 0,
+      "realKeys": [],
+      "sampleRows": 0,
+      "text": "FAC has no requests yet (local stand-in, not a site)"
+    },
+    "undoMessage": "Deleted 25 sample requests. Other FAC requests weren't touched."
+  },
+  "shots": [
+    {
+      "file": "01-queue-page-office-map.png",
+      "note": "Office Map on the queue page, Level 1, 2 fps"
+    },
+    {
+      "file": "02-level-2.png",
+      "note": "clicked \"Level 2\""
+    },
+    {
+      "file": "03-both-floors.png",
+      "note": "clicked \"Both floors\""
+    },
+    {
+      "file": "04-back-to-level-1.png",
+      "note": "clicked \"Level 1\""
+    },
+    {
+      "file": "05-sample-loaded.png",
+      "note": "\"Load sample office\": FAC requests from Jira (local stand-in, not a site) · 25 sample"
+    },
+    {
+      "file": "06-sample-both-floors.png",
+      "note": "the sample office, both floors"
+    },
+    {
+      "file": "07-confirm-remove.png",
+      "note": "asks first: \"Delete 25 sample requests from FAC?\""
+    },
+    {
+      "file": "08-sample-removed.png",
+      "note": "after undo: FAC has no requests yet (local stand-in, not a site)"
+    }
+  ],
+  "failures": [],
+  "appConsoleErrors": [],
+  "hostPageConsoleErrors": 1
+}

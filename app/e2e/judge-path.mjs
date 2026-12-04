@@ -3,12 +3,15 @@
 // unplaced request on the map, then reload and check the pin is still there.
 // On Jira the pin is written to the request's officeMap.location issue property; outside Jira (the
 // self-test) the app runs on sample data and keeps the spot in the browser.
+// With --sample-office it then clicks "Load sample office", checks the sample requests arrive labelled
+// as sample, clicks "Remove sample requests", confirms, and checks only those went: the project's other
+// requests are the same before and after. This creates and deletes issues on the site.
 // Writes numbered 1440x900 screenshots and summary.json to --out.
 // Exits 1 on a console error from the app, a missing element or a login wall.
 // Exits 0 with no shots if there's no saved login yet (run save-session.mjs first).
 //
 //   node app/e2e/judge-path.mjs --out <dir> [--site dev|demo] [--project FAC] [--url <page>]
-//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>]
+//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office]
 //
 // --strict also fails on console errors from Jira's own page, not only from the Office Map frame.
 import { chromium } from 'playwright'
@@ -17,7 +20,7 @@ import { resolve } from 'node:path'
 import { parseArgs, queuePageUrl, DEFAULT_AUTH } from './lib.mjs'
 
 const args = parseArgs(process.argv.slice(2), {
-  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str',
+  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool',
 })
 if (!args.out) { console.error('usage: judge-path.mjs --out <dir> [--site dev|demo]'); process.exit(2) }
 const outDir = resolve(args.out)
@@ -97,6 +100,7 @@ let fps = null
 let source = null
 let sourceText = null
 let placed = null
+let sampleOffice = null
 console.log(`Judge path: ${target}`)
 await step('open-queue-page', async () => {
   await page.goto(target, { waitUntil: 'domcontentloaded', timeout })
@@ -133,7 +137,84 @@ await (async () => {
   }
   return true
 })() &&
-await placeAndReload()
+await placeAndReload() &&
+(!args['sample-office'] || await loadAndUndoSample())
+
+/** The data tag's numbers and the keys of the real (not sample) requests in the queue right now. */
+async function snapshot() {
+  const tag = app.locator('[data-testid="data-source"]')
+  const panel = app.locator('[data-testid="sample-office"]')
+  const realKeys = await app.locator('.queue li').evaluateAll((lis) =>
+    lis.filter((li) => !li.querySelector('.sample-tag')).map((li) => li.getAttribute('data-key')).sort())
+  const sampleRows = await app.locator('.queue li:has(.sample-tag)').count()
+  const total = Number(await tag.getAttribute('data-count'))
+  const sample = Number(await tag.getAttribute('data-sample'))
+  return { total, sample, real: total - sample, recorded: Number(await panel.getAttribute('data-sample-count')), realKeys, sampleRows, text: (await tag.textContent()).trim() }
+}
+
+/** Wait for the sample panel to finish whatever it's doing, then for the tag to show `sample` sample requests. */
+async function settle(sample) {
+  await app.waitForFunction((want) => {
+    const p = document.querySelector('[data-testid="sample-office"]')
+    const t = document.querySelector('[data-testid="data-source"]')
+    if (!p || p.getAttribute('data-busy') !== 'idle') return false
+    if (p.querySelector('.sample-msg.is-error')) return true // shown below as the failure
+    return t && t.getAttribute('data-source') === 'jira' &&
+      (want === null ? Number(t.getAttribute('data-sample')) > 0 : Number(t.getAttribute('data-sample')) === want)
+  }, sample, { timeout: Math.max(timeout, 180_000) })
+  const err = app.locator('[data-testid="sample-office"] .sample-msg.is-error span')
+  if (await err.count()) throw new Error(`the app says: ${(await err.textContent()).trim()}`)
+}
+
+/** "Load sample office", look, "Remove sample requests", confirm, check only the sample went. */
+async function loadAndUndoSample() {
+  sampleOffice = {}
+  const panel = app.locator('[data-testid="sample-office"]')
+  const ok = await step('load-sample-office', async () => {
+    await panel.waitFor({ timeout: 20_000 })
+    if (Number(await panel.getAttribute('data-sample-count')) > 0) {
+      throw new Error(`the project already has ${await panel.getAttribute('data-sample-count')} sample requests from Office Map; remove them in the app first`)
+    }
+    // the history toggle isn't on: the queue lists open requests, so compare open real requests by key
+    sampleOffice.before = await snapshot()
+    await app.getByRole('button', { name: 'Load sample office', exact: true }).click({ timeout: 10_000 })
+    await settle(null)
+    sampleOffice.loaded = await snapshot()
+    sampleOffice.loadMessage = (await panel.locator('.sample-msg span').textContent().catch(() => '')).trim()
+    const { before, loaded } = sampleOffice
+    if (loaded.real !== before.real) throw new Error(`real requests went from ${before.real} to ${loaded.real} while loading`)
+    if (loaded.sample !== loaded.recorded) throw new Error(`${loaded.sample} sample requests on the map but ${loaded.recorded} recorded`)
+    if (JSON.stringify(loaded.realKeys) !== JSON.stringify(before.realKeys)) throw new Error('the open real requests changed while loading')
+    // every sample row says so, in its tag and its summary
+    const unlabelled = await app.locator('.queue li:has(.sample-tag) .summary').evaluateAll((els) => els.filter((e) => !e.textContent.startsWith('Sample: ')).length)
+    if (unlabelled) throw new Error(`${unlabelled} sample rows without "Sample:" in the summary`)
+    console.log(`  loaded: ${loaded.sample} sample requests next to ${loaded.real} others. ${sampleOffice.loadMessage}`)
+    await page.waitForTimeout(2500) // let the pins drop
+    await shot('sample-loaded', `"Load sample office": ${loaded.text}`)
+    await app.getByRole('tab', { name: 'Both floors', exact: true }).click({ timeout: 10_000 })
+    await page.waitForTimeout(2000)
+    await shot('sample-both-floors', 'the sample office, both floors')
+    await app.getByRole('tab', { name: 'Level 1', exact: true }).click({ timeout: 10_000 })
+  })
+  if (!ok) return false
+  return step('undo-sample-office', async () => {
+    await app.getByRole('button', { name: 'Remove sample requests', exact: true }).click({ timeout: 10_000 })
+    const dialog = app.getByRole('alertdialog')
+    await dialog.waitFor({ timeout: 10_000 })
+    await shot('confirm-remove', `asks first: "${(await dialog.locator('#sample-confirm-q').textContent()).trim()}"`)
+    await dialog.getByRole('button', { name: /^Delete \d+ sample requests?$/ }).click({ timeout: 10_000 })
+    await settle(0)
+    sampleOffice.after = await snapshot()
+    sampleOffice.undoMessage = (await panel.locator('.sample-msg span').textContent().catch(() => '')).trim()
+    const { before, after } = sampleOffice
+    if (after.recorded !== 0) throw new Error(`${after.recorded} sample requests still recorded after undo`)
+    if (after.real !== before.real) throw new Error(`real requests went from ${before.real} to ${after.real} after undo`)
+    if (JSON.stringify(after.realKeys) !== JSON.stringify(before.realKeys)) throw new Error(`open real requests changed: ${before.realKeys} -> ${after.realKeys}`)
+    console.log(`  removed: ${sampleOffice.undoMessage} ${after.real} other requests, same as before.`)
+    await page.waitForTimeout(1500)
+    await shot('sample-removed', `after undo: ${after.text}`)
+  })
+}
 
 /** "Place on map" on the first request without a spot, click the floor, wait for the save, reload, check. */
 async function placeAndReload() {
@@ -189,7 +270,7 @@ const blocking = errors.filter((e) => args.strict || fromApp(e) || (app && app =
 const hostNoise = errors.filter((e) => !blocking.includes(e))
 
 const summary = {
-  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed,
+  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice,
   shots, failures, appConsoleErrors: blocking, hostPageConsoleErrors: hostNoise.length,
 }
 writeFileSync(resolve(outDir, 'summary.json'), JSON.stringify(summary, null, 2))

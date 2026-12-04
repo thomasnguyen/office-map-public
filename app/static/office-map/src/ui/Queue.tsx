@@ -1,7 +1,8 @@
 // The request list beside the map, ported from the prototype's queue: open requests first (the ones
 // with no spot at the top, each with "Place on map"), resolved ones when history is on.
 import { useMemo, useState, type CSSProperties } from 'react'
-import { CATEGORIES, STATUS_LABEL, ageLabel, type Category, type Ticket } from '../data/tickets'
+import { CATEGORIES, SEED_TICKETS, STATUS_LABEL, ageLabel, type Category, type Ticket } from '../data/tickets'
+import { SAMPLE_LABEL } from '../data/sample'
 import { computeInsights, roomLabel } from '../insights'
 import { useStore } from '../store'
 import { BoltIcon, ChairIcon, ChevronLeftIcon, DropletIcon, MailIcon, MonitorIcon, PinIcon, SprayBottleIcon, ThermometerIcon } from './icons'
@@ -96,6 +97,11 @@ export function Queue() {
                 </div>
                 <div className="summary">{t.summary}</div>
                 <div className="meta">
+                  {t.sample && (
+                    <span className="sample-tag" title={`Made up by "Load sample office" (label ${SAMPLE_LABEL})`}>
+                      Sample
+                    </span>
+                  )}
                   <span className="where">{roomLabel(t.roomId)}</span> · {saving[t.key] ? 'saving…' : ageLabel(t.daysAgo)}
                   {t.participants > 0 && <span className="plus"> · {people(t.participants)}</span>}
                 </div>
@@ -116,7 +122,96 @@ export function Queue() {
           })}
         </ul>
       )}
+      {open && <SampleOffice />}
     </aside>
+  )
+}
+
+/**
+ * "Load sample office" for an empty (or any) project, and its undo. The undo asks first, and deletes
+ * only the requests the app created (see data/sample.ts for the guard).
+ */
+function SampleOffice() {
+  const source = useStore((s) => s.source)
+  const key = useStore((s) => s.projectKey)
+  const empty = useStore((s) => s.tickets.length === 0)
+  const count = useStore((s) => s.sampleCount)
+  const busy = useStore((s) => s.sampleBusy)
+  const progress = useStore((s) => s.sampleProgress)
+  const msg = useStore((s) => s.sampleMessage)
+  const error = useStore((s) => s.sampleError)
+  const batches = useStore((s) => s.sampleBatches)
+  const pending = useStore((s) => s.samplePending)
+  const dismiss = useStore((s) => s.dismissSample)
+  const jiraError = useStore((s) => s.jiraError)
+  const loadSample = useStore((s) => s.loadSample)
+  const removeSample = useStore((s) => s.removeSample)
+  const [confirming, setConfirming] = useState(false)
+  if (source !== 'jira' || !key) return null
+  const many = (n: number) => (n === 1 ? '1 sample request' : `${n} sample requests`)
+  return (
+    <section className={`sample-office ${empty && !count ? 'is-empty' : ''}`} data-testid="sample-office" data-sample-count={count} data-busy={busy ?? 'idle'}>
+      {busy ? (
+        <p className="sample-progress" role="status">
+          <span className="spinner" aria-hidden /> {progress}
+        </p>
+      ) : confirming ? (
+        <div className="sample-confirm" role="alertdialog" aria-labelledby="sample-confirm-q" aria-describedby="sample-confirm-d">
+          <p id="sample-confirm-q">
+            <b>Delete {many(count)} from {key}?</b>
+          </p>
+          <p id="sample-confirm-d">
+            A request is deleted only if Office Map created it, it is labelled <code>{SAMPLE_LABEL}</code> and its summary starts with "Sample:". Every
+            other {key} request stays as it is.
+          </p>
+          <div className="sample-btns">
+            <button
+              className="danger small"
+              onClick={() => {
+                setConfirming(false)
+                void removeSample()
+              }}
+            >
+              Delete {many(count)}
+            </button>
+            <button className="ghost small" onClick={() => setConfirming(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : pending ? (
+        <p role="status">A sample office is being loaded or removed in {key} right now, maybe in another tab. Reload in a minute.</p>
+      ) : count > 0 || batches > 0 ? (
+        <>
+          <p>
+            {count > 0
+              ? `${many(count)} from Office Map ${count === 1 ? 'is' : 'are'} in ${key}. Their summaries start with "Sample:".`
+              : `An earlier sample load in ${key} didn't finish. Remove clears it.`}
+          </p>
+          <button className="ghost small" onClick={() => setConfirming(true)}>
+            Remove sample requests
+          </button>
+        </>
+      ) : (
+        <>
+          <p>
+            {empty && !jiraError ? <b>{key} has no requests yet. </b> : null}
+            Load a sample office to see how the map works: {SEED_TICKETS.length} made-up requests in {key}, each labelled sample. "Remove sample requests" takes them out again, after you confirm.
+          </p>
+          <button className={empty ? 'primary small' : 'ghost small'} onClick={() => void loadSample()}>
+            Load sample office
+          </button>
+        </>
+      )}
+      {(error || msg) && !busy && !confirming && (
+        <div className={error ? 'sample-msg is-error' : 'sample-msg'} role={error ? 'alert' : 'status'}>
+          <span>{error ?? msg}</span>
+          <button className="link-btn" onClick={dismiss}>
+            Dismiss
+          </button>
+        </div>
+      )}
+    </section>
   )
 }
 

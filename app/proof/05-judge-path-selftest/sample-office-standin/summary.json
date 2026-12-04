@@ -1,0 +1,105 @@
+{
+  "target": "http://localhost:60876/?standin",
+  "finishedAt": "2026-12-04T04:44:05.379Z",
+  "appFrame": "http://127.0.0.1:60875/?standin=",
+  "fps": 3,
+  "source": "jira",
+  "sourceText": "FAC requests from Jira (local stand-in, not a site)",
+  "placed": {
+    "key": "FAC-1",
+    "where": "Level 1 · Open office",
+    "afterReload": "Level 1 · Open office"
+  },
+  "sampleOffice": {
+    "before": {
+      "total": 3,
+      "sample": 0,
+      "real": 3,
+      "recorded": 0,
+      "realKeys": [
+        "FAC-1",
+        "FAC-2",
+        "FAC-3"
+      ],
+      "sampleRows": 0,
+      "text": "FAC requests from Jira (local stand-in, not a site)"
+    },
+    "loaded": {
+      "total": 28,
+      "sample": 25,
+      "real": 3,
+      "recorded": 25,
+      "realKeys": [
+        "FAC-1",
+        "FAC-2",
+        "FAC-3"
+      ],
+      "sampleRows": 14,
+      "text": "FAC requests from Jira (local stand-in, not a site) · 25 sample"
+    },
+    "loadMessage": "Added 25 sample requests to FAC. 11 moved to a Done status through FAC's workflow.",
+    "after": {
+      "total": 3,
+      "sample": 0,
+      "real": 3,
+      "recorded": 0,
+      "realKeys": [
+        "FAC-1",
+        "FAC-2",
+        "FAC-3"
+      ],
+      "sampleRows": 0,
+      "text": "FAC requests from Jira (local stand-in, not a site)"
+    },
+    "undoMessage": "Deleted 25 sample requests. Other FAC requests weren't touched."
+  },
+  "shots": [
+    {
+      "file": "01-queue-page-office-map.png",
+      "note": "Office Map on the queue page, Level 1, 3 fps"
+    },
+    {
+      "file": "02-level-2.png",
+      "note": "clicked \"Level 2\""
+    },
+    {
+      "file": "03-both-floors.png",
+      "note": "clicked \"Both floors\""
+    },
+    {
+      "file": "04-back-to-level-1.png",
+      "note": "clicked \"Level 1\""
+    },
+    {
+      "file": "05-placing.png",
+      "note": "\"Place on map\" on FAC-1: the map asks where it is"
+    },
+    {
+      "file": "06-pin-placed.png",
+      "note": "FAC-1 placed in Level 1 · Open office"
+    },
+    {
+      "file": "07-after-reload.png",
+      "note": "reloaded: FAC-1 is still in Level 1 · Open office"
+    },
+    {
+      "file": "08-sample-loaded.png",
+      "note": "\"Load sample office\": FAC requests from Jira (local stand-in, not a site) · 25 sample"
+    },
+    {
+      "file": "09-sample-both-floors.png",
+      "note": "the sample office, both floors"
+    },
+    {
+      "file": "10-confirm-remove.png",
+      "note": "asks first: \"Delete 25 sample requests from FAC?\""
+    },
+    {
+      "file": "11-sample-removed.png",
+      "note": "after undo: FAC requests from Jira (local stand-in, not a site)"
+    }
+  ],
+  "failures": [],
+  "appConsoleErrors": [],
+  "hostPageConsoleErrors": 2
+}

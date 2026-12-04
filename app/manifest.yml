@@ -2,7 +2,13 @@ modules:
   jiraServiceManagement:queuePage:
     - key: office-map-queue-page
       resource: main
+      resolver:
+        function: resolver
       title: Office Map
+  # app storage for "Load sample office": which requests the app created, per project (src/index.js)
+  function:
+    - key: resolver
+      handler: index.handler
   # Each request's spot on the map is the issue property officeMap.location = { roomId, x, z }.
   # Indexed so JQL can find requests by place: officeMapRoom = "l1-harbour"
   jira:entityProperty:
@@ -26,8 +32,10 @@ permissions:
   scopes:
     # read the project's requests (JQL search) and their map spots
     - read:jira-work
-    # write a request's map spot (PUT issue property)
+    # write a request's map spot (PUT issue property); create, transition and delete sample requests
     - write:jira-work
+    # remember which sample requests the app created, so undo deletes only those (Forge KVS)
+    - storage:app
   content:
     styles:
       - unsafe-inline

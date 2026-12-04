@@ -8,9 +8,14 @@
 // Nothing here touches @forge/bridge: every call goes through the `JiraFetch` it's given, so unit
 // tests run it against a fake Jira (app/test/jira.test.mjs) and the app passes the bridge's requestJira.
 import { ROOMS } from './office.ts'
-import type { Category, Status, Ticket } from './tickets.ts'
+import type { Category, Channel, Status, Ticket } from './tickets.ts'
 
 export const LOCATION_PROPERTY = 'officeMap.location'
+/**
+ * Set only on the requests "Load sample office" creates (see sample.ts): `{ v: 1, category, channel }`.
+ * Office Map is the only thing that writes it, so a request without it is never shown as sample.
+ */
+export const SAMPLE_PROPERTY = 'officeMap.sample'
 /** The Facilities project to read when the page doesn't say which project it's on. */
 export const DEFAULT_PROJECT_KEY = 'FAC'
 /** Pages of 100; a facilities queue bigger than this needs a filter, not a map. */
@@ -38,7 +43,7 @@ export class JiraError extends Error {
   }
 }
 
-const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' }
+export const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' }
 const FIELDS = ['summary', 'status', 'created', 'reporter', 'issuetype']
 
 /** Jira project keys are letters, digits and underscores, starting with a letter. */
@@ -56,7 +61,7 @@ export function searchBody(projectKey: string, nextPageToken?: string) {
   return {
     jql: requestsJql(projectKey),
     fields: FIELDS,
-    properties: [LOCATION_PROPERTY],
+    properties: [LOCATION_PROPERTY, SAMPLE_PROPERTY],
     maxResults: 100,
     ...(nextPageToken ? { nextPageToken } : {}),
   }
@@ -121,14 +126,26 @@ interface JiraIssue {
   properties?: Record<string, unknown>
 }
 
+const CATEGORY_IDS = new Set<string>(['hvac', 'plumbing', 'electrical', 'cleaning', 'av', 'furniture', 'other'])
+
+/** The marker on a sample request, checked. Anything else (missing, hand-edited) means "not sample". */
+export function parseSampleMarker(raw: unknown): { category: Category; channel: Channel } | null {
+  if (!raw || typeof raw !== 'object') return null
+  const { v, category, channel } = raw as Record<string, unknown>
+  if (v !== 1 || typeof category !== 'string' || !CATEGORY_IDS.has(category)) return null
+  return { category: category as Category, channel: channel === 'email' ? 'email' : 'portal' }
+}
+
 export function issueToTicket(issue: JiraIssue, now: number, location: PinLocation | null): Ticket {
   const f = issue.fields ?? {}
   const created = f.created ? Date.parse(f.created) : NaN
   const summary = f.summary ?? '(no summary)'
+  const sample = parseSampleMarker(issue.properties?.[SAMPLE_PROPERTY])
   return {
     key: issue.key,
     summary,
-    category: guessCategory(`${f.issuetype?.name ?? ''} ${summary}`),
+    // a sample request keeps the kind of problem it had in the sample office; a real one gets the guess
+    category: sample?.category ?? guessCategory(`${f.issuetype?.name ?? ''} ${summary}`),
     status: statusOf(f.status),
     statusName: f.status?.name,
     roomId: location?.roomId ?? null,
@@ -138,11 +155,12 @@ export function issueToTicket(issue: JiraIssue, now: number, location: PinLocati
     reporter: f.reporter?.displayName ?? 'Unknown',
     // not read yet: JSM keeps request participants in a site-specific custom field
     participants: 0,
-    channel: 'portal',
+    channel: sample?.channel ?? 'portal',
+    ...(sample ? { sample: true } : {}),
   }
 }
 
-async function fail(res: JiraResponse, what: string): Promise<never> {
+export async function fail(res: JiraResponse, what: string): Promise<never> {
   let detail = ''
   try {
     const body = (await res.json()) as { errorMessages?: string[]; errors?: Record<string, string> }

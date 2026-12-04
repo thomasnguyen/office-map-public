@@ -1,0 +1,12 @@
+Judge path: https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449
+  data: FAC requests from Jira
+  01-queue-page-office-map.png  Office Map on the queue page, Level 1, 9 fps
+  02-level-2.png  clicked "Level 2"
+  03-both-floors.png  clicked "Both floors"
+  04-back-to-level-1.png  clicked "Level 1"
+  05-placing.png  "Place on map" on FAC-271: the map asks where it is
+  06-pin-placed.png  FAC-271 placed in Level 1 · Open office
+  07-after-reload.png  reloaded: FAC-271 is still in Level 1 · Open office
+FAIL load-sample-office: the app says: The sample office wasn't added. There was an error invoking the function - out_namespaceObject is not a constructor
+(12 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+FAIL: 7 screenshots in factory/state/lanes/05-sample-office/app/proof/05-judge-path-demo, 1 failed steps, 0 failing console errors

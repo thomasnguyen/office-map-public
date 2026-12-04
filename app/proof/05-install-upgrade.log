@@ -1,0 +1,8 @@
+# forge install list after deploying 4.2.0 (no scope change since 4.0.0, so no upgrade needed).
+# 4.0.0 added storage:app; both installs were upgraded then with: forge install --upgrade --non-interactive --site <site> --product jira -e development -> "Upgrade complete!" on both.
+│ 7a1105c4-48c6-4cef-a6dc-6312de4493af │ development │ Site         │ one-atlas-mxlo.atlassian.net: Jira            │ 4       │ Up-to-date │
+├──────────────────────────────────────┼─────────────┼──────────────┼───────────────────────────────────────────────┼─────────┼────────────┤
+│ a3c0743a-b738-4bc6-b600-07533e1f01ff │ development │ Site         │ thomassworkspace-38857794.atlassian.net: Jira │ 4       │ Up-to-date │
+└──────────────────────────────────────┴─────────────┴──────────────┴───────────────────────────────────────────────┴─────────┴────────────┘
+
+View the full list in the developer console: https://developer.atlassian.com/console/myapps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/monitoring/installations
