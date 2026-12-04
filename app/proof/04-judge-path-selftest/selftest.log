@@ -1,0 +1,75 @@
+ok   app-in-iframe: exit 0 (want 0), 7 screenshots (want 7)
+       Judge path: http://localhost:57989/
+         data: Sample data
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+         05-placing.png  "Place on map" on FAC-138: the map asks where it is
+         06-pin-placed.png  FAC-138 placed in Level 1 · Open office
+         07-after-reload.png  reloaded: FAC-138 is still in Level 1 · Open office
+       (2 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+       PASS: 7 screenshots in /tmp/jp04-selftest2/app-in-iframe, 0 failed steps, 0 failing console errors
+ok   host-error-strict: exit 1 (want 1), 7 screenshots
+       Judge path: http://localhost:57989/
+         data: Sample data
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+         05-placing.png  "Place on map" on FAC-138: the map asks where it is
+         06-pin-placed.png  FAC-138 placed in Level 1 · Open office
+         07-after-reload.png  reloaded: FAC-138 is still in Level 1 · Open office
+       FAIL: 7 screenshots in /tmp/jp04-selftest2/host-error-strict, 0 failed steps, 2 failing console errors
+       console console: selftest: host page noise  (http://localhost:57989/)
+       console console: selftest: host page noise  (http://localhost:57989/)
+ok   app-console-error: exit 1 (want 1), 7 screenshots
+       Judge path: http://localhost:57989/?inject=consoleError
+         data: Sample data
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+         05-placing.png  "Place on map" on FAC-138: the map asks where it is
+         06-pin-placed.png  FAC-138 placed in Level 1 · Open office
+         07-after-reload.png  reloaded: FAC-138 is still in Level 1 · Open office
+       (2 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+       FAIL: 7 screenshots in /tmp/jp04-selftest2/app-console-error, 0 failed steps, 2 failing console errors
+       console console: selftest: error inside the app frame  (http://127.0.0.1:57988/?inject=consoleError)
+       console console: selftest: error inside the app frame  (http://127.0.0.1:57988/?inject=consoleError)
+ok   app-throws-string: exit 1 (want 1), 7 screenshots
+       Judge path: http://localhost:57989/?inject=throwString
+         data: Sample data
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+         05-placing.png  "Place on map" on FAC-138: the map asks where it is
+         06-pin-placed.png  FAC-138 placed in Level 1 · Open office
+         07-after-reload.png  reloaded: FAC-138 is still in Level 1 · Open office
+       (2 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+       FAIL: 7 screenshots in /tmp/jp04-selftest2/app-throws-string, 0 failed steps, 2 failing console errors
+       console exception: string thrown in the app frame  (http://127.0.0.1:57988/?inject=throwString)
+       console exception: string thrown in the app frame  (http://127.0.0.1:57988/?inject=throwString)
+ok   app-404-other-origin: exit 1 (want 1), 7 screenshots
+       Judge path: http://localhost:57989/?inject=cross404
+         data: Sample data
+         01-queue-page-office-map.png  Office Map on the queue page, Level 1, 2 fps
+         02-level-2.png  clicked "Level 2"
+         03-both-floors.png  clicked "Both floors"
+         04-back-to-level-1.png  clicked "Level 1"
+         05-placing.png  "Place on map" on FAC-138: the map asks where it is
+         06-pin-placed.png  FAC-138 placed in Level 1 · Open office
+         07-after-reload.png  reloaded: FAC-138 is still in Level 1 · Open office
+       (2 console errors from the host page outside Office Map, not counted. --strict fails on them.)
+       FAIL: 7 screenshots in /tmp/jp04-selftest2/app-404-other-origin, 0 failed steps, 2 failing console errors
+       console console: Failed to load resource: the server responded with a status of 404 (Not Found)  (http://localhost:57989/selftest-missing-on-another-origin.png)
+       console console: Failed to load resource: the server responded with a status of 404 (Not Found)  (http://localhost:57989/selftest-missing-on-another-origin.png)
+ok   missing-canvas: exit 1 (want 1), 0 screenshots
+       Judge path: http://localhost:57989/no-canvas
+       FAIL: 0 screenshots in /tmp/jp04-selftest2/missing-canvas, 1 failed steps, 0 failing console errors
+       FAIL office-map-renders: no visible 3D canvas in any frame after 5000 ms
+ok   no-auth: exit 0 (want 0), 0 screenshots (want 0)
+       No saved login at /tmp/jp04-selftest2/does-not-exist.json; skipping the judge path (no screenshots).
+       Log in once with: node app/e2e/save-session.mjs --site dev
+SELFTEST PASS: output in /tmp/jp04-selftest2

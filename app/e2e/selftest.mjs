@@ -66,7 +66,7 @@ const emptyAuth = join(outRoot, 'empty-auth.json')
 await writeFile(emptyAuth, JSON.stringify({ cookies: [], origins: [] }))
 const jp = resolve(here, 'judge-path.mjs')
 const cases = [
-  { name: 'app-in-iframe', url: `${hostUrl}/`, auth: emptyAuth, wantExit: 0, wantShots: 4 },
+  { name: 'app-in-iframe', url: `${hostUrl}/`, auth: emptyAuth, wantExit: 0, wantShots: 7, wantText: 'still in Level 1' },
   { name: 'host-error-strict', url: `${hostUrl}/`, auth: emptyAuth, wantExit: 1, wantText: 'selftest: host page noise', extra: ['--strict'] },
   { name: 'app-console-error', url: `${hostUrl}/?inject=consoleError`, auth: emptyAuth, wantExit: 1, wantText: 'selftest: error inside the app frame' },
   { name: 'app-throws-string', url: `${hostUrl}/?inject=throwString`, auth: emptyAuth, wantExit: 1, wantText: 'string thrown in the app frame' },

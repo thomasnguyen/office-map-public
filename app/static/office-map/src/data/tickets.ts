@@ -4,7 +4,7 @@
 // x/z are plan metres. A request from the map has an exact spot; one raised by email has
 // only a room (from the Location field) or nothing, and an agent places it.
 
-export type Category = 'hvac' | 'plumbing' | 'electrical' | 'cleaning' | 'av' | 'furniture'
+export type Category = 'hvac' | 'plumbing' | 'electrical' | 'cleaning' | 'av' | 'furniture' | 'other'
 export type Status = 'open' | 'progress' | 'done'
 export type Channel = 'portal' | 'email' | 'rovo'
 
@@ -13,6 +13,8 @@ export interface Ticket {
   summary: string
   category: Category
   status: Status
+  /** the request's own status name from Jira (real requests only); the pill shows it */
+  statusName?: string
   roomId: string | null
   x: number | null
   z: number | null
@@ -30,6 +32,7 @@ export const CATEGORIES: Record<Category, { label: string; color: string; noun: 
   cleaning: { label: 'Cleaning', color: '#8e5cd9', noun: 'cleaning' },
   av: { label: 'AV & screens', color: '#e4632a', noun: 'AV' },
   furniture: { label: 'Furniture', color: '#8a6a4a', noun: 'furniture' },
+  other: { label: 'Other', color: '#6b778c', noun: 'other' },
 }
 
 export const STATUS_LABEL: Record<Status, string> = { open: 'Waiting for support', progress: 'In progress', done: 'Resolved' }

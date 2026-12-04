@@ -3,10 +3,31 @@ modules:
     - key: office-map-queue-page
       resource: main
       title: Office Map
+  # Each request's spot on the map is the issue property officeMap.location = { roomId, x, z }.
+  # Indexed so JQL can find requests by place: officeMapRoom = "l1-harbour"
+  jira:entityProperty:
+    - key: office-map-location
+      entityType: issue
+      propertyKey: officeMap.location
+      values:
+        - path: roomId
+          type: string
+          searchAlias: officeMapRoom
+        - path: x
+          type: number
+          searchAlias: officeMapX
+        - path: z
+          type: number
+          searchAlias: officeMapZ
 resources:
   - key: main
     path: static/office-map/build
 permissions:
+  scopes:
+    # read the project's requests (JQL search) and their map spots
+    - read:jira-work
+    # write a request's map spot (PUT issue property)
+    - write:jira-work
   content:
     styles:
       - unsafe-inline

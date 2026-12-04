@@ -38,3 +38,29 @@
   padding: 3px 8px;
   font-variant-numeric: tabular-nums;
 }
+
+/* The request list beside the map: its own scroll inside the fixed-height frame. */
+.queue ul {
+  flex: 1;
+  min-height: 0;
+}
+.queue-error,
+.queue-note {
+  margin: 8px 12px 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.queue-error {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #ffeceb;
+  color: #ae2e24;
+}
+.category-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}

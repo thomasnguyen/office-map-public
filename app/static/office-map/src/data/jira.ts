@@ -1,0 +1,193 @@
+// Real facilities requests from Jira Service Management, and where each one sits on the map.
+//
+// Requests come from the Jira search API (JQL by project key). A request's spot on the map is an
+// issue entity property, `officeMap.location` = { roomId, x, z } in plan metres, so it lives on the
+// request itself and the `jira:entityProperty` module in manifest.yml makes it searchable in JQL
+// (`officeMapRoom = "l1-harbour"`).
+//
+// Nothing here touches @forge/bridge: every call goes through the `JiraFetch` it's given, so unit
+// tests run it against a fake Jira (app/test/jira.test.mjs) and the app passes the bridge's requestJira.
+import { ROOMS } from './office.ts'
+import type { Category, Status, Ticket } from './tickets.ts'
+
+export const LOCATION_PROPERTY = 'officeMap.location'
+/** The Facilities project to read when the page doesn't say which project it's on. */
+export const DEFAULT_PROJECT_KEY = 'FAC'
+/** Pages of 100; a facilities queue bigger than this needs a filter, not a map. */
+export const MAX_REQUESTS = 500
+
+export interface PinLocation {
+  roomId: string
+  x: number
+  z: number
+}
+
+export interface JiraResponse {
+  ok: boolean
+  status: number
+  json(): Promise<unknown>
+  text(): Promise<string>
+}
+export type JiraFetch = (path: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<JiraResponse>
+
+export class JiraError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' }
+const FIELDS = ['summary', 'status', 'created', 'reporter', 'issuetype']
+
+/** Jira project keys are letters, digits and underscores, starting with a letter. */
+export function isProjectKey(key: string): boolean {
+  return /^[A-Z][A-Z0-9_]{0,49}$/.test(key)
+}
+
+export function requestsJql(projectKey: string): string {
+  if (!isProjectKey(projectKey)) throw new Error(`not a Jira project key: ${JSON.stringify(projectKey)}`)
+  return `project = "${projectKey}" ORDER BY created DESC`
+}
+
+/** Body for POST /rest/api/3/search/jql. `properties` asks Jira to return the map spot with each issue. */
+export function searchBody(projectKey: string, nextPageToken?: string) {
+  return {
+    jql: requestsJql(projectKey),
+    fields: FIELDS,
+    properties: [LOCATION_PROPERTY],
+    maxResults: 100,
+    ...(nextPageToken ? { nextPageToken } : {}),
+  }
+}
+
+export function propertyPath(issueKey: string): string {
+  return `/rest/api/3/issue/${encodeURIComponent(issueKey)}/properties/${encodeURIComponent(LOCATION_PROPERTY)}`
+}
+
+const roomIds = new Set(ROOMS.map((r) => r.id))
+
+/**
+ * A stored spot, checked: a known room and finite coordinates. Anything else (a room deleted from the
+ * plan, a hand-edited property) counts as "no spot", so the request shows "Place on map" again.
+ */
+export function parseLocation(raw: unknown): PinLocation | null {
+  if (!raw || typeof raw !== 'object') return null
+  const { roomId, x, z } = raw as Record<string, unknown>
+  if (typeof roomId !== 'string' || !roomIds.has(roomId)) return null
+  if (typeof x !== 'number' || typeof z !== 'number' || !Number.isFinite(x) || !Number.isFinite(z)) return null
+  return { roomId, x, z }
+}
+
+/** What we write: centimetres are plenty for a pin. */
+export function locationValue(loc: PinLocation): PinLocation {
+  const r = (n: number) => Math.round(n * 100) / 100
+  return { roomId: loc.roomId, x: r(loc.x), z: r(loc.z) }
+}
+
+/**
+ * Map colour from the words in the request. JSM requests don't carry the map's six kinds, so this is
+ * a guess used only for the pin colour and icon; anything it can't place is "Other".
+ */
+export function guessCategory(text: string): Category {
+  const s = text.toLowerCase()
+  if (/\b(hdmi|projector|screen|monitor|tv|display|speaker|microphone|camera|video|zoom|av)\b/.test(s)) return 'av'
+  if (/\b(toilet|tap|sink|leak\w*|drip\w*|water|drain\w*|flood\w*|plumb\w*|pipe|dishwasher)\b/.test(s)) return 'plumbing'
+  if (/\b(cold|freezing|hot|warm|heat\w*|cool\w*|air ?con\w*|a\/c|hvac|temperature|thermostat|draft|draught)\b/.test(s)) return 'hvac'
+  if (/\b(light|lights|bulb|power|socket|outlet|electric\w*|flicker\w*|badge|plug|burnt|burning)\b/.test(s)) return 'electrical'
+  if (/\b(clean\w*|spill\w*|stain\w*|bins?|rubbish|trash|mess|dirty|smell\w*|vacuum)\b/.test(s)) return 'cleaning'
+  if (/\b(chair|desk|table|sofa|couch|furniture|shelf|shelves|cabinet|drawer|wobbl\w*|locker)\b/.test(s)) return 'furniture'
+  return 'other'
+}
+
+/** JSM status categories: To Do -> waiting, In Progress -> in progress, Done -> resolved. */
+export function statusOf(status: unknown): Status {
+  const key = (status as { statusCategory?: { key?: string } } | undefined)?.statusCategory?.key
+  if (key === 'done') return 'done'
+  if (key === 'indeterminate') return 'progress'
+  return 'open'
+}
+
+interface JiraIssue {
+  key: string
+  fields?: {
+    summary?: string
+    status?: { name?: string; statusCategory?: { key?: string } }
+    created?: string
+    reporter?: { displayName?: string } | null
+    issuetype?: { name?: string }
+  }
+  properties?: Record<string, unknown>
+}
+
+export function issueToTicket(issue: JiraIssue, now: number, location: PinLocation | null): Ticket {
+  const f = issue.fields ?? {}
+  const created = f.created ? Date.parse(f.created) : NaN
+  const summary = f.summary ?? '(no summary)'
+  return {
+    key: issue.key,
+    summary,
+    category: guessCategory(`${f.issuetype?.name ?? ''} ${summary}`),
+    status: statusOf(f.status),
+    statusName: f.status?.name,
+    roomId: location?.roomId ?? null,
+    x: location?.x ?? null,
+    z: location?.z ?? null,
+    daysAgo: Number.isFinite(created) ? Math.max(0, Math.floor((now - created) / 86_400_000)) : 0,
+    reporter: f.reporter?.displayName ?? 'Unknown',
+    // not read yet: JSM keeps request participants in a site-specific custom field
+    participants: 0,
+    channel: 'portal',
+  }
+}
+
+async function fail(res: JiraResponse, what: string): Promise<never> {
+  let detail = ''
+  try {
+    const body = (await res.json()) as { errorMessages?: string[]; errors?: Record<string, string> }
+    detail = [...(body.errorMessages ?? []), ...Object.values(body.errors ?? {})].join('; ')
+  } catch {
+    // no JSON body
+  }
+  throw new JiraError(`${what} failed (HTTP ${res.status})${detail ? `: ${detail}` : ''}`, res.status)
+}
+
+/** One request's spot, read on its own: for a Jira that ignored `properties` in the search. */
+export async function readLocation(fetch: JiraFetch, issueKey: string): Promise<PinLocation | null> {
+  const res = await fetch(propertyPath(issueKey), { headers: { Accept: 'application/json' } })
+  if (res.status === 404) return null
+  if (!res.ok) return fail(res, `Reading ${issueKey}'s map spot`)
+  const body = (await res.json()) as { value?: unknown }
+  return parseLocation(body.value)
+}
+
+/** Every request in the project, newest first, each with its map spot (or none). */
+export async function fetchRequests(fetch: JiraFetch, projectKey: string, now = Date.now()): Promise<Ticket[]> {
+  const issues: JiraIssue[] = []
+  let token: string | undefined
+  do {
+    const res = await fetch('/rest/api/3/search/jql', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(searchBody(projectKey, token)) })
+    if (!res.ok) await fail(res, `Searching ${projectKey} requests`)
+    const page = (await res.json()) as { issues?: JiraIssue[]; nextPageToken?: string; isLast?: boolean }
+    issues.push(...(page.issues ?? []))
+    token = page.isLast === false || (page.isLast === undefined && page.nextPageToken) ? page.nextPageToken : undefined
+  } while (token && issues.length < MAX_REQUESTS)
+
+  // Jira returns a `properties` object on each issue when it honoured the request. If none came
+  // back at all, ask for each spot directly rather than show every request as unplaced.
+  const honoured = issues.some((i) => i.properties !== undefined)
+  const locations = honoured
+    ? issues.map((i) => parseLocation(i.properties?.[LOCATION_PROPERTY]))
+    : await Promise.all(issues.map((i) => readLocation(fetch, i.key)))
+  return issues.slice(0, MAX_REQUESTS).map((i, n) => issueToTicket(i, now, locations[n]))
+}
+
+/** Pin a request: writes `officeMap.location` on the issue. Needs write:jira-work and Edit issue permission. */
+export async function saveLocation(fetch: JiraFetch, issueKey: string, loc: PinLocation): Promise<PinLocation> {
+  const value = locationValue(loc)
+  if (!parseLocation(value)) throw new Error(`not a spot on the map: ${JSON.stringify(loc)}`)
+  const res = await fetch(propertyPath(issueKey), { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(value) })
+  if (!res.ok) await fail(res, `Saving ${issueKey}'s map spot`)
+  return value
+}
