@@ -6,7 +6,7 @@ import { roomById, toWorldX, toWorldZ } from '../data/office'
 import { CATEGORIES, type Category, type Ticket } from '../data/tickets'
 import { isVisible, pinSpot, useStore } from '../store'
 import { crisp, useLabelLayer } from './labels'
-import { DROP_MS, FOV, HOVER_LIFT, SETTLE_MS, ambient, cast, castSoon, clamp01, damp, easeGlide, lift, pace, reducedMotion, roomRise, setTransparent, stir, xray } from './motion'
+import { DROP_MS, FOV, HOVER_LIFT, PIN_STEPS, PIN_STEP_MS, PIN_WAIT_MS, SETTLE_MS, SWITCH_DROP_MS, SWITCH_SETTLE_MS, ambient, cast, castSoon, clamp01, damp, easeGlide, lift, pace, reducedMotion, roomRise, setTransparent, stir, xray } from './motion'
 
 const DONE = '#aab2bd'
 const tmp = new THREE.Vector3()
@@ -129,11 +129,12 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
   const centre = hollow ? color : done && !counted ? '#eef0f3' : '#ffffff'
   const shade = useMemo(() => new THREE.Color(body).multiplyScalar(hollow ? 0.72 : 0.55), [body, hollow])
 
-  // a floor coming into view brings its pins with it: they drop in one after another, a beat after the walls rise
+  // a floor coming into view brings its pins with it: they drop in one after another while the walls rise, and the
+  // last one has landed about 400 ms after the click
   const shownAt = useRef(0)
   const was = useRef(visible)
   useEffect(() => {
-    if (visible && !was.current) shownAt.current = performance.now() + 150 + Math.min(order, 12) * 18
+    if (visible && !was.current) shownAt.current = performance.now() + PIN_WAIT_MS + Math.min(order, PIN_STEPS) * PIN_STEP_MS
     was.current = visible
   }, [visible, order])
 
@@ -151,14 +152,18 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
     let moving = false
     const start = Math.max(dropAt ?? 0, shownAt.current)
     if (start && !reducedMotion) {
-      const p = (now - start) / DROP_MS
-      if (p < 1 + SETTLE_MS / DROP_MS + 0.1) moving = true
+      // a request just placed (or counted in the two-floor view) falls the full way; a floor switch is the short fall
+      const quick = shownAt.current > (dropAt ?? 0)
+      const fall = quick ? SWITCH_DROP_MS : DROP_MS
+      const settle = (quick ? SWITCH_SETTLE_MS : SETTLE_MS) / fall
+      const p = (now - start) / fall
+      if (p < 1 + settle + 0.1) moving = true
       if (p < 0) shown = false
       else if (p < 1) {
-        dropY = (1 - p * p) * 2.4
+        dropY = (1 - p * p) * (quick ? 1.3 : 2.4)
         sx = sy = 0.7 + 0.3 * easeGlide(p)
-      } else if (p < 1 + SETTLE_MS / DROP_MS) {
-        const q = (p - 1) / (SETTLE_MS / DROP_MS)
+      } else if (p < 1 + settle) {
+        const q = (p - 1) / settle
         sx = 1 + 0.04 * Math.sin(Math.PI * q)
         sy = 1 - 0.05 * Math.sin(Math.PI * q)
       }
@@ -184,9 +189,9 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
       if (q < 1) moving = true
     }
     // (a pin on a floor that is not showing has nothing to ease: it takes its size at once)
-    if (reducedMotion || !visible || Math.abs(size.current - k) < 0.002 * k) size.current = k
+    if (reducedMotion || !visible || Math.abs(size.current - k) < 0.004 * k) size.current = k
     else {
-      size.current = damp(size.current, k, 14, dt)
+      size.current = damp(size.current, k, 20, dt)
       moving = true
     }
     if (moving && visible) stir()
@@ -267,7 +272,13 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
       )}
       <Html portal={labels} position={[0, H + R + 0.36, 0]} center calculatePosition={crisp} zIndexRange={[50, 20]} style={{ pointerEvents: 'none' }}>
         <div className="pin-label" style={{ display: visible && (hovered || (selected && !inPanel)) ? undefined : 'none' }}>
-          <b>{t.key}</b> {t.summary}
+          <b>{t.key}</b> {t.sample && t.summary.startsWith('Sample: ') ? (
+            <>
+              <span className="pin-sample">Sample</span> {t.summary.slice(8)}
+            </>
+          ) : (
+            t.summary
+          )}
           {roomOnly && <span className="pin-note"> · room only</span>}
         </div>
       </Html>

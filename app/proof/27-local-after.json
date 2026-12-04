@@ -1,0 +1,618 @@
+{
+  "label": "after",
+  "url": "/tmp/27-dist-after ?standin",
+  "at": "2026-12-04T17:19:09.456Z",
+  "chrome": "158.0.8127.108",
+  "viewport": "1440x900@2x",
+  "uncapped": false,
+  "bundle": {
+    "entryJsKb": 1345.6,
+    "allJsKb": 2279.3,
+    "jsChunks": 11,
+    "cssKb": 70.6,
+    "texturesKb": 154.5,
+    "totalKb": 3960.2
+  },
+  "load": {
+    "firstMapMs": 375,
+    "effectsChunkMs": 46,
+    "domContentLoadedMs": 45,
+    "jsHeapMb": 53,
+    "requests": 14,
+    "transferredKb": 0
+  },
+  "where": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+    "canvas": "2240x1280",
+    "css": "1120x640",
+    "dpr": 2,
+    "model": "maquette-7"
+  },
+  "idleRested": {
+    "fps": 0,
+    "frames": 0,
+    "rendererCpuPct": 1.1
+  },
+  "switches": [
+    {
+      "name": "Level 1 to Level 2 (first time)",
+      "longestTaskMs": 9.8,
+      "busyMs": 99.1,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 41,
+      "top": [
+        "19.7 ms (program)",
+        "4.6 ms p index-CPDorIyG.js:3831",
+        "4.4 ms Et index-CPDorIyG.js:4233",
+        "4.2 ms (anonymous) index-CPDorIyG.js:4281",
+        "3.9 ms updateMatrixWorld index-CPDorIyG.js:9",
+        "3.3 ms (garbage collector)",
+        "3.3 ms i index-CPDorIyG.js:4233",
+        "3.3 ms xt index-CPDorIyG.js:4233"
+      ]
+    },
+    {
+      "name": "Level 2 to Both floors (first time)",
+      "longestTaskMs": 4.1,
+      "busyMs": 125.6,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 44,
+      "top": [
+        "23.1 ms (program)",
+        "8.8 ms p index-CPDorIyG.js:3831",
+        "6.1 ms updateMatrixWorld index-CPDorIyG.js:9",
+        "5 ms Et index-CPDorIyG.js:4233",
+        "4.8 ms ht index-CPDorIyG.js:4233",
+        "4.6 ms renderBufferDirect index-CPDorIyG.js:4233",
+        "4.6 ms s index-CPDorIyG.js:3831",
+        "4.1 ms (anonymous) index-CPDorIyG.js:4281"
+      ]
+    },
+    {
+      "name": "Both floors to Level 1",
+      "longestTaskMs": 6.8,
+      "busyMs": 93.6,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 43,
+      "top": [
+        "20 ms (program)",
+        "5 ms (garbage collector)",
+        "5 ms p index-CPDorIyG.js:3831",
+        "4.3 ms (anonymous) index-CPDorIyG.js:4281",
+        "4 ms s index-CPDorIyG.js:3831",
+        "3.5 ms m index-CPDorIyG.js:4182",
+        "3.3 ms (anonymous) Effects-b4EdxGkR.js:1272",
+        "3.3 ms Et index-CPDorIyG.js:4233"
+      ]
+    },
+    {
+      "name": "Level 1 to Level 2",
+      "longestTaskMs": 4,
+      "busyMs": 84.4,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 43,
+      "top": [
+        "20.1 ms (program)",
+        "4.8 ms p index-CPDorIyG.js:3831",
+        "3.7 ms updateMatrixWorld index-CPDorIyG.js:9",
+        "3.1 ms Et index-CPDorIyG.js:4233",
+        "2.8 ms ht index-CPDorIyG.js:4233",
+        "2.8 ms renderBufferDirect index-CPDorIyG.js:4233",
+        "2.6 ms (anonymous) index-CPDorIyG.js:4281",
+        "2.2 ms bindVertexArray"
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1",
+      "longestTaskMs": 3.4,
+      "busyMs": 87.2,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 45,
+      "top": [
+        "18.8 ms (program)",
+        "5.4 ms Et index-CPDorIyG.js:4233",
+        "5.1 ms p index-CPDorIyG.js:3831",
+        "3.9 ms (anonymous) index-CPDorIyG.js:4281",
+        "3.3 ms renderBufferDirect index-CPDorIyG.js:4233",
+        "3.3 ms updateMatrixWorld index-CPDorIyG.js:9",
+        "3.2 ms (anonymous) Effects-b4EdxGkR.js:1272",
+        "2.4 ms ht index-CPDorIyG.js:4233"
+      ]
+    },
+    {
+      "name": "Level 1 to Both floors",
+      "longestTaskMs": 3.3,
+      "busyMs": 114.1,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 44,
+      "top": [
+        "19.1 ms (program)",
+        "7.6 ms p index-CPDorIyG.js:3831",
+        "5.3 ms Et index-CPDorIyG.js:4233",
+        "4.3 ms m index-CPDorIyG.js:4182",
+        "4.3 ms renderBufferDirect index-CPDorIyG.js:4233",
+        "4.2 ms s index-CPDorIyG.js:3831",
+        "3.3 ms updateMatrixWorld index-CPDorIyG.js:9",
+        "3.2 ms (anonymous) index-CPDorIyG.js:4281"
+      ]
+    },
+    {
+      "name": "Both floors to Level 2",
+      "longestTaskMs": 7.4,
+      "busyMs": 102.6,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 43,
+      "top": [
+        "27.8 ms (program)",
+        "7.1 ms p index-CPDorIyG.js:3831",
+        "5 ms (garbage collector)",
+        "4.6 ms renderBufferDirect index-CPDorIyG.js:4233",
+        "4.5 ms updateMatrixWorld index-CPDorIyG.js:9",
+        "4.2 ms Et index-CPDorIyG.js:4233",
+        "3.3 ms (anonymous) index-CPDorIyG.js:4281",
+        "3 ms bindVertexArray"
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1 (again)",
+      "longestTaskMs": 3.7,
+      "busyMs": 91.6,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 44,
+      "top": [
+        "17.5 ms (program)",
+        "6.4 ms p index-CPDorIyG.js:3831",
+        "4.9 ms renderBufferDirect index-CPDorIyG.js:4233",
+        "4.6 ms updateMatrixWorld index-CPDorIyG.js:9",
+        "4.2 ms (anonymous) index-CPDorIyG.js:4281",
+        "3.5 ms ht index-CPDorIyG.js:4233",
+        "2.4 ms bindVertexArray",
+        "2.3 ms m index-CPDorIyG.js:4182"
+      ]
+    }
+  ],
+  "switchWorst": {
+    "longestTaskMs": 9.8,
+    "maxFrameGapMs": 16.8
+  },
+  "switchWarm": {
+    "longestTaskMs": 7.4,
+    "maxFrameGapMs": 16.8
+  },
+  "roomClick": {
+    "name": "Click a room (Harbour)",
+    "longestTaskMs": 10,
+    "busyMs": 119.4,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 56,
+    "top": [
+      "25.2 ms (program)",
+      "5.6 ms p index-CPDorIyG.js:3831",
+      "5.5 ms updateMatrixWorld index-CPDorIyG.js:9",
+      "4.9 ms renderBufferDirect index-CPDorIyG.js:4233",
+      "4.7 ms (anonymous) index-CPDorIyG.js:4281",
+      "4.6 ms s index-CPDorIyG.js:3831",
+      "3.3 ms m index-CPDorIyG.js:4182",
+      "3 ms i index-CPDorIyG.js:4233"
+    ]
+  },
+  "roomClose": {
+    "name": "Close the room (Escape)",
+    "longestTaskMs": 5.4,
+    "busyMs": 116.6,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 54,
+    "top": [
+      "29.2 ms (program)",
+      "6.6 ms p index-CPDorIyG.js:3831",
+      "6 ms updateMatrixWorld index-CPDorIyG.js:9",
+      "4.6 ms (anonymous) index-CPDorIyG.js:4281",
+      "4.3 ms Et index-CPDorIyG.js:4233",
+      "3.7 ms m index-CPDorIyG.js:4182",
+      "2.9 ms renderBufferDirect index-CPDorIyG.js:4233",
+      "2.6 ms ht index-CPDorIyG.js:4233"
+    ]
+  },
+  "settle": [
+    {
+      "name": "Level 1 to Level 2",
+      "firstChangeMs": 15,
+      "underWayMs": 15,
+      "settledMs": 381,
+      "lastFrameMs": 3181,
+      "ramp": [
+        [
+          15,
+          54.7
+        ],
+        [
+          31,
+          51.3
+        ],
+        [
+          48,
+          47.7
+        ],
+        [
+          65,
+          45.3
+        ],
+        [
+          81,
+          46.2
+        ],
+        [
+          98,
+          47.4
+        ],
+        [
+          115,
+          55.3
+        ],
+        [
+          131,
+          49.1
+        ],
+        [
+          148,
+          47.1
+        ],
+        [
+          165,
+          44.1
+        ],
+        [
+          181,
+          40.9
+        ],
+        [
+          198,
+          36.5
+        ],
+        [
+          215,
+          31.9
+        ],
+        [
+          231,
+          26.8
+        ]
+      ]
+    },
+    {
+      "name": "Level 2 to Both floors",
+      "firstChangeMs": 14,
+      "underWayMs": 14,
+      "settledMs": 381,
+      "lastFrameMs": 3147,
+      "ramp": [
+        [
+          14,
+          52.9
+        ],
+        [
+          31,
+          48.4
+        ],
+        [
+          47,
+          43.3
+        ],
+        [
+          64,
+          38.3
+        ],
+        [
+          81,
+          34.7
+        ],
+        [
+          97,
+          31.8
+        ],
+        [
+          114,
+          29.6
+        ],
+        [
+          131,
+          27.7
+        ],
+        [
+          147,
+          25.1
+        ],
+        [
+          164,
+          22.8
+        ],
+        [
+          181,
+          20.4
+        ],
+        [
+          197,
+          18
+        ],
+        [
+          214,
+          15.7
+        ],
+        [
+          231,
+          13.1
+        ]
+      ]
+    },
+    {
+      "name": "Both floors to Level 1",
+      "firstChangeMs": 14,
+      "underWayMs": 14,
+      "settledMs": 398,
+      "lastFrameMs": 3131,
+      "ramp": [
+        [
+          14,
+          31.2
+        ],
+        [
+          31,
+          31.4
+        ],
+        [
+          48,
+          27.8
+        ],
+        [
+          64,
+          25.5
+        ],
+        [
+          81,
+          25.9
+        ],
+        [
+          98,
+          29.8
+        ],
+        [
+          114,
+          40
+        ],
+        [
+          131,
+          36.1
+        ],
+        [
+          148,
+          36.5
+        ],
+        [
+          164,
+          35.7
+        ],
+        [
+          181,
+          34.6
+        ],
+        [
+          198,
+          32.3
+        ],
+        [
+          214,
+          29
+        ],
+        [
+          231,
+          25.5
+        ]
+      ]
+    },
+    {
+      "name": "Level 1 to Level 2 (again)",
+      "firstChangeMs": 14,
+      "underWayMs": 14,
+      "settledMs": 381,
+      "lastFrameMs": 3148,
+      "ramp": [
+        [
+          14,
+          38.9
+        ],
+        [
+          31,
+          29
+        ],
+        [
+          48,
+          25.7
+        ],
+        [
+          64,
+          20.9
+        ],
+        [
+          81,
+          23.4
+        ],
+        [
+          98,
+          23.9
+        ],
+        [
+          114,
+          33.1
+        ],
+        [
+          131,
+          17.8
+        ],
+        [
+          148,
+          13.3
+        ],
+        [
+          164,
+          10.6
+        ],
+        [
+          181,
+          8.4
+        ],
+        [
+          198,
+          6.4
+        ],
+        [
+          214,
+          4.9
+        ],
+        [
+          231,
+          3.2
+        ]
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1",
+      "firstChangeMs": 14,
+      "underWayMs": 14,
+      "settledMs": 381,
+      "lastFrameMs": 3181,
+      "ramp": [
+        [
+          14,
+          30.2
+        ],
+        [
+          31,
+          28.6
+        ],
+        [
+          48,
+          36.3
+        ],
+        [
+          64,
+          18.6
+        ],
+        [
+          81,
+          19.9
+        ],
+        [
+          98,
+          19.5
+        ],
+        [
+          114,
+          35.4
+        ],
+        [
+          131,
+          23.5
+        ],
+        [
+          148,
+          21.3
+        ],
+        [
+          164,
+          18.9
+        ],
+        [
+          181,
+          14.9
+        ],
+        [
+          198,
+          12.6
+        ],
+        [
+          214,
+          10.8
+        ],
+        [
+          231,
+          7.8
+        ]
+      ]
+    },
+    {
+      "name": "Level 1 to Both floors",
+      "firstChangeMs": 14,
+      "underWayMs": 14,
+      "settledMs": 381,
+      "lastFrameMs": 3181,
+      "ramp": [
+        [
+          14,
+          56.7
+        ],
+        [
+          31,
+          38.9
+        ],
+        [
+          48,
+          24.5
+        ],
+        [
+          64,
+          28.6
+        ],
+        [
+          81,
+          29.5
+        ],
+        [
+          98,
+          30
+        ],
+        [
+          114,
+          28.8
+        ],
+        [
+          131,
+          27.4
+        ],
+        [
+          148,
+          25.1
+        ],
+        [
+          164,
+          22.5
+        ],
+        [
+          181,
+          20.3
+        ],
+        [
+          198,
+          17.8
+        ],
+        [
+          214,
+          15.3
+        ],
+        [
+          231,
+          13.2
+        ]
+      ]
+    }
+  ]
+}
