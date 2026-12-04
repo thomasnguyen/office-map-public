@@ -1,0 +1,16 @@
+modules:
+  jiraServiceManagement:queuePage:
+    - key: office-map-queue-page
+      resource: main
+      title: Office Map
+resources:
+  - key: main
+    path: static/office-map/build
+permissions:
+  content:
+    styles:
+      - unsafe-inline
+app:
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df
