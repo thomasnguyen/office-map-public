@@ -35,3 +35,7 @@ test('office takes open, setup or reset; rooms can have digits (builder ids)', (
   assert.throws(() => parseAction('office:delete'), /office:open, office:setup or office:reset/)
   assert.deepEqual(parseAction('room:l1-meeting-room-2'), { name: 'room', room: 'l1-meeting-room-2' })
 })
+
+test('addme takes nothing', () => {
+  assert.deepEqual(parseAction('addme'), { name: 'addme' })
+})

@@ -500,7 +500,7 @@ button {
 .room-panel {
   top: 14px;
   right: 14px;
-  width: 320px;
+  width: 360px;
   max-height: calc(100% - 92px);
   overflow-y: auto;
   padding: 16px;

@@ -17,11 +17,14 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 09-automation-note | done |  | Rovo in Automation: an internal note on new requests (read-only actions) |
 | 10-confluence-guide | done |  | Confluence macro: the live office guide with known issues |
 | 11-design-pass | done | ui | Design pass on the real app against the prototype |
-| 15-scene-polish | running | ui | The 3D office, ten times more appealing and still professional |
+| 15-scene-polish | done | ui | The 3D office, ten times more appealing and still professional |
 | 16-judge-path-restore | done |  | The test robot leaves real requests as it found them |
 | 12-readme-devpost | done | docs | README and Devpost story drafts in the owner's voice |
 | 13-video-script | done | docs | Three-minute video script from the tour, for the owner to rewrite aloud |
 | 17-research-framing | done | docs | Tell the story from the research, honestly |
 | 18-sales-pitch | done | docs | Pitch it the way we would sell it to a company |
-| 19-room-builder | queued | ui hard | Your own office, drawn in two minutes |
+| 19-room-builder | running | ui hard | Your own office, drawn in two minutes |
 | 20-plan-upload | queued | hard | Upload a floor-plan image; AI traces the rooms for the builder |
+| 21-sample-as-requests | done |  | Sample requests are real help-center requests |
+| 22-scene-nine | running | ui | The 3D office, to a 9 |
+| 23-readme-partysim | running | docs | The README, built like PartySim's |

@@ -164,6 +164,90 @@ export async function createPlan(fetch: JiraFetch, projectKey: string) {
   return { issueType: type, labels: has('labels'), description: has('description') }
 }
 
+interface RequestType {
+  id: string
+  name: string
+}
+interface RequestTypeField {
+  fieldId: string
+  name?: string
+  required?: boolean
+}
+/** How to raise sample requests through the service desk, so they're real help-center requests. */
+export interface DeskPlan {
+  serviceDeskId: string
+  requestType: RequestType
+  description: boolean
+  labels: boolean
+}
+
+/** fields of a request type's form the sample office fills in */
+const REQUEST_FILLED = new Set(['summary', 'description', 'labels'])
+/** Maintenance first ("Report a maintenance issue"), then anything that sounds like reporting a fault. */
+const REQUEST_PREFER = [/maintenance/i, /repair|fix|broken|fault|problem|issue/i, /facilit/i, /request|report/i]
+
+/** Of a desk's request types (with their forms), the best one whose required fields the sample can fill. */
+export function pickRequestType(types: (RequestType & { fields: RequestTypeField[] })[]) {
+  const fillable = types.filter((t) => !t.fields.some((f) => f.required && !REQUEST_FILLED.has(f.fieldId)))
+  for (const re of REQUEST_PREFER) {
+    const hit = fillable.find((t) => re.test(t.name))
+    if (hit) return hit
+  }
+  return fillable[0] ?? null
+}
+
+/**
+ * The project's service desk and a request type to raise sample requests with, looked up (ids differ per
+ * site). null when the project isn't a service desk or no request type fits: then the sample office is
+ * created as plain issues instead.
+ */
+export async function deskPlan(fetch: JiraFetch, projectKey: string): Promise<DeskPlan | null> {
+  const get = (p: string) => fetch(p, { headers: { Accept: 'application/json' } }).catch(() => null)
+  let desk: { id: string } | undefined
+  for (let start = 0; !desk && start < 1000; start += 50) {
+    const res = await get(`/rest/servicedeskapi/servicedesk?start=${start}&limit=50`)
+    if (!res?.ok) return null
+    const body = await json<{ values?: { id: string | number; projectKey?: string }[]; isLastPage?: boolean }>(res)
+    const hit = (body.values ?? []).find((d) => d.projectKey === projectKey)
+    if (hit) desk = { id: String(hit.id) }
+    else if (body.isLastPage !== false) break
+  }
+  if (!desk) return null
+  const base = `/rest/servicedeskapi/servicedesk/${encodeURIComponent(desk.id)}/requesttype`
+  const tres = await get(`${base}?limit=100`)
+  if (!tres?.ok) return null
+  const types = ((await json<{ values?: RequestType[] }>(tres)).values ?? []).map((t) => ({ id: String(t.id), name: String(t.name ?? '') }))
+  // read forms in order of preference until one fits, so a desk with many types costs few calls
+  const ranked = [...types].sort((a, b) => rank(a.name) - rank(b.name))
+  for (const t of ranked) {
+    const fres = await get(`${base}/${encodeURIComponent(t.id)}/field`)
+    if (!fres?.ok) continue
+    const fields = (await json<{ requestTypeFields?: RequestTypeField[] }>(fres)).requestTypeFields ?? []
+    if (pickRequestType([{ ...t, fields }])) {
+      const has = (id: string) => fields.some((f) => f.fieldId === id)
+      return { serviceDeskId: desk.id, requestType: t, description: has('description'), labels: has('labels') }
+    }
+  }
+  return null
+}
+function rank(name: string) {
+  const i = REQUEST_PREFER.findIndex((re) => re.test(name))
+  return i < 0 ? REQUEST_PREFER.length : i
+}
+
+/** The service desk request body for one sample request. Raised by the signed-in user (no raiseOnBehalfOf). */
+export function requestBody(t: Ticket, plan: DeskPlan) {
+  return {
+    serviceDeskId: plan.serviceDeskId,
+    requestTypeId: plan.requestType.id,
+    requestFieldValues: {
+      summary: SAMPLE_PREFIX + t.summary,
+      ...(plan.description ? { description: sampleDescription(t) } : {}),
+      ...(plan.labels ? { labels: [SAMPLE_LABEL] } : {}),
+    },
+  }
+}
+
 /** `batch` ties the request to the load that made it: undo checks it against the stored batch. */
 export function issueUpdate(t: Ticket, projectKey: string, plan: Awaited<ReturnType<typeof createPlan>>, batch: string) {
   const properties: { key: string; value: unknown }[] = [{ key: SAMPLE_PROPERTY, value: { v: 1, category: t.category, channel: t.channel, batch } }]
@@ -309,6 +393,76 @@ async function rollback(fetch: JiraFetch, store: SampleStore, batch: SampleBatch
   throw new SampleLoadError(msg, left.length)
 }
 
+/**
+ * Raise the sample office as service desk requests, 3 at a time. Each id is recorded in the batch the
+ * moment Jira returns it, then the request gets the sample mark, its spot and the label. Any of those
+ * failing takes the whole load back out (rollback): no sample request is left unmarked or unlabelled.
+ */
+async function createAsRequests(
+  fetch: JiraFetch, store: SampleStore, batch: SampleBatch, tickets: Ticket[], plan: DeskPlan, createErrors: string[], reporterKept: string[],
+): Promise<{ issue: SampleIssue; ticket: Ticket }[]> {
+  const created: { issue: SampleIssue; ticket: Ticket }[] = []
+  const failures: string[] = []
+  // storage writes go one after another, each with the whole list as it is then: the last one is complete
+  let saving: Promise<void> = Promise.resolve()
+  const record = () => (saving = saving.then(() => store.put(batch.projectKey, { ...batch, issues: created.map((c) => c.issue) })))
+  await pool(tickets, 3, async (ticket) => {
+    if (failures.length) return
+    let res: JiraResponse
+    try {
+      res = await fetch('/rest/servicedeskapi/request', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(requestBody(ticket, plan)) })
+    } catch (e) {
+      if (!createErrors.includes(words(e))) createErrors.push(words(e))
+      return
+    }
+    let body: { issueId?: unknown; issueKey?: unknown; errorMessage?: string; errorMessages?: string[] } = {}
+    try {
+      body = await json(res)
+    } catch {
+      // no JSON body
+    }
+    if (!res.ok || !ISSUE_ID.test(String(body.issueId)) || !ISSUE_KEY.test(String(body.issueKey))) {
+      const w = body.errorMessage ?? body.errorMessages?.[0] ?? `HTTP ${res.status}`
+      if (!createErrors.includes(w)) createErrors.push(w)
+      return
+    }
+    const issue = { id: String(body.issueId), key: String(body.issueKey) }
+    created.push({ issue, ticket })
+    batch.issues = created.map((c) => c.issue)
+    try {
+      await record()
+    } catch (e) {
+      return void failures.push(`Couldn't save the list of sample requests (${words(e)}).`)
+    }
+    const path = `/rest/api/3/issue/${encodeURIComponent(issue.id)}`
+    const props: [string, unknown][] = [[SAMPLE_PROPERTY, { v: 1, category: ticket.category, channel: ticket.channel, reporter: ticket.reporter, batch: batch.id }]]
+    const spot = sampleSpot(ticket)
+    if (spot) props.push([LOCATION_PROPERTY, spot])
+    for (const [key, value] of props) {
+      const r = await fetch(`${path}/properties/${encodeURIComponent(key)}`, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(value) }).catch(() => null)
+      if (!r?.ok) return void failures.push(`Jira wouldn't store Office Map's ${key} on ${issue.key} (${r ? `HTTP ${r.status}` : 'no response'})`)
+    }
+    if (!plan.labels) {
+      const r = await fetch(`${path}?notifyUsers=false`, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ update: { labels: [{ add: SAMPLE_LABEL }] } }) }).catch(() => null)
+      if (!r?.ok) return void failures.push(`${batch.projectKey} won't take the label ${SAMPLE_LABEL} on its requests (${r ? `HTTP ${r.status}` : 'no response'})`)
+    }
+    // Best effort, never fatal: the made-up text (the maintenance form often has no description), and no
+    // reporter, so the request isn't the loading admin's own: in the help center they get "Add me", as a
+    // colleague would. Their made-up reporter is in the sample mark. notifyUsers=false: nobody is emailed.
+    const edit = (fields: Record<string, unknown>) =>
+      fetch(`${path}?notifyUsers=false`, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ fields }) }).then((r) => r.ok, () => false)
+    if (!plan.description) await edit({ description: adf(sampleDescription(ticket)) })
+    if (!(await edit({ reporter: null }))) reporterKept.push(issue.key)
+  })
+  batch.issues = created.map((c) => c.issue)
+  const saved = await saving.then(() => true, () => false)
+  if (failures.length || !saved) {
+    const why = failures[0] ?? "Couldn't save the list of sample requests."
+    await rollback(fetch, store, batch, `${why.replace(/\.$/, '')}, so the sample office wasn't loaded: Office Map only leaves sample requests it can find and remove again.`, false)
+  }
+  return created
+}
+
 export interface LoadResult {
   created: SampleIssue[]
   resolved: number
@@ -317,6 +471,8 @@ export interface LoadResult {
   notMoved: { key: string; why: string }[]
   /** requests Jira refused to create, in words */
   createErrors: string[]
+  /** service desk requests whose reporter (the loading admin) couldn't be cleared: they show "You raised" in the help center */
+  reporterKept?: string[]
 }
 
 type Progress = (text: string) => void
@@ -336,26 +492,30 @@ export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, pro
   if (!begun.ok) throw new Error(begun.why === 'busy' ? BUSY(projectKey) : `${projectKey} already has sample requests from Office Map. Remove them first.`)
   try {
     progress(`Checking how ${projectKey} creates requests…`)
-    const plan = await createPlan(fetch, projectKey)
+    // a service desk project gets real customer requests (they show in the help center); others plain issues
+    const desk = await deskPlan(fetch, projectKey)
+    const plan = desk ? null : await createPlan(fetch, projectKey)
     const tickets = sampleTickets()
     // the pending marker: this load's batch exists before any request does
     const batch: SampleBatch = { v: 1, id: token, projectKey, issues: [], createdAt: new Date().toISOString() }
     await store.put(projectKey, batch)
     progress(`Creating ${tickets.length} sample requests…`)
 
-    const created: { issue: SampleIssue; ticket: Ticket }[] = []
+    let created: { issue: SampleIssue; ticket: Ticket }[] = []
     const createErrors: string[] = []
-    for (let start = 0; start < tickets.length; start += 50) {
+    const reporterKept: string[] = []
+    if (desk) created = await createAsRequests(fetch, store, batch, tickets, desk, createErrors, reporterKept)
+    else for (let start = 0; start < tickets.length; start += 50) {
       const chunk = tickets.slice(start, start + 50)
       let res: JiraResponse
       try {
         res = await fetch('/rest/api/3/issue/bulk', {
           method: 'POST',
           headers: JSON_HEADERS,
-          body: JSON.stringify({ issueUpdates: chunk.map((t) => issueUpdate(t, projectKey, plan, token)) }),
+          body: JSON.stringify({ issueUpdates: chunk.map((t) => issueUpdate(t, projectKey, plan!, token)) }),
         })
       } catch (e) {
-        if (created.length) await rollback(fetch, store, batch, `Creating sample requests failed: ${words(e)}.`, plan.labels)
+        if (created.length) await rollback(fetch, store, batch, `Creating sample requests failed: ${words(e)}.`, plan!.labels)
         throw e
       }
       let body: { issues?: { id: string; key: string }[]; errors?: { failedElementNumber?: number; elementErrors?: { errorMessages?: string[]; errors?: Record<string, string> } }[] } = {}
@@ -373,7 +533,7 @@ export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, pro
         if (!res.ok) {
           const why = createErrors.length ? `: ${createErrors.join('; ')}` : ''
           const msg = `Creating sample requests in ${projectKey} failed (HTTP ${res.status})${why}.`
-          if (created.length) await rollback(fetch, store, batch, msg, plan.labels)
+          if (created.length) await rollback(fetch, store, batch, msg, plan!.labels)
           throw new Error(msg)
         }
         continue
@@ -389,7 +549,7 @@ export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, pro
       try {
         await store.put(projectKey, batch)
       } catch (e) {
-        await rollback(fetch, store, batch, `Couldn't save the list of sample requests (${words(e)}).`, plan.labels)
+        await rollback(fetch, store, batch, `Couldn't save the list of sample requests (${words(e)}).`, plan!.labels)
       }
     }
     if (!created.length) {
@@ -399,7 +559,7 @@ export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, pro
 
     // The create screen had no Labels field: add the label with an edit. If any request won't take
     // it, the load is refused and everything it made is taken back out.
-    if (!plan.labels) {
+    if (plan && !plan.labels) {
       progress(`Labelling ${created.length} sample requests…`)
       const refused: string[] = []
       await pool(created, 4, async ({ issue }) => {
@@ -426,7 +586,7 @@ export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, pro
       if (ticket.status === 'done') resolved++
       else inProgress++
     })
-    return { created: created.map((c) => c.issue), resolved, inProgress, notMoved, createErrors }
+    return { created: created.map((c) => c.issue), resolved, inProgress, notMoved, createErrors, reporterKept }
   } finally {
     await store.end(projectKey, token).catch(() => {})
   }

@@ -6,7 +6,7 @@ import type * as THREE from 'three'
 import { roomById, toWorldX, toWorldZ } from '../data/office'
 import { isApproved, type RoomNote } from '../data/notes'
 import { isVisible, useStore } from '../store'
-import { clamp01, lift, reducedMotion, xray } from './motion'
+import { HOVER_LIFT, clamp01, lift, presence, reducedMotion, roomRise, xray } from './motion'
 
 export const NOTE_GREEN = '#1f845a'
 
@@ -25,7 +25,8 @@ function Mark({ n, visible, inColumn }: { n: RoomNote; visible: boolean; inColum
   const d = room.z1 - room.z0 - 0.5
   const cx = toWorldX((room.x0 + room.x1) / 2)
   const cz = toWorldZ((room.z0 + room.z1) / 2)
-  const t = 0.1
+  // about 2 px wide on screen from the usual floor view
+  const t = 0.06
   const bars: [number, number, number, number][] = [
     [cx, cz - d / 2, w + t, t],
     [cx, cz + d / 2, w + t, t],
@@ -35,7 +36,8 @@ function Mark({ n, visible, inColumn }: { n: RoomNote; visible: boolean; inColum
   useFrame(() => {
     const g = group.current
     if (!g) return
-    g.position.y = room.floor === 2 ? lift.y : 0
+    g.position.y = (room.floor === 2 ? lift.y : 0) + roomRise(room.id) * HOVER_LIFT
+    g.visible = visible && presence[room.floor].v > 0.5
     const t0 = born.get(room.id)
     const arrive = t0 && !reducedMotion ? clamp01((performance.now() - t0) / 420) : 1
     const o = 0.95 * arrive * (inColumn ? 1 : 1 - 0.85 * xray.v)

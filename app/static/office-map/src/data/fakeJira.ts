@@ -16,6 +16,8 @@ export interface FakeIssue {
   reporter: string
   properties: Record<string, unknown>
   hasSubtasks?: boolean
+  /** raised through the service desk with this request type (a customer request) */
+  requestTypeId?: string
 }
 export interface FakeState {
   issues: FakeIssue[]
@@ -40,6 +42,8 @@ export interface FakeOptions {
   /** bulk create fails these element numbers */
   failCreate?: number[]
   projects?: string[]
+  /** FAC is a service desk (id 3) with request types, so requests can be raised through /rest/servicedeskapi */
+  serviceDesk?: boolean
 }
 
 const STATUSES: Record<string, Cat> = { 'Waiting for support': 'new', 'In progress': 'indeterminate', Resolved: 'done', Pending: 'indeterminate', 'Waiting for customer': 'indeterminate' }
@@ -103,7 +107,7 @@ export function fakeJira(state: FakeState = emptyState(), opt: FakeOptions = {},
       project: { key: i.project },
       status: { name: i.status, statusCategory: { key: STATUSES[i.status] } },
       created: i.created,
-      reporter: { displayName: i.reporter },
+      reporter: i.reporter ? { displayName: i.reporter } : null,
       issuetype: { name: 'Service request' },
     },
     properties: Object.fromEntries(props.filter((p) => p in i.properties).map((p) => [p, i.properties[p]])),
@@ -121,6 +125,22 @@ export function fakeJira(state: FakeState = emptyState(), opt: FakeOptions = {},
       const project = /project = "([A-Z0-9_]+)"/.exec(body.jql)?.[1]
       const all = state.issues.filter((i) => i.project === project).sort((a, b) => b.created.localeCompare(a.created) || Number(b.id) - Number(a.id))
       return res(200, { issues: all.map((i) => view(i, body.properties ?? [])), isLast: true })
+    }
+    if (p === '/rest/servicedeskapi/servicedesk' && opt.serviceDesk) {
+      return res(200, { values: [{ id: 1, projectKey: 'HR' }, { id: 3, projectKey: 'FAC' }], isLastPage: true })
+    }
+    if ((m = p.match(/^\/rest\/servicedeskapi\/servicedesk\/3\/requesttype(?:\/(\d+)\/field)?$/)) && opt.serviceDesk) {
+      if (!m[1]) return res(200, { values: [{ id: '10', name: 'Get IT help' }, { id: '11', name: 'Report a maintenance issue' }, { id: '12', name: 'Book a room' }] })
+      const f = (fieldId: string, required = false) => ({ fieldId, name: fieldId, required })
+      return res(200, { requestTypeFields: [f('summary', true), f('description'), ...(m[1] === '10' ? [f('customfield_10050', true)] : [])] })
+    }
+    if (p === '/rest/servicedeskapi/request' && method === 'POST' && opt.serviceDesk) {
+      if (String(body.serviceDeskId) !== '3') return res(404, { errorMessage: 'Service desk not found' })
+      const v = body.requestFieldValues ?? {}
+      if (v.labels) return res(400, { errorMessage: "Field 'labels' is not on the request type's form" })
+      const i = addIssue(state, 'FAC', v.summary, { reporter: 'You', requestTypeId: String(body.requestTypeId) })
+      onChange(state)
+      return res(201, { issueId: i.id, issueKey: i.key, requestTypeId: i.requestTypeId, serviceDeskId: '3' })
     }
     if ((m = p.match(/^\/rest\/api\/3\/issue\/createmeta\/([^/]+)\/issuetypes(?:\/(\d+))?$/))) {
       if (!projects.includes(decodeURIComponent(m[1]))) return res(404, { errorMessages: ['No project could be found.'] })
@@ -179,6 +199,7 @@ export function fakeJira(state: FakeState = emptyState(), opt: FakeOptions = {},
       if (method === 'PUT') {
         const add = body?.update?.labels?.map((l: any) => l.add).filter(Boolean) ?? []
         if (add.length && (opt.labelsOnEdit === false || opt.failLabelEdit?.includes(i.id) || opt.failLabelEdit?.includes(i.key))) return res(400, { errors: { labels: "Field 'labels' cannot be set. It is not on the appropriate screen, or unknown." } })
+        if (body?.fields && 'reporter' in body.fields && body.fields.reporter === null) i.reporter = ''
         i.labels = [...new Set([...i.labels, ...add])]
         onChange(state)
         return res(204)

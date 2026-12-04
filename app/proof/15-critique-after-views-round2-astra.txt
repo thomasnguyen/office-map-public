@@ -1,0 +1,39 @@
+**1. First read**
+
+“A miniature office inside Jira.” That lands immediately. The white model and blue drafting mat feel professional and belong here. The scene has more character than the surrounding interface without fighting it.
+
+The second read is furniture, then coloured pins. The actual problem pattern comes later. In a two-second frame, this currently sells **a navigable office model** more strongly than facilities intelligence.
+
+**2. What works**
+
+- The blue-grey wall tops make the floor plan readable. The consistent architecture across both levels feels deliberate.
+- Birch furniture, white walls and restrained plants give it enough warmth. No gratuitous textures or cartoon props.
+- Single-floor framing in images 1 and 3 is clear and calm. Room names are immediately useful.
+- The selected kitchen’s blue wall-top outline is excellent: precise, recognisable and consistent with Jira.
+- The separated floors in image 2 are the memorable silhouette. That is your strongest visual asset.
+
+**3. Faults, ranked by visibility**
+
+1. **The selected camera loses control of the composition.** In image 4, the office runs off the bottom and right edges, while the panel obscures a large part of it. It feels zoomed accidentally. Fit the camera to the area left of the 360px panel, with a 32px safe margin above the bottom controls. Keep the entire kitchen and its adjoining corridor visible; reduce the current zoom roughly 20%.
+
+2. **Both floors hides the information it should reveal.** Image 2 gives Level 2 a huge opaque front wall that blocks Level 1. The separation reads; the downstairs requests do not. For the repeat-problem payoff, turn unrelated walls and furniture to glass at roughly 15–20% opacity, retain wall-top outlines, and increase the floor gap until both target rooms and their pins are fully exposed.
+
+3. **Lighting makes the model look slightly chalky and soft.** Desk legs, chairs and white partitions dissolve into bright floors. Strengthen short-range contact shadows beneath furniture and along wall bases by about 20%; reduce broad shadow blur. Keep wall faces white. You need clearer attachment to the floor, not darker overall lighting.
+
+4. **Pins look like glossy map-service stock assets.** Their bright white highlights and bulbous heads are the most toy-like elements. Reduce head diameter by 15%, remove the sharp specular highlight, and keep a clean white centre. Standardise their apparent screen size to roughly 24–28px across camera states. Selected pins can grow 10%; the rest should stay still.
+
+5. **Labels collide with the things they identify.** The Level 2 bathroom label nearly swallows its pin; Harbour and Summit labels crowd their markers. Reserve an 8px gap between each label and pin silhouette. Offset labels toward an empty floor patch, with pins anchored to the request location. Keep room labels subordinate to markers.
+
+6. **Floor heat is too close to the decorative room tint.** The kitchen’s peach wash can read as flooring; the large open office’s warmth is ambiguous. Pull unheated floors closer to white, then preserve the specified amber/orange/red hues in the heat wash. Make the difference visible without consulting the legend.
+
+7. **The drafting grid competes unnecessarily in the empty margins.** Especially in image 2, it adds a web of lines around an already intricate object. Reduce grid opacity by about one-third and fade it with distance. Preserve the mat colour—it is doing useful identity work.
+
+**4. One idea that would add wow**
+
+Make the **x-ray reveal** the signature shot: over 900ms, Level 2 lifts, unrelated geometry becomes glass, and the two rooms retain solid floors with teal outlines. Draw the connecting pipe once; drop the relevant pins at 40ms intervals and increment the count on each landing. Hold the completed composition for two seconds.
+
+That would turn “nice office model” into “I can see the same problem across floors.” No idle motion needed.
+
+**5. Camera-readiness: 7/10**
+
+Professional and at home in Jira. The single-floor views are close; the selected framing and opaque stacked view keep the strongest demo moments from being ready. Motion quality cannot be judged from these stills.

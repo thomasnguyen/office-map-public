@@ -9,7 +9,7 @@ import type { FloorId, Opening, OfficePlan, Room, RoomKind } from '../../../../s
 export type { FloorId, Opening, OfficePlan, Room, RoomKind }
 
 export const WALL_H = 1.3
-export const FLOOR_GAP = 4.4
+export const FLOOR_GAP = 5.2
 
 /** the sample office, never changed */
 export const SAMPLE: Readonly<OfficePlan> = SAMPLE_PLAN

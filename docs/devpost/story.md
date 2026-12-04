@@ -6,7 +6,7 @@ The problem: requests that say what broke but not where, follow-ups and walks to
 
 DRAFT: install link · video link
 
-![queue page](../img/queue.png) <!-- TODO swap after 11/15 -->
+![queue page](../img/queue.png)
 
 **Business Teams: the facilities team's queue, by place.** The map is the queue page. The report form is the help center. The fix lives on as a room note. Rovo does the looking up. Every feature below was run on an Atlassian demo site with JSM and Rovo, with screenshots.
 
@@ -45,7 +45,7 @@ Office Map asks for none of that. No new system: employees use the help center, 
 
 ### The queue as an office
 
-![both floors](../img/both-floors.png) <!-- TODO swap after 11/15 -->
+![both floors](../img/both-floors.png)
 
 - **Pins are real requests.** The JSM queue page shows the office in 3D, with a pin for each open request and the list beside it. Each pin shows the request's own status: Waiting for support, In progress, Resolved.
 - **Place on map.** A request with no location gets a button. Click the floor and the spot is saved on the issue as a property, so it survives a reload and JQL finds it: `officeMapRoom = "l1-harbour"`.
@@ -61,7 +61,7 @@ On the demo site, the Facilities project held 266 requests before and after, wit
 
 ### Report by clicking the map
 
-![help center](../img/help-center.png) <!-- TODO swap after 11/15 -->
+![help center](../img/help-center.png)
 
 - **Where is it?** On the Facilities help center's form, the person reporting clicks the room and picks the kind of problem.
 - **Already reported?** If an open request of that kind is in that room, and they can already open it in the help center, they see it with **Add me**. That makes them a request participant, so they get the updates without a second request.
@@ -74,7 +74,7 @@ Resolve a request from the room panel. The request moves to Done through its own
 
 ### The Office Map agent
 
-![rovo](../img/rovo.png) <!-- TODO swap after 11/15 -->
+![rovo](../img/rovo.png)
 
 One Rovo agent with ten actions. Every one runs as the person asking. It reads with six (repeat problems, open requests, a matching request, room notes, and two drafts) and writes with four (raise a request, add me as a request participant, save a room note as a draft, save a Confluence page).
 

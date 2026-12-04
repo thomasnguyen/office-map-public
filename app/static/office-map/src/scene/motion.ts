@@ -34,7 +34,7 @@ export function setLiftTarget(to: number) {
 }
 
 export function stepLift(now: number) {
-  const t = reducedMotion ? 1 : clamp01((now - lift.t0) / 900)
+  const t = reducedMotion ? 1 : clamp01((now - lift.t0) / 400)
   lift.y = lift.from + (lift.to - lift.from) * (lift.to > lift.from ? easeSnap(t) : easeGlide(t))
 }
 
@@ -53,4 +53,58 @@ export function setTransparent(m: { transparent: boolean; needsUpdate: boolean }
   if (m.transparent === on) return
   m.transparent = on
   m.needsUpdate = true
+}
+
+/** frame-rate independent approach to a target: `rate` is roughly 1 / time-constant in seconds */
+export const damp = (v: number, to: number, rate: number, dt: number) => v + (to - v) * (1 - Math.exp(-rate * dt))
+
+/** a pin's fall, and the little squash after it lands, in ms */
+export const DROP_MS = 320
+export const SETTLE_MS = 130
+
+// ---------- room hover: the room under the pointer rises a few centimetres ----------
+
+export const HOVER_LIFT = 0.05
+export const hover = { room: null as string | null }
+const roomLifts: Record<string, number> = {}
+/** 0..1: how far this room has risen */
+export const roomRise = (id: string | undefined) => (id ? (roomLifts[id] ?? 0) : 0)
+
+export function stepRooms(dt: number) {
+  if (hover.room && !(hover.room in roomLifts)) roomLifts[hover.room] = 0
+  for (const id in roomLifts) {
+    const to = id === hover.room ? 1 : 0
+    const v = reducedMotion ? to : damp(roomLifts[id], to, 22, dt)
+    roomLifts[id] = Math.abs(v - to) < 0.002 ? to : v
+  }
+}
+
+// ---------- floor switch: the old floor's walls sink into the plan, the new floor's rise out of it ----------
+
+const SINK_MS = 130
+const RISE_MS = 280
+type Presence = { v: number; from: number; to: number; t0: number }
+export const presence: Record<number, Presence> = { 1: { v: 0, from: 0, to: 0, t0: 0 }, 2: { v: 0, from: 0, to: 0, t0: 0 } }
+
+/** wait: start after the other floor has sunk, so two floors never stand in the same place */
+export function setPresence(floor: number, on: boolean, wait: boolean) {
+  const p = presence[floor]
+  const to = on ? 1 : 0
+  if (p.to === to) return
+  p.from = p.v
+  p.to = to
+  p.t0 = performance.now() + (on && wait ? SINK_MS : 0)
+}
+
+export function stepPresence(now: number) {
+  for (const f of [1, 2]) {
+    const p = presence[f]
+    if (reducedMotion) {
+      p.v = p.to
+      continue
+    }
+    const t = clamp01((now - p.t0) / (p.to > p.from ? RISE_MS : SINK_MS))
+    // sinking is a plain ease-in; rising lands with the glide curve
+    p.v = p.from + (p.to - p.from) * (p.to > p.from ? 1 - Math.pow(1 - t, 4) : t * t)
+  }
 }

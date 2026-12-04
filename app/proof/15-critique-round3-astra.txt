@@ -1,0 +1,63 @@
+### 1. First read
+
+**“A polished office model inside Jira.”** The model reads immediately; the reason it matters takes longer.
+
+Frame 3 is the memorable one: two rooms, two floors, eight requests. That is a product insight you can see. The other frames mostly read as attractive facilities software with small cards attached.
+
+The white model and blue drafting mat have a coherent identity. The generic tells are the glossy map pins and repeated floating pills—not the architecture.
+
+### 2. What works
+
+- **The scene polish is visible.** Contact shadows anchor the furniture, birch separates meeting areas from circulation, and wall-top outlines make the plan readable. Keep this restrained material palette.
+- **The x-ray has a clear visual argument.** Teal rooms, vertical connection, large count: it explains a spatial relationship that a ticket list cannot.
+- **The room note stays recognizable across three products.** The green header and consistent lead sentence establish continuity between Jira, Confluence, and the help center.
+- **The surroundings lend credibility.** Real Jira and Confluence chrome make this look integrated. Frame 6 especially connects the model to an ordinary action: reporting a problem.
+
+### 3. Faults, ranked by visibility
+
+**1. Opening repeat problems makes the main attraction shrink dramatically.**  
+Frame 1 fills the stage with the model; frame 2 pushes it into the right half and leaves a large empty mat below. The interaction feels like backing away from the interesting part.
+
+**Fix:** Collapse the request queue when repeat problems opens, as you already do for frame 3. Keep the model at least 80% of its opening width and make the camera move primarily sideways over 500ms. Preserve apparent scale across this cut.
+
+**2. The note is readable, but its effect on the building is almost invisible.**  
+In frame 4, the thick blue selection outline wins completely. The thin green floor line and tiny label icon do not register in two seconds. A viewer sees “ticket closed,” not “this room now remembers.”
+
+**Fix:** After approval, reduce the blue outline to half its current thickness, reveal the green interior line over 360ms, and enlarge the note mark to 18px inside the room label. Ring it once. Hold the completed state for 1.5 seconds before changing screens.
+
+**3. The x-ray is strong, but the pipe looks like a confirmed diagnosis.**  
+The thick teal connection resembles installed plumbing. The nearby copy also advances from a spatial pattern toward a specific drain-stack explanation.
+
+**Fix:** Reduce the connection diameter by roughly 40% and remove the oversized end caps. Replace the explanatory paragraph with: **“6 plumbing requests upstairs. 2 directly below. Worth checking together.”** Keep the architectural alignment as the evidence.
+
+**4. The queue is a wall of identical status badges.**  
+“Waiting for support,” “SAMPLE,” issue IDs, and source metadata compete with each request title. At demo scale, the left third becomes texture.
+
+**Fix:** Keep sample labels, but give titles a clean 15px/650 line and move status into a quieter 11px metadata row. During the tour, show four relevant requests rather than six partly clipped ones. Frame 4’s cropped first request looks accidental.
+
+**5. Frame 3’s count and room labels are too dispersed.**  
+The viewer has to connect a left-hand explanation, two small room badges, and a count on the far right.
+
+**Fix:** Move the count block about 100px left, closer to the vertical connection. Set “8” at 80px and “plumbing requests” at 22px. Put “Across two floors · last 90 days” immediately underneath. Keep the room badges attached closely to their respective plates.
+
+**6. The help-center shot opens on an empty attachment area.**  
+The first third of frame 6 advertises form whitespace. Your distinctive interaction starts halfway down.
+
+**Fix:** Scroll the recorded shot so “Where is it?” begins about 80px below the top edge, with the map, note, category chips, and Send button visible together. This is a framing fix before it is a layout fix.
+
+**7. Confluence splits attention between two nearly equal destinations.**  
+The map is compelling; the note is detached at the right. Harbour’s small label does little to explain why that particular note appears.
+
+**Fix:** Show Harbour selected when presenting its note. Match the map and note top edges, and widen the note column slightly so the lead sentence occupies two lines. Let the selected room establish the relationship.
+
+### 4. One idea that would add wow
+
+**Make the approved note visibly travel with the room.**
+
+On approval, collapse the draft toward Harbour’s label over 500ms; the green mark lands and the interior line appears. Then match-cut to Confluence with Harbour in the same screen position, followed by the help center where selecting Harbour reveals that same card over 360ms.
+
+That gives the demo a second memorable event after the x-ray: **the resolution becomes information the next person actually encounters.** No extra decoration needed.
+
+### 5. Camera-readiness
+
+**7.5/10.** The model is ready for close-ups, and frame 3 is a strong hero shot. The biggest remaining gains are preserving camera scale, making saved knowledge visible on the model, and framing the cross-product payoff so it reads without narration.

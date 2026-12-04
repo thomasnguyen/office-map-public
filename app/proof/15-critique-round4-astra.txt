@@ -1,0 +1,51 @@
+**1. First read**
+
+“A miniature office inside Jira.” That lands immediately. The white model, birch furniture and blue mat have a coherent identity. The scene polish is visible.
+
+What does not land immediately is why the map matters. Frames 1 and 2 look like attractive facilities navigation. **Frame 3 is the product:** eight requests, two vertically aligned rooms, a pattern a queue hides. It is the only frame that explains the advantage without narration.
+
+**2. What works**
+
+- **The x-ray earns its screen time.** Teal room outlines, separated floors and the connecting pipe make a memorable composition. The large “8” gives the eye somewhere decisive to land.
+- **The model feels specific.** Kitchen counters, meeting tables, booths and reception communicate an office without decorative clutter. It avoids the generic AI dashboard look.
+- **The restrained palette holds together.** Category pins stand out; the building stays quiet. Keep the current white-and-blue daylight.
+- **The same room note across Jira, Confluence and the help center is convincing product evidence.** This looks integrated into work, rather than a separate demo destination.
+- **Frame 6 is unusually clear.** Location, existing knowledge, problem type, Send. Its hierarchy is stronger than the main queue’s.
+
+**3. Faults, ranked by viewer impact**
+
+1. **The strongest idea arrives third.** Two similar whole-office views precede the distinctive reveal.  
+   **Fix:** Open the video with a two-second hold on frame 3, then return to the queue. Use the caption strip: “8 plumbing requests across two floors.” Keep the live journey in its existing order.
+
+2. **The x-ray count is stronger than its visible evidence.** I can distinguish roughly three pins upstairs and two downstairs, while the labels say six and two. The pipe also intersects the upper cluster. A judge should not have to reconcile this.  
+   **Fix:** Arrange all six upper pins into individually readable positions, with at least 20px between marker heads at recording size. Keep the two lower pins distinct. Route the connector through a clear portion of the rooms. Tick the total once per landing and hold the completed eight-pin state for 1.5 seconds.
+
+3. **Frame 4 makes the room note feel secondary.** The office becomes enormous and cropped, while the actual payoff is a dense card on the far right. “Ask building management…” reads as another instruction in another ticket.  
+   **Fix:** Pull the camera back roughly 12% and frame Harbour completely in the space left of the panel. Increase the panel from about 360px to 400px wide. Keep the specified note typography, but give the card more breathing room by limiting the visible request history to two compact rows. Let the saved note dominate the panel.
+
+4. **The green room-memory mark barely survives the screenshot.** The green floor line is obscured by walls and furniture; the label icon is tiny. The model’s lasting change is difficult to detect.  
+   **Fix:** Make the line a consistent 2–3 screen pixels in the selected-room shot and the label icon 16px. On save, fade in the line over 360ms and ring the icon once over 500ms. Preserve that visible final state.
+
+5. **Frame 2 spends too much attention on another overview.** “Repeat problems” is small, its three entries have similar weight, and selecting the important pattern is not visually inevitable.  
+   **Fix:** Make “6 requests” 24px/700 in the first entry; keep the other counts at 18px. Give that entry a pale teal background and its “2 more directly below” line a full row. On selection, outline the bathroom before beginning the floor lift.
+
+6. **The queue’s repeated metadata competes with its content.** Every row carries a status, sample badge, identifiers and location text. At video size these become texture; the complaint titles lose priority.  
+   **Fix:** Show five comfortably spaced rows in the recorded viewport. Keep request titles at 14px/650, compress metadata into one 12px line, and use a quieter background for repeated status lozenges. Retain the sample labels. Fold the bottom sample-management block into one compact footer action.
+
+7. **Confluence makes the map and its knowledge look unrelated.** The note sits beside the map, but Harbour has no readily visible green memory mark at this scale. The lower link directory then pulls attention away.  
+   **Fix:** Use a persistent 16px green note icon on Harbour’s label in this embed. Align the note card’s top with the map viewport and move “Where things are” below the first screenful. Make the initial composition read as map → room → learned information.
+
+8. **Some text claims more certainty than the visual evidence supports.** “Harbour and Summit are on one zone, so…” reads as a proven causal explanation, while the x-ray’s solid pipe can look like verified infrastructure.  
+   **Fix:** If the shared zone is confirmed, say who confirmed it in the note’s source. Otherwise write: “Check whether Harbour and Summit share an air zone. Harbour has repeated cold-room reports; thermostat resets have not lasted.” Label the x-ray connector “Possible shared stack” so its meaning survives muted viewing.
+
+**4. One idea that would add wow**
+
+**Make room memory visibly travel through the product.**
+
+After approval, the note’s green icon moves to Harbour’s model label in 360ms; the room line appears. Match-cut to Confluence with Harbour in the same screen position and the same note beside it. Then cut to the help center as selecting Harbour reveals that card again.
+
+Give each destination a readable hold. No particles, no idle movement. The memorable event is that one approved finding follows the room into the next person’s workflow.
+
+**5. Camera-readiness: 7.5/10**
+
+The model is ready for close-ups; the story hierarchy needs another pass. Frame 3 is the standout. Make its eight requests visibly countable, then give room memory an equally unmistakable before-and-after. Motion quality cannot be judged from these stills.

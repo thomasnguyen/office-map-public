@@ -6,7 +6,7 @@ For the office manager or workplace team at a 50 to 2,000-person company that al
 
 DRAFT: install link · video link · Devpost link
 
-![queue page](docs/img/queue.png) <!-- TODO swap after 11/15 -->
+![queue page](docs/img/queue.png)
 
 ## The problem
 
@@ -78,7 +78,7 @@ The research behind the problem, and behind the gap:
 - **Both floors.** Level 2 lifts off Level 1. When bathrooms stacked on two floors both have plumbing requests, the hint says they "may be one problem". Click it and everything outside that column turns to glass, a pipe joins the two rooms, and their requests drop back in, oldest first.
 - **Load sample office.** A fresh site has an empty map. The button creates 25 sample requests in your project, each with "Sample:" in the summary and the `office-map-sample` label, and moves 11 to a Done status through your own workflow. **Remove sample requests** asks first, then deletes a request only if the app made it, it still has the label and its summary still starts with "Sample:".
 
-![both floors](docs/img/both-floors.png) <!-- TODO swap after 11/15 -->
+![both floors](docs/img/both-floors.png)
 
 ### The help center
 
@@ -87,7 +87,7 @@ The research behind the problem, and behind the gap:
 - **Room notes show here.** Once they pick a room and a kind, the room's newest approved note appears.
 - **Only on Facilities.** Other help centers get no map.
 
-![help center](docs/img/help-center.png) <!-- TODO swap after 11/15 -->
+![help center](docs/img/help-center.png)
 
 ### Office Map agent (Rovo)
 
@@ -107,7 +107,7 @@ Ask it in Rovo chat, or click **Ask Office Map** on the queue page. Every action
 
 With the sample office loaded, Rovo answered "What keeps breaking in the office?" on the demo site with three repeat problems: Level 2 Bathrooms (8 plumbing requests, 6 on Level 2 and 2 directly below on Level 1), Level 1 Harbour (4, heating and cooling) and Level 1 Kitchen (3, plumbing). Asked "The aircon in Harbour is freezing", it found the open sample request and offered to add me as a request participant. Those requests are sample data.
 
-![rovo](docs/img/rovo.png) <!-- TODO swap after 11/15 -->
+![rovo](docs/img/rovo.png)
 
 DRAFT: **Rovo in Automation.** A flow, "Office Map agent: note on new requests", is built on the demo site as a draft. When it's on, every new Facilities request gets an internal note from the agent: anything like it already open, and the room's note. It needs the site owner to click **Connect** (Automation to Rovo) before it can run, so it hasn't run yet. Steps: [docs/setup.md](docs/setup.md).
 

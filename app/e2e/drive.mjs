@@ -2,7 +2,7 @@
 // owner's saved login (factory/state/auth.json, written by save-session.mjs). For agents and humans who
 // need to get to a screen fast. See docs/feature-map.md for what each action shows.
 //
-//   node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout ms] [--width px] [--url page] [--restore] [--force] <action> ...
+//   node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--gpu] [--timeout ms] [--width px] [--url page] [--restore] [--force] <action> ...
 // --url with the local preview (http://localhost:5191/?standin) dry-runs a chain on the stand-in, off the site;
 // --width 1040 makes that page as narrow as the app's frame in Jira.
 //
@@ -24,6 +24,9 @@
 //   guide                   open the Confluence office guide page (app/proof/10-page-url.txt) and wait for the macro
 //   repeat[:<n>]            queue page: open "Repeat problems"; with n, pick the nth one (a stacked pair opens Both floors)
 //   kind:<category>         portal: pick a category chip (plumbing, hvac, electrical, ...) and wait for the duplicate check
+//   addme                   WRITES: portal, after kind: click "Add me to <KEY>" on the duplicate (sample requests only),
+//                           wait for "You're now a request participant", check with the REST API. sample:remove
+//                           deletes the request, and the participant with it.
 //   automation              open the space's Automation list, find "Office Map agent: note on new requests", print its state
 //   office:open             queue page: open "Set up your office" (the room builder), read-only until you save
 //   office:setup            WRITES: draw the test office in the builder (one floor, 16 m x 10 m, five rooms, three
@@ -33,6 +36,8 @@
 //   office:reset            WRITES: "Reset to sample" in the builder: deletes the saved plan, every map shows the sample office
 //   shot:<file.png>         screenshot the page
 //   wait:<ms>               wait
+//   nav                     press "[": fold (or unfold) Jira's own sidebar, so the app gets the width
+//   top                     scroll the page so the Office Map frame sits near the top
 //
 // Nothing is ever sent from the portal form. Exits 1 on the first failed action.
 import { chromium, request } from 'playwright'
@@ -71,6 +76,7 @@ export function parseCli(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--headed') flags.headed = true
+    else if (a === '--gpu') flags.gpu = true
     else if (a === '--restore') flags.restore = true
     else if (a === '--force') flags.force = true
     else if (a.startsWith('--')) {
@@ -88,7 +94,7 @@ export function parseAction(s) {
   const name = i === -1 ? s : s.slice(0, i)
   const arg = i === -1 ? '' : s.slice(i + 1)
   switch (name) {
-    case 'queue': case 'portal': case 'list': case 'automation': return { name }
+    case 'queue': case 'portal': case 'list': case 'automation': case 'nav': case 'top': case 'addme': return { name }
     case 'floor':
       if (!(arg in FLOOR_TABS)) throw new Error(`floor:<1|2|both>, got ${s}`)
       return { name, floor: arg }
@@ -134,7 +140,10 @@ async function main() {
   const origin = new URL(queueUrl).origin
   const timeout = flags.timeout
 
-  const browser = await chromium.launch({ headless: !flags.headed, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
+  // --gpu: headless Chromium on the Mac's GPU (Metal), for shots and fps as a person's browser draws them
+  const browser = await chromium.launch(flags.gpu
+    ? { headless: !flags.headed, channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }
+    : { headless: !flags.headed, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
   const context = await browser.newContext({ storageState: flags.auth, viewport: { width: Number(flags.width ?? 1440), height: 900 } })
   await context.addInitScript(() => { window.__officeMapE2E = true }) // the map's screen probe, for room clicks
   const page = await context.newPage()
@@ -416,6 +425,27 @@ async function main() {
         await sleep(800)
         return `kind: ${CATEGORY_LABELS[a.kind]}; duplicate check: ${dup || 'none shown'}`
       }
+      case 'addme': {
+        if (where !== 'portal') throw new Error('addme: needs portal, room: and kind: first')
+        const panel = app.locator('[data-testid="portal-panel"]')
+        const key = await panel.getAttribute('data-dup')
+        if (!key) throw new Error('addme: the panel shows no open request to join')
+        // only ever join a sample request: read it back first
+        const issue = await getJson(`/rest/api/3/issue/${encodeURIComponent(key)}?fields=summary,labels`)
+        if (!issue.fields.summary?.startsWith('Sample: ') || !issue.fields.labels?.includes('office-map-sample')) throw new Error(`addme: ${key} isn't a sample request; not joining it`)
+        const btn = app.getByRole('button', { name: `Add me to ${key}`, exact: true })
+        if (!(await btn.count())) throw new Error(`addme: no "Add me to ${key}" button (the panel says: ${(await app.locator('[data-testid="portal-dup"] .dup-why').textContent().catch(() => '?')).trim()})`)
+        await btn.click({ timeout: 10_000 })
+        await app.locator('[data-testid="portal-joined"], [data-testid="portal-panel"] .dup-err').first().waitFor({ timeout: 30_000 })
+        const err = app.locator('[data-testid="portal-panel"] .dup-err')
+        if (await err.count()) throw new Error(`addme: the panel says: ${(await err.textContent()).trim()}`)
+        const me = (await getJson('/rest/api/3/myself')).accountId
+        const parts = await getJson(`/rest/servicedeskapi/request/${encodeURIComponent(key)}/participant?limit=50`)
+        if (!(parts.values ?? []).some((u) => u.accountId === me)) throw new Error(`addme: Jira doesn't list you as a request participant on ${key}`)
+        await app.locator('[data-testid="portal-joined"]').scrollIntoViewIfNeeded()
+        await sleep(800)
+        return `WROTE addme: ${(await app.locator('[data-testid="portal-joined"] .dup-h').textContent()).trim()} (checked: Jira lists you among ${parts.values.length} participant(s))`
+      }
       case 'automation': {
         await page.goto(`${origin}/jira/servicedesk/projects/${flags.project}/settings/automate#/rule-list?systemLabelId=project&sortKey=name&sortOrder=ASC`, { waitUntil: 'domcontentloaded', timeout })
         checkLogin()
@@ -533,6 +563,17 @@ async function main() {
         mkdirSync(dirname(a.file), { recursive: true })
         await page.screenshot({ path: a.file })
         return `shot: ${a.file}`
+      case 'nav':
+        await page.locator('body').click({ position: { x: 700, y: 95 } }).catch(() => {}) // focus the page, not the frame
+        await page.keyboard.press('[')
+        await sleep(2500)
+        return 'nav: pressed [ (Jira sidebar toggled)'
+      case 'top': {
+        const el = await app.frameElement()
+        await el.evaluate((f) => { const y = f.getBoundingClientRect().top; let n = f.parentElement; while (n && !(n.scrollHeight > n.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement; (n ?? document.scrollingElement).scrollBy(0, y - 48) })
+        await sleep(800)
+        return 'top: Office Map frame near the top of the page'
+      }
       case 'wait':
         await sleep(a.ms)
         return `waited ${a.ms} ms`
