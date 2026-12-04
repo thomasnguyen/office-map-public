@@ -25,13 +25,23 @@ test('step 3 offers Resolve only on an open sample request, and only while the r
     { key: 'FAC-3', roomId: 'l1-harbour', status: 'open', sample: true },
     { key: 'FAC-4', roomId: 'l1-kitchen', status: 'open', sample: true },
   ]
-  assert.deepEqual(roomNoteStep(tickets, []), { hasNote: false, resolveKey: 'FAC-3' })
+  const none = { hasNote: false, sampleNote: false, resolveKey: 'FAC-3' }
+  assert.deepEqual(roomNoteStep(tickets, []), none)
   // a draft isn't shown to reporters, so it doesn't count
-  assert.deepEqual(roomNoteStep(tickets, [{ roomId: 'l1-harbour', status: 'active', approved: false }]), { hasNote: false, resolveKey: 'FAC-3' })
-  assert.deepEqual(roomNoteStep(tickets, [{ roomId: 'l1-harbour', status: 'active', approved: true }]), { hasNote: true, resolveKey: null })
-  assert.deepEqual(roomNoteStep(tickets, [{ roomId: 'l1-kitchen', status: 'active', approved: true }]), { hasNote: false, resolveKey: 'FAC-3' })
+  assert.deepEqual(roomNoteStep(tickets, [{ roomId: 'l1-harbour', status: 'active', approved: false }]), none)
+  assert.deepEqual(roomNoteStep(tickets, [{ roomId: 'l1-harbour', status: 'active', approved: true, text: 'Rebalance the zone.' }]), { hasNote: true, sampleNote: false, resolveKey: null })
+  assert.deepEqual(roomNoteStep(tickets, [{ roomId: 'l1-kitchen', status: 'active', approved: true }]), none)
   // a real request is never offered
-  assert.deepEqual(roomNoteStep(tickets.slice(0, 2), []), { hasNote: false, resolveKey: null })
+  assert.deepEqual(roomNoteStep(tickets.slice(0, 2), []), { hasNote: false, sampleNote: false, resolveKey: null })
+})
+
+test('step 3 says so when the only note there is a sample one (brief 37)', () => {
+  const seeded = { roomId: 'l1-harbour', status: 'active', approved: true, text: 'Sample note: Harbour shares an air zone with Summit.' }
+  const fromSample = { roomId: 'l1-harbour', status: 'active', approved: true, text: 'Sample: asked building management.' }
+  const real = { roomId: 'l1-harbour', status: 'active', approved: true, text: 'Rebalance the zone.' }
+  assert.equal(roomNoteStep([], [seeded]).sampleNote, true)
+  assert.equal(roomNoteStep([], [seeded, fromSample]).sampleNote, true)
+  assert.equal(roomNoteStep([], [seeded, real]).sampleNote, false)
 })
 
 test("step 4 goes to the chosen space's report form, and never builds a path from anything but ids", () => {

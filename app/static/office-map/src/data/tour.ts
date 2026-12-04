@@ -36,15 +36,19 @@ interface NoteLike {
   roomId: string
   status: string
   approved?: boolean
+  text?: string
 }
 /**
  * Step 3's line: does the room have an approved note? If not, the open sample request the tour offers to
  * resolve (a real request is never offered: the tour only ever points at what "Load sample office" made).
  */
-export function roomNoteStep(tickets: TicketLike[], notes: NoteLike[], roomId: string = TOUR_ROOM): { hasNote: boolean; resolveKey: string | null } {
-  const hasNote = notes.some((n) => n.roomId === roomId && n.status === 'active' && n.approved !== false)
+export function roomNoteStep(tickets: TicketLike[], notes: NoteLike[], roomId: string = TOUR_ROOM): { hasNote: boolean; sampleNote: boolean; resolveKey: string | null } {
+  const approved = notes.filter((n) => n.roomId === roomId && n.status === 'active' && n.approved !== false)
+  const hasNote = approved.length > 0
+  // every approved note there is one the sample office seeded ("Sample note: …") or one made from a sample request ("Sample: …")
+  const sampleNote = hasNote && approved.every((n) => /^Sample(?: note)?: /.test(n.text ?? ''))
   const open = tickets.find((t) => t.roomId === roomId && t.sample && t.status !== 'done')
-  return { hasNote, resolveKey: hasNote ? null : (open?.key ?? null) }
+  return { hasNote, sampleNote, resolveKey: hasNote ? null : (open?.key ?? null) }
 }
 
 interface SpaceLike {

@@ -327,11 +327,13 @@ export const useStore = create<State>((set, get) => ({
       // the request type an admin chose for this space (brief 31); none chosen: the best-fitting one, as before
       const chosen = await spaceApi.get().catch(() => null)
       const typeId = chosen?.projectKey === key ? chosen.requestTypeId : null
-      const r = await loadSampleOffice(jiraFetch, sampleStore, key, (sampleProgress) => set({ sampleProgress }), typeId)
+      const r = await loadSampleOffice(jiraFetch, sampleStore, key, (sampleProgress) => set({ sampleProgress }), typeId, notesApi)
       const parts = [`Added ${plural(r.created.length, 'sample request')} to ${key}.`]
       if (r.resolved) parts.push(`${r.resolved} moved to a Done status through ${key}'s workflow.`)
       if (r.notMoved.length) parts.push(`${plural(r.notMoved.length, 'request')} stayed in ${key}'s first status: ${r.notMoved[0].why}.`)
       if (r.createErrors.length) parts.push(`Jira refused some: ${r.createErrors[0]}`)
+      if (r.note) parts.push('Harbour has a sample room note.')
+      else if (r.noteError) parts.push(`The sample room note wasn't added: ${r.noteError}.`)
       set({ sampleMessage: parts.join(' ') })
     } catch (e) {
       console.error('[office-map] could not load the sample office:', e)
@@ -348,12 +350,14 @@ export const useStore = create<State>((set, get) => ({
     if (!forge || !key || get().sampleBusy) return
     set({ sampleBusy: 'remove', sampleProgress: 'Starting…', sampleMessage: null, sampleError: null, selectedTicket: null, selectedRoom: null, mode: 'browse', placingKey: null })
     try {
-      const r = await removeSampleOffice(jiraFetch, sampleStore, key, (sampleProgress) => set({ sampleProgress }))
+      const r = await removeSampleOffice(jiraFetch, sampleStore, key, (sampleProgress) => set({ sampleProgress }), notesApi)
       const parts = [`Deleted ${plural(r.deleted.length, 'sample request')}. Other ${key} requests weren't touched.`]
       if (r.gone.length) parts.push(`${plural(r.gone.length, 'was', 'were')} already deleted.`)
       if (r.kept.length) parts.push(`Left ${r.kept.map((k) => k.key).join(', ')} alone: ${r.kept[0].why}.`)
       if (r.failed.length) parts.push(`Couldn't delete ${r.failed.map((k) => k.key).join(', ')}: ${r.failed[0].why}. They're still on the list; try again later.`)
-      set(r.failed.length ? { sampleError: parts.join(' ') } : { sampleMessage: parts.join(' ') })
+      if (r.notes) parts.push('The sample room note went with them.')
+      if (r.noteFailed?.length) parts.push(`The sample room note is still there: ${r.noteFailed[0]}. Remove again, or delete it in Harbour's panel.`)
+      set(r.failed.length || r.noteFailed?.length ? { sampleError: parts.join(' ') } : { sampleMessage: parts.join(' ') })
     } catch (e) {
       console.error('[office-map] could not remove the sample office:', e)
       set({ sampleError: `The sample requests weren't removed. ${message(e)}` })

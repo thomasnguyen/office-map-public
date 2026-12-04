@@ -177,7 +177,7 @@ export function App() {
   // re-render when the office changes, so the data tags and floor tabs follow it
   useOfficeRev()
   return (
-    <div className="app" data-chrome="36.3" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
+    <div className="app" data-chrome="37.1" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
       <header className="appbar">
         <AppIcon size={28} />
         <div className="appbar-name">

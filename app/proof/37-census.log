@@ -1,0 +1,3 @@
+https://<site>: 266 FAC requests, 0 labelled office-map-sample
+compared with proof/37-census-before.json: 0 missing, 0 extra, 0 labelled left
+SAME: exactly the earlier requests, none labelled office-map-sample

@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  SAMPLE_LABEL, SAMPLE_PREFIX, SampleLoadError, loadSampleOffice, memoryStore, newToken, parseBatch, pickIssueType, removeSampleOffice,
+  SAMPLE_LABEL, SAMPLE_NOTE, SAMPLE_NOTE_PREFIX, SAMPLE_PREFIX, SampleLoadError, loadSampleOffice, memoryStore, newToken, parseBatch, pickIssueType, removeSampleOffice,
   sampleTickets, transitionFields, pickRequestType, requestBody, sampleWhere, pickTransition,
 } from '../static/office-map/src/data/sample.ts'
 import { SAMPLE_PROPERTY, fetchRequests } from '../static/office-map/src/data/jira.ts'
@@ -501,4 +501,98 @@ test('transitionFields: a required Resolution with nothing to pick goes without 
     fields: { resolution: { required: true, schema: { type: 'resolution', system: 'resolution' }, allowedValues: [] } } }
   assert.deepEqual(transitionFields(t), {})
   assert.equal(pickTransition([t], 'done').id, '121')
+})
+
+// ---- the seeded room note (brief 37) ----
+/** room notes in memory, with the queue page's calls; `fail` makes save or remove throw */
+function memoryNotes(fail = {}) {
+  const list = []
+  return {
+    list,
+    save: async (n) => {
+      if (fail.save) throw new Error('storage is down')
+      const note = { ...n, id: `note-test-${list.length + 1}` }
+      list.push(note)
+      return note
+    },
+    remove: async (_roomId, id) => {
+      if (fail.remove) throw new Error('storage is down')
+      const i = list.findIndex((n) => n.id === id)
+      if (i >= 0) list.splice(i, 1)
+    },
+  }
+}
+
+test('the sample office seeds one approved room note on Harbour, labelled, from its resolved sample request', async () => {
+  const state = emptyState()
+  const jira = fakeJira(state)
+  const store = memoryStore()
+  const notes = memoryNotes()
+  const r = await loadSampleOffice(jira.fetch, store, 'FAC', () => {}, null, notes)
+  assert.equal(notes.list.length, 1)
+  const [note] = notes.list
+  assert.equal(note.roomId, 'l1-harbour')
+  assert.equal(note.approved, true)
+  assert.equal(note.category, 'hvac')
+  assert.ok(note.text.startsWith(SAMPLE_NOTE_PREFIX), 'labelled as a sample note')
+  assert.match(note.author, /sample/)
+  // it names the request made from the seed's resolved Harbour request
+  const requests = await fetchRequests(jira.fetch, 'FAC')
+  const from = requests.find((t) => t.key === note.fromKey)
+  assert.equal(from.summary, `${SAMPLE_PREFIX}${SEED_TICKETS.find((t) => t.key === SAMPLE_NOTE.fromSeed).summary}`)
+  assert.equal(from.status, 'done')
+  assert.deepEqual(r.note, { id: note.id, roomId: 'l1-harbour' })
+  // and the batch lists it, so the undo can find it
+  const { batches } = await store.status('FAC')
+  assert.deepEqual(batches[0].notes, [{ id: note.id, roomId: 'l1-harbour' }])
+  assert.equal(batches[0].issues.length, 25)
+})
+
+test('the undo deletes the note the sample made and no other note', async () => {
+  const jira = fakeJira(emptyState())
+  const store = memoryStore()
+  const notes = memoryNotes()
+  notes.list.push({ id: 'note-real-0001', roomId: 'l1-harbour', text: 'Rebalance the zone.', approved: true })
+  await loadSampleOffice(jira.fetch, store, 'FAC', () => {}, null, notes)
+  assert.equal(notes.list.length, 2)
+  const out = await removeSampleOffice(jira.fetch, store, 'FAC', () => {}, notes)
+  assert.equal(out.deleted.length, 25)
+  assert.equal(out.notes, 1)
+  assert.deepEqual(notes.list.map((n) => n.id), ['note-real-0001'])
+  assert.deepEqual((await store.status('FAC')).batches, [])
+})
+
+test('a note that cannot be deleted stays listed, so the next undo tries again', async () => {
+  const jira = fakeJira(emptyState())
+  const store = memoryStore()
+  const notes = memoryNotes()
+  await loadSampleOffice(jira.fetch, store, 'FAC', () => {}, null, notes)
+  const out = await removeSampleOffice(jira.fetch, store, 'FAC', () => {}, memoryNotes({ remove: true }))
+  assert.equal(out.deleted.length, 25)
+  assert.equal(out.noteFailed.length, 1)
+  const { batches } = await store.status('FAC')
+  assert.equal(batches.length, 1)
+  assert.equal(batches[0].issues.length, 0)
+  assert.equal(batches[0].notes.length, 1)
+  const again = await removeSampleOffice(jira.fetch, store, 'FAC', () => {}, notes)
+  assert.equal(again.notes, 1)
+  assert.equal(notes.list.length, 0)
+  assert.deepEqual((await store.status('FAC')).batches, [])
+})
+
+test('no room notes passed, or the save fails: the load still succeeds, with no note and nothing listed', async () => {
+  const plain = await loadSampleOffice(fakeJira(emptyState()).fetch, memoryStore(), 'FAC')
+  assert.equal('note' in plain, false)
+  const store = memoryStore()
+  const r = await loadSampleOffice(fakeJira(emptyState()).fetch, store, 'FAC', () => {}, null, memoryNotes({ save: true }))
+  assert.equal(r.created.length, 25)
+  assert.equal(r.note, null)
+  assert.match(r.noteError, /storage is down/)
+  assert.equal((await store.status('FAC')).batches[0].notes, undefined)
+})
+
+test('parseBatch keeps well-formed note refs and drops the rest', () => {
+  const ok = { v: 1, id: 'a'.repeat(32), projectKey: 'FAC', issues: [{ id: '10100', key: 'FAC-4' }], createdAt: 'x' }
+  assert.deepEqual(parseBatch({ ...ok, notes: [{ id: 'note-abc123-x1', roomId: 'l1-harbour' }, { id: '../notes:l1-kitchen', roomId: 'l1-harbour' }, { id: 'note-abc123-x2', roomId: 'L1 Harbour' }, null] }, 'FAC').notes, [{ id: 'note-abc123-x1', roomId: 'l1-harbour' }])
+  assert.equal('notes' in parseBatch(ok, 'FAC'), false)
 })

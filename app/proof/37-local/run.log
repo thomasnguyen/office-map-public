@@ -1,0 +1,40 @@
+ok   start row shows for an admin with nothing chosen
+ok   the space prompt is not the first impression
+ok   one filled primary button on the page
+shot 01-start.png
+shot 02-manual-prompt.png
+ok   the wait says what to do meanwhile: "Setting Office Map to Facilities… Up to a minute. Meanwhile, try See both floors."
+ok   while it loads, "See both floors" is the raised step and the others wait
+shot 03-loading.png
+ok   clicked meanwhile: both floors, ticked (ready): "Level 2 lifts off Level 1. A room's shading is how many requests are open there now."
+shot 03b-loading-both-floors.png
+ok   the space was chosen: "Office Map uses Facilities"
+ok   the sample office is on the map
+ok   the tick from the wait is kept once the tour starts
+shot 04-tour.png
+ok   step 1 ticked: Level 2 lifts off Level 1. A room's shading is how many requests are open there now.
+shot 05-step-1-both-floors.png
+ok   step 2 ticked: One kind of problem, in one room and in the room directly above or below it. The panel on the map says what's worth checking.
+shot 06-step-2-repeat-problem.png
+ok   step 3 ticked: Harbour's room note is what fixed it last time; whoever reports that there next sees it first. This one is a sample.
+shot 07-step-3-room-note.png
+ok   one click shows Harbour's room note, tagged Sample: "Harbour shares an air zone with Summit, so it runs cold on busy mornings."
+ok   the card leads with the fix; the label is in its header
+ok   with a note there, no Resolve offer
+ok   step 4 opened the report form in a new tab (?portal)
+ok   step 4's line fits one row at 1040px: "The report form opened in a new tab. Scroll to its map, click the Kitchen, pick Plumbing."
+shot 08-step-4-help-center.png
+ok   step 5 ticked: Asked for you: "What keeps breaking in the office?" The answer comes from the same requests, and each row opens its place on the map.
+shot 09-step-5-ask.png
+ok   the question was sent for you
+ok   the chat opens at the start of the answer: the question sits 6px from the top of the list, the rest scrolls below
+ok   all five ticked
+ok   Hide tour hides it
+ok   still hidden after a reload; "Take the tour" is in the bar
+shot 10-hidden-bar-link.png
+ok   reopened from the bar, ticks kept
+ok   Remove sample requests deletes the note too: "Deleted 25 sample requests. Other FAC requests weren't touched. The sample room note went with them."
+shot 10b-removed.png
+ok   not an admin: no start, no tour, no prompt
+shot 11-not-admin.png
+all checks passed

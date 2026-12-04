@@ -19,7 +19,7 @@ export function AgentChat() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [rovo, setRovo] = useState(false)
-  const end = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const selectTicket = useStore((s) => s.selectTicket)
   const activateInsight = useStore((s) => s.activateInsight)
   const loadRequests = useStore((s) => s.loadRequests)
@@ -27,8 +27,17 @@ export function AgentChat() {
   useEffect(() => {
     void rovoAvailable().then(setRovo)
   }, [])
+  // A new answer opens at its start, with the question that asked for it at the top of the panel; a long answer
+  // used to open scrolled to its last line (brief 37). While it's still working, the "Checking Jira…" line shows.
+  // Scrolls the panel's own list, never the page around it.
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
+    const list = body.current
+    if (!list) return
+    const last = msgs[msgs.length - 1]
+    if (busy || !last || last.role === 'user') return void (list.scrollTop = list.scrollHeight)
+    const turn = msgs[msgs.length - 2]?.role === 'user' ? msgs[msgs.length - 2] : last
+    const top = list.querySelector(`[data-mid="${turn.id}"]`)
+    if (top) list.scrollTop += top.getBoundingClientRect().top - list.getBoundingClientRect().top - 12
   }, [msgs, busy])
 
   const push = (m: Omit<Msg, 'id'>) => setMsgs((list) => [...list, { ...m, id: nextId++ }])
@@ -95,7 +104,7 @@ export function AgentChat() {
           <CloseIcon size={16} />
         </button>
       </header>
-      <div className="ag-body">
+      <div className="ag-body" ref={body}>
         {!msgs.length && (
           <div className="ag-empty">
             <p>Ask what keeps breaking, tell me about a problem, or ask about a room.</p>
@@ -108,9 +117,9 @@ export function AgentChat() {
         )}
         {msgs.map((m) =>
           m.role === 'user' ? (
-            <div key={m.id} className="ag-user">{m.reply.text}</div>
+            <div key={m.id} className="ag-user" data-mid={m.id}>{m.reply.text}</div>
           ) : (
-            <div key={m.id} className="ag-agent" data-testid="agent-reply">
+            <div key={m.id} className="ag-agent" data-testid="agent-reply" data-mid={m.id}>
               {m.reply.actions.length > 0 && (
                 <div className="ag-actions">
                   {m.reply.actions.map((a, i) => (
@@ -217,7 +226,6 @@ export function AgentChat() {
             <span className="spinner" aria-hidden /> Checking Jira…
           </div>
         )}
-        <div ref={end} />
       </div>
       <form
         className="ag-input"

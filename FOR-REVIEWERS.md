@@ -61,24 +61,23 @@ including the speed mode it switched to.
 
 ## Thirty seconds in the app
 
-On a site with Office Map installed:
+1. Install it from the [install link][install] on a Jira Service Management site where you're an admin (Confluence optional).
+2. Open a service space, **Queues › Office Map**, and click **Try it with sample data**. It loads 25 made-up requests, each
+   labelled Sample, and one sample room note.
+3. Click the five steps of **Take the tour**. Each opens the thing it names: both floors, the repeat problem (a pipe
+   joins the Level 2 Bathrooms to the ones below, and the hint says they "may be one problem"), Harbour's room note,
+   the help center's report form, and the agent's chat with "What keeps breaking in the office?" asked for you.
+4. When you're done, **Remove sample requests**.
 
-1. Jira, the Facilities space, **Queues › Office Map**. If the map is empty, click **Load sample office**.
-2. Click **Both floors**. Level 2 lifts off Level 1.
-3. Click **3 repeat problems**, then the Level 2 Bathrooms line. A pipe joins them to the bathrooms below, and the hint
-   says they "may be one problem".
-4. Click a room. Its panel lists the room's requests, and its room note if it has one.
-5. Open the Facilities help center, **Report a maintenance issue**, and click the Kitchen on the map.
-6. When you're done, **Remove sample requests**.
-
-To try it on your own site: the [install link][install] (Jira, Confluence optional), then [docs/judges.md](docs/judges.md).
+On a site that already has the sample office, the tour is there when you open the page. The long way, screen by
+screen: [docs/judges.md](docs/judges.md).
 
 ## What's sample, what's real
 
 | | |
 |---|---|
 | **Real** | The app, its Forge modules, the JSM statuses and workflow, request participants, the issue property, Rovo, Confluence, the demo site's 266 real Facilities requests |
-| **Sample** | The office plan (one invented office, two floors, in the code), the 25 "Sample:" requests, and the room notes in the screenshots |
+| **Sample** | The office plan (one invented office, two floors, in the code), the 25 "Sample:" requests, the "Sample note:" on Harbour that loads with them, and the room notes in the screenshots |
 | **Planned, not live** | Pricing per JSM agent. The app isn't on the Marketplace |
 
 ## Check the numbers

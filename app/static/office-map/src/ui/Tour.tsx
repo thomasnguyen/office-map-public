@@ -31,7 +31,9 @@ async function tryIt() {
   const { setup, setSpace } = useSpace.getState()
   const key = useStore.getState().projectKey
   if (!setup || !key) return
-  tour.set({ phase: 'choosing', startError: null })
+  // a fresh sample office gets a fresh tour, shown even if an earlier one was hidden. Reset now, not after the
+  // load: "See both floors" can be clicked meanwhile, and its tick stays
+  tour.set({ phase: 'choosing', startError: null, hidden: false, done: [], last: null, noRepeat: false })
   try {
     if (!setup.space) {
       const plan = await deskPlan(jiraFetch, key).catch(() => null)
@@ -46,8 +48,8 @@ async function tryIt() {
   tour.set({ phase: 'loading' })
   await useStore.getState().loadSample()
   const after = useStore.getState()
-  // a fresh sample office gets a fresh tour, shown even if an earlier one was hidden
-  if (after.sampleCount > 0) return tour.set({ phase: 'idle', hidden: false, done: [], last: null, noRepeat: false })
+  // the line under the steps starts over, so the first thing it says after the load is where to begin
+  if (after.sampleCount > 0) return tour.set({ phase: 'idle', last: null })
   tour.set({ phase: 'failed', startError: after.sampleError ?? "The sample office wasn't added." })
   after.dismissSample()
 }
@@ -146,7 +148,7 @@ function StepLine({ step }: { step: StepId | null }) {
   const some = useTour((s) => s.done.length > 0)
   switch (step) {
     case null:
-      return <>{some ? 'Pick up where you left off: each step opens the thing it names.' : 'Five clicks, about a minute. Each step opens the thing it names.'}</>
+      return <>{some ? 'Carry on from the raised step: each one opens the thing it names.' : 'Five clicks, about a minute. Each step opens the thing it names.'}</>
     case 1:
       return <>Level 2 lifts off Level 1. A room's shading is how many requests are open there now.</>
     case 2:
@@ -161,8 +163,13 @@ function StepLine({ step }: { step: StepId | null }) {
     case 3: {
       const room = findRoom(TOUR_ROOM) ?? findRoom(useStore.getState().selectedRoom)
       const name = room?.name ?? 'This room'
-      const { hasNote, resolveKey } = roomNoteStep(tickets, notes, room?.id)
-      if (hasNote) return <>{name}'s room note is what fixed it last time. Whoever reports that kind of problem there next sees it first.</>
+      const { hasNote, sampleNote, resolveKey } = roomNoteStep(tickets, notes, room?.id)
+      if (hasNote)
+        return (
+          <>
+            {name}'s room note is what fixed it last time; whoever reports that there next sees it first.{sampleNote ? ' This one is a sample.' : ''}
+          </>
+        )
       return (
         <>
           {name} has no approved room note yet. {resolveKey ? 'Resolve its sample request and Office Map drafts one from what fixed it.' : 'Resolving a request there drafts one from what fixed it.'}
@@ -183,7 +190,7 @@ function StepLine({ step }: { step: StepId | null }) {
       )
     }
     case 4:
-      return <>Opened in a new tab: scroll to the map, click the Kitchen, pick Plumbing. If a request is already open there, Office Map offers "Add me".</>
+      return <>The report form opened in a new tab. Scroll to its map, click the Kitchen, pick Plumbing.</>
     case 5:
       return <>Asked for you: "{TOUR_QUESTION}" The answer comes from the same requests, and each row opens its place on the map.</>
   }
@@ -193,7 +200,8 @@ function Steps({ loading }: { loading: boolean }) {
   const done = useTour((s) => s.done)
   const last = useTour((s) => s.last)
   const working = useTour((s) => s.working)
-  const next = loading ? null : nextStep(done)
+  // while the sample office loads, "See both floors" is the one step with something to show: it's the raised one
+  const next = loading ? (done.includes(1) ? null : 1) : nextStep(done)
   return (
     <ol className="tour-steps">
       {TOUR_STEPS.map((s, i) => {
@@ -284,7 +292,8 @@ export function TourRow() {
       <p className="tour-line" role="status" data-testid="tour-line">
         {loading ? (
           <>
-            <span className="spinner" aria-hidden /> {phase === 'choosing' ? `Setting Office Map to ${name}…` : (progress ?? 'Starting…')} This takes up to a minute; the tour starts when the pins land.
+            <span className="spinner" aria-hidden /> {phase === 'choosing' ? `Setting Office Map to ${name}…` : (progress ?? 'Starting…')} Up to a minute.{' '}
+            {done.includes(1) ? 'The other steps open when the pins land.' : 'Meanwhile, try See both floors.'}
           </>
         ) : (
           <StepLine step={last} />
