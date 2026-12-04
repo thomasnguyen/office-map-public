@@ -31,4 +31,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 24-perf | done | hard | Quiet when idle, instant when switching floors |
 | 25-panels-clean | done | ui | The queue page, cleaner everywhere |
 | 26-surfaces-clean | done | ui | Help center, Confluence guide and room builder, cleaner |
-| 27-fable-review | running | ui | Fable reviews the whole app and fixes what it finds |
+| 27-fable-review | done | ui | Fable reviews the whole app and fixes what it finds |
