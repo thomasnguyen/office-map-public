@@ -11,7 +11,7 @@ transforming...
 ✓ 723 modules transformed.
 rendering chunks...
 computing gzip size...
-static/office-map/build/index.html                                                0.39 kB │ gzip:   0.27 kB
+static/office-map/build/index.html                                                0.39 kB │ gzip:   0.26 kB
 static/office-map/build/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2       10.25 kB
 static/office-map/build/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2        11.23 kB
 static/office-map/build/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2         18.74 kB
@@ -20,16 +20,16 @@ static/office-map/build/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2    
 static/office-map/build/assets/inter-latin-wght-normal-Dx4kXJAl.woff2            48.25 kB
 static/office-map/build/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2        85.06 kB
 static/office-map/build/assets/index-C55UpVIe.css                                31.01 kB │ gzip:   7.38 kB
-static/office-map/build/assets/iframe-resizer-B3y59bZp.js                        29.17 kB │ gzip:  10.26 kB
-static/office-map/build/assets/out-DMiB3Fej.js                                   61.06 kB │ gzip:  17.93 kB
-static/office-map/build/assets/index-wyCXRL4x.js                              1,244.31 kB │ gzip: 342.28 kB
+static/office-map/build/assets/iframe-resizer-Aey-4_EK.js                        29.17 kB │ gzip:  10.26 kB
+static/office-map/build/assets/out-qRKuaiU2.js                                   61.06 kB │ gzip:  17.93 kB
+static/office-map/build/assets/index-Ew9Bmo79.js                              1,244.35 kB │ gzip: 342.30 kB
 
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 230ms
+✓ built in 223ms
 The linter checks the app code for known errors. Warnings are issues you should fix, but they won't stop the app code from building.
 Press Ctrl+C to cancel.
 

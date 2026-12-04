@@ -159,6 +159,8 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
   const selectedRoom = useStore((s) => s.selectedRoom)
   const draftRoom = useStore((s) => s.draft?.roomId)
   const notes = useStore((s) => s.notes)
+  // a close-up can push the floor tag off the map's edge, where it would show clipped
+  const focus = useStore((s) => s.focus)
   const noted = useMemo(() => new Set(notes.filter((n) => n.status === 'active').map((n) => n.roomId)), [notes])
 
   useFrame(() => {
@@ -207,7 +209,7 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
         </Html>
       ))}
       <Html portal={labels} position={[toWorldX(0.6), 0.2, toWorldZ(PLAN_D + 0.7)]} center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
-        <div className="floor-tag" style={{ display: visible && !column ? undefined : 'none' }}>
+        <div className="floor-tag" style={{ display: visible && !column && !focus ? undefined : 'none' }}>
           {FLOOR_NAMES[floor]}
         </div>
       </Html>

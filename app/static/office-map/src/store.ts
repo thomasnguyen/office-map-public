@@ -211,7 +211,7 @@ export const useStore = create<State>((set, get) => ({
       if (tickets.length) return set({ tickets, source: 'jira', projectKey: key, jiraError: null, drops: openingDrops(tickets) })
       // an empty project: the sample office, labelled as sample (brief 05 adds "Load sample office")
       const sample = load()
-      set({ tickets: sample, source: 'sample', projectKey: key, jiraError: null, drops: openingDrops(sample) })
+      set({ tickets: sample, notes: loadNotes(), source: 'sample', projectKey: key, jiraError: null, drops: openingDrops(sample) })
     } catch (e) {
       console.error('[office-map] could not read requests:', e)
       set({ tickets: [], source: 'jira', projectKey: key, jiraError: `Couldn't read ${key ?? 'the'} requests. ${message(e)}` })
@@ -231,7 +231,8 @@ export const useStore = create<State>((set, get) => ({
   drops: openingDrops(initial),
   pulses: {},
   merge: null,
-  notes: loadNotes(),
+  // the invented room notes belong to the sample office only, never under real requests
+  notes: forge ? [] : loadNotes(),
   resolving: null,
 
   startResolve: (key, resolution = '') => set({ resolving: { key, step: 'resolve', resolution, draft: '' }, mode: 'browse', draft: null }),

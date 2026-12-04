@@ -1,7 +1,7 @@
 {
-  "target": "http://localhost:57989/",
-  "finishedAt": "2026-12-04T03:47:49.029Z",
-  "appFrame": "http://127.0.0.1:57988/",
+  "target": "http://localhost:58460/",
+  "finishedAt": "2026-12-04T03:56:23.491Z",
+  "appFrame": "http://127.0.0.1:58459/",
   "fps": 2,
   "source": "sample",
   "sourceText": "Sample data",
