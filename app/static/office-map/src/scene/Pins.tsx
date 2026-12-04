@@ -29,12 +29,55 @@ const MARKER = (() => {
   return g
 })()
 const DOT = new THREE.CircleGeometry(0.1, 36)
+/** the kind of request, drawn on the head in the same line icons the list uses */
+const BADGE = new THREE.CircleGeometry(0.2, 40)
+
+// the list's icons (ui/icons.tsx), as paths on the same 20 px grid
+const GLYPHS: Record<Category, { d: string; dot?: [number, number, number] }> = {
+  hvac: { d: 'M7.5 11.5V5a2.5 2.5 0 0 1 5 0v6.5a4 4 0 1 1-5 0ZM10 7v7m5-8h2m-2 3h2', dot: [10, 14.5, 1] },
+  plumbing: { d: 'M10 2.5S4.5 8.5 4.5 12a5.5 5.5 0 0 0 11 0C15.5 8.5 10 2.5 10 2.5ZM7.5 12.5a2.5 2.5 0 0 0 2 2' },
+  electrical: { d: 'm11.5 2-8 9h6l-1 7 8-10h-6l1-6Z' },
+  cleaning: { d: 'M8 7V3h5v3H8m0-3H5m7 3 2 3M7 7h5v3l2 3v4.5H5V13l2-3V7Zm-2 6h9m2-9h1m-1 3 1 .5' },
+  av: { d: 'M3.5 3h13A1.5 1.5 0 0 1 18 4.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 2 12.5v-8A1.5 1.5 0 0 1 3.5 3ZM10 14v3m-4 0h8' },
+  furniture: { d: 'M7.5 2.5h5A1.5 1.5 0 0 1 14 4v5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 6 9V4a1.5 1.5 0 0 1 1.5-1.5ZM6 10.5v3m8-3v3M4 10v3.5h12V10M5 13.5v4m10-4v4' },
+  other: { d: 'M7.5 7.5a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4', dot: [10, 14.6, 0.7] },
+}
+const glyphs = new Map<string, THREE.CanvasTexture>()
+function glyph(category: Category, ink: string): THREE.CanvasTexture {
+  const key = `${category}:${ink}`
+  let t = glyphs.get(key)
+  if (!t) {
+    const S = 160
+    const c = document.createElement('canvas')
+    c.width = c.height = S
+    const g = c.getContext('2d')!
+    // the icon fills the middle of the badge, with air round it
+    const k = (S * 0.6) / 20
+    g.translate(S * 0.2, S * 0.2)
+    g.scale(k, k)
+    g.strokeStyle = g.fillStyle = ink
+    g.lineWidth = 1.9
+    g.lineCap = g.lineJoin = 'round'
+    g.stroke(new Path2D(GLYPHS[category].d))
+    const dot = GLYPHS[category].dot
+    if (dot) {
+      g.beginPath()
+      g.arc(dot[0], dot[1], dot[2], 0, Math.PI * 2)
+      g.fill()
+    }
+    t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = 8
+    glyphs.set(key, t)
+  }
+  return t
+}
 
 /** keep the dot on the side of the head that faces the camera */
 function faceDot(dot: THREE.Mesh | null, group: THREE.Object3D, camera: THREE.Camera) {
   if (!dot) return
   toCam.set(camera.position.x - group.position.x, camera.position.y - (group.position.y + H * group.scale.y), camera.position.z - group.position.z).normalize()
-  dot.position.set(toCam.x * (R + 0.012), H + toCam.y * (R + 0.012), toCam.z * (R + 0.012))
+  dot.position.set(toCam.x * (R + 0.014), H + toCam.y * (R + 0.014), toCam.z * (R + 0.014))
   dot.quaternion.copy(camera.quaternion)
 }
 
@@ -123,10 +166,13 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
     // outside the pair, pins leave the picture altogether
     const o = inColumn ? 1 : 1 - xray.v
     g.visible = visible && o > 0.02
-    for (const m of [head.current, dotMat.current]) {
-      if (!m) continue
-      m.opacity = o
-      setTransparent(m, o < 0.995)
+    if (head.current) {
+      head.current.opacity = o
+      setTransparent(head.current, o < 0.995)
+    }
+    if (dotMat.current) {
+      dotMat.current.opacity = o
+      if (!dotMat.current.map) setTransparent(dotMat.current, o < 0.995)
     }
     faceDot(dot.current, g, camera)
   })
@@ -155,9 +201,15 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
       <mesh geometry={MARKER} castShadow>
         <meshStandardMaterial ref={head} color={body} emissive={body} emissiveIntensity={(done && !counted) || hollow ? 0 : 0.16} roughness={0.9} />
       </mesh>
-      <mesh ref={dot} geometry={DOT}>
-        <meshBasicMaterial ref={dotMat} color={centre} />
-      </mesh>
+      {done && !counted ? (
+        <mesh ref={dot} geometry={DOT}>
+          <meshBasicMaterial ref={dotMat} color={centre} />
+        </mesh>
+      ) : (
+        <mesh ref={dot} geometry={BADGE}>
+          <meshBasicMaterial ref={dotMat} map={glyph(t.category, centre)} transparent depthWrite={false} />
+        </mesh>
+      )}
       {selected && (
         <mesh position={[0, 0.05, 0]} rotation-x={-Math.PI / 2} renderOrder={5}>
           <ringGeometry args={[0.34, 0.48, 64]} />

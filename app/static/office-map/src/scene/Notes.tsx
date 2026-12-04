@@ -21,8 +21,9 @@ export const isFresh = (roomId: string) => performance.now() - (born.get(roomId)
 function Mark({ n, visible, inColumn }: { n: RoomNote; visible: boolean; inColumn: boolean }) {
   const group = useRef<THREE.Group>(null)
   const room = roomById(n.roomId)
-  const w = room.x1 - room.x0 - 0.5
-  const d = room.z1 - room.z0 - 0.5
+  // clear of the thickest (outside) wall, so the line shows on all four sides
+  const w = room.x1 - room.x0 - 0.68
+  const d = room.z1 - room.z0 - 0.68
   const cx = toWorldX((room.x0 + room.x1) / 2)
   const cz = toWorldZ((room.z0 + room.z1) / 2)
   // about 2 px wide on screen from the usual floor view

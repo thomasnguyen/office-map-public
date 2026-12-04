@@ -1,8 +1,8 @@
 // Brief 22: the six fixed views on the local preview (vite dev server), for iterating between demo-site holds.
 // The local preview runs on the invented sample office in the browser: design work only, never proof of the real site.
-//   node app/proof/22-local.mjs <outDir> [--port 5222] [--only level1,pipe] [--uncapped] [--film]
+//   node app/proof/22-local.mjs <outDir> [--port 5222] [--only level1,pipe] [--uncapped]
 // 1040x684 is the size of the app's frame in Jira at a 1440px window. --uncapped lifts Chromium's 60 fps limit, so
-// the in-app counter shows headroom. --film records the floor switch and the pipe view as frame strips.
+// the in-app counter shows headroom.
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -10,7 +10,16 @@ import { resolve } from 'node:path'
 const dir = resolve(process.argv[2] ?? '/tmp/22-local')
 mkdirSync(dir, { recursive: true })
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d }
-const port = Number(arg('--port', 5222))
+// with no --port, the script runs its own vite dev server for as long as it shoots (other lanes' servers come and go)
+let port = Number(arg('--port', 0))
+let server = null
+if (!port) {
+  const { createServer } = await import('vite')
+  server = await createServer({ configFile: resolve(import.meta.dirname, '../static/office-map/vite.config.ts'), server: { port: 5222, strictPort: false }, logLevel: 'error' })
+  await server.listen()
+  port = server.config.server.port ?? server.httpServer.address().port
+  port = server.httpServer.address().port
+}
 const only = arg('--only', '')
 const want = (n) => !only || only.split(',').includes(n)
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.argv.includes('--uncapped') ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : [])] })
@@ -70,3 +79,4 @@ if (want('portal')) {
   await ctx.close()
 }
 await browser.close()
+await server?.close()

@@ -10,10 +10,12 @@ import { computeInsights, type Insight } from '../insights'
 import { noteFor, useStore } from '../store'
 import { RoomNote } from '../ui/Note'
 import { FloorModel } from './FloorModel'
+import { Ground } from './Ground'
 import { CAM_K, DROP_MS, FOV, clamp01, easeGlide, lift, presence, reducedMotion, setLiftTarget, setPresence, stepLift, stepPresence, stepRooms, stepXray, xray } from './motion'
 import { NoteMarks } from './Notes'
 import { DraftPin, Pins } from './Pins'
 import { LabelLayer, useLabelLayer } from './labels'
+import './scene.css'
 
 const TEAL = '#0e9f9f'
 
@@ -303,88 +305,6 @@ function Governor({ onLow }: { onLow: () => void }) {
   return null
 }
 
-/** the cutting mat the model sits on: a pale sheet with a metre grid */
-function Mat() {
-  const tex = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 500
-    const g = c.getContext('2d')!
-    g.clearRect(0, 0, 500, 500)
-    g.strokeStyle = 'rgba(255,255,255,0.13)'
-    g.lineWidth = 2
-    for (let i = 1; i < 5; i++) {
-      g.beginPath()
-      g.moveTo(i * 100, 0)
-      g.lineTo(i * 100, 500)
-      g.moveTo(0, i * 100)
-      g.lineTo(500, i * 100)
-      g.stroke()
-    }
-    g.strokeStyle = 'rgba(255,255,255,0.38)'
-    g.lineWidth = 4
-    g.strokeRect(0, 0, 500, 500)
-    const t = new THREE.CanvasTexture(c)
-    t.wrapS = t.wrapT = THREE.RepeatWrapping
-    t.repeat.set(1 / 5, 1 / 5)
-    t.anisotropy = 8
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [])
-  const shape = useMemo(() => {
-    // wide enough that the mat, not the page behind it, is what shows around the model from every angle
-    const w = PLAN_W / 2 + 46
-    const d = PLAN_D / 2 + 46
-    const r = 1.4
-    const s = new THREE.Shape()
-    s.moveTo(-w + r, -d)
-    s.lineTo(w - r, -d)
-    s.quadraticCurveTo(w, -d, w, -d + r)
-    s.lineTo(w, d - r)
-    s.quadraticCurveTo(w, d, w - r, d)
-    s.lineTo(-w + r, d)
-    s.quadraticCurveTo(-w, d, -w, d - r)
-    s.lineTo(-w, -d + r)
-    s.quadraticCurveTo(-w, -d, -w + r, -d)
-    return s
-  }, [])
-  // a pool of light under the model: the mat is brightest where the office stands and deepens towards its edges
-  const pool = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 256
-    const g = c.getContext('2d')!
-    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128)
-    r.addColorStop(0, 'rgba(255,255,255,0.5)')
-    r.addColorStop(0.45, 'rgba(255,255,255,0.22)')
-    r.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = r
-    g.fillRect(0, 0, 256, 256)
-    const t = new THREE.CanvasTexture(c)
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [])
-  const grid = useRef<THREE.MeshBasicMaterial>(null)
-  useFrame(() => {
-    // in the two-floor x-ray the grid steps back to half strength, so the pair is what you read
-    if (grid.current) grid.current.opacity = 1 - 0.5 * xray.v
-  })
-  return (
-    <group rotation-x={-Math.PI / 2} position={[0, -0.34, 0]}>
-      <mesh receiveShadow>
-        <shapeGeometry args={[shape, 8]} />
-        <meshStandardMaterial color="#c3d5ea" roughness={1} />
-      </mesh>
-      <mesh position={[0, 0, 0.002]}>
-        <planeGeometry args={[78, 62]} />
-        <meshBasicMaterial map={pool} transparent depthWrite={false} />
-      </mesh>
-      <mesh position={[0, 0, 0.004]}>
-        <shapeGeometry args={[shape, 8]} />
-        <meshBasicMaterial ref={grid} map={tex} transparent depthWrite={false} />
-      </mesh>
-    </group>
-  )
-}
-
 /** a thin teal frame around a room, at wall-top height: "this room" on each floor */
 function RoomFrame({ room, y, grow }: { room: Room; y: () => number; grow: () => number }) {
   const g = useRef<THREE.Group>(null)
@@ -563,6 +483,8 @@ export function Scene() {
   const [quality, setQuality] = useState<Quality>(() => pinned() ?? (softwareRenderer() ? 'low' : 'high'))
   const ratio = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
   const dpr = quality === 'high' ? Math.min(2, Math.max(1.5, ratio)) : Math.min(1.25, ratio)
+  // how far the sun's shadow has to reach: the plan's half diagonal, and Level 2 when it is lifted
+  const reach = Math.hypot(PLAN_W, PLAN_D) / 2 + FLOOR_GAP * 0.75 + 2
 
   return (
     <div className="scene-wrap">
@@ -575,27 +497,29 @@ export function Scene() {
           camera={{ position: [-0.2, 23 * CAM_K, 19.5 * CAM_K], fov: FOV, near: 0.5, far: 260 }}
           onPointerMissed={() => mode === 'browse' && !draft && selectRoom(null)}
         >
-          {/* clear daylight from the upper left and a cool sky in the shadows, so white reads as white and shade as blue. No tone mapping: palette colours stay true */}
-          <hemisphereLight args={['#f6f9ff', '#c6d6ee', 0.82]} />
+          {/* a low afternoon sun from the front left and a cool sky in the shadows: the sun comes in through the glazing and lays the piers across the floors. No tone mapping: palette colours stay true */}
+          <hemisphereLight args={['#eef4ff', '#a9bde0', 0.6]} />
           <directionalLight
-            position={[-11, 26, 13]}
-            intensity={2.05}
-            color="#fff4e4"
+            position={[-15, 19.5, 11.5]}
+            intensity={2.3}
+            color="#ffefd6"
             castShadow
             shadow-mapSize={quality === 'high' ? [4096, 4096] : [2048, 2048]}
-            shadow-camera-left={-20}
-            shadow-camera-right={20}
-            shadow-camera-top={20}
-            shadow-camera-bottom={-20}
-            shadow-radius={quality === 'high' ? 7 : 4}
+            shadow-camera-left={-reach}
+            shadow-camera-right={reach}
+            shadow-camera-top={reach}
+            shadow-camera-bottom={-reach}
+            shadow-camera-near={1}
+            shadow-camera-far={90}
+            shadow-radius={quality === 'high' ? 4.5 : 3}
             shadow-bias={-0.0003}
             shadow-normalBias={0.02}
           />
-          <directionalLight position={[14, 10, -8]} intensity={0.3} color="#dbe7ff" />
+          <directionalLight position={[14, 10, -8]} intensity={0.26} color="#d6e4ff" />
           <Daylight />
           {quality === 'high' && !pinned() && <Governor onLow={() => setQuality('low')} />}
           <Drivers columnOn={!!column} />
-          <Mat />
+          <Ground />
           <FloorModel floor={1} visible={showL1} showLabels={view !== 'all'} column={column} />
           <FloorModel floor={2} visible={showL2} showLabels={view !== 'all'} column={column} />
           <Pins column={column} counted={insight?.category ?? null} />
