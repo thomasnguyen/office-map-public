@@ -12,6 +12,7 @@ import { Insights } from './ui/Insights'
 import { CategoryIcon, PlaceBanner, Queue } from './ui/Queue'
 import { ResolveDialog, RoomPanel } from './ui/RoomNotes'
 import { AgentChat } from './ui/AgentChat'
+import { SpaceLink, SpacePrompt, useLoadSpace } from './ui/SpacePicker'
 
 /**
  * The room builder, its floor-plan upload and their styles (about 36 KB) are only for the people who set the office
@@ -60,9 +61,9 @@ function KindKey() {
   return (
     <ul className="kind-key" aria-label="Kinds of request">
       {KINDS.map((c) => (
-        <li key={c}>
+        <li key={c} title={CATEGORIES[c].label}>
           <CategoryIcon category={c} />
-          {CATEGORIES[c].label}
+          <span className="kind-label">{CATEGORIES[c].label}</span>
         </li>
       ))}
     </ul>
@@ -171,6 +172,7 @@ export function App() {
   const building = useBuilder((s) => s.open)
   useEffect(() => void loadRequests(), [loadRequests])
   useFpsProbe()
+  useLoadSpace()
   // re-render when the office changes, so the data tags and floor tabs follow it
   useOfficeRev()
   return (
@@ -183,8 +185,10 @@ export function App() {
           <SourceTag />
         </div>
         {!building && <KindKey />}
+        {!building && <SpaceLink />}
         {!building && <SetupButton />}
       </header>
+      {!building && <SpacePrompt />}
       {building ? (
         <Suspense fallback={null}>
           <Builder />

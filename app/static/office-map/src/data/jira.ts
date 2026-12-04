@@ -21,6 +21,15 @@ export const LOCATION_PROPERTY = 'officeMap.location'
 export const SAMPLE_PROPERTY = 'officeMap.sample'
 /** The Facilities project to read when the page doesn't say which project it's on. */
 export const DEFAULT_PROJECT_KEY = 'FAC'
+/**
+ * The project a page shows: its own (Forge's context), else the service space an admin chose for Office Map
+ * (brief 31; the Confluence guide has no project), else DEFAULT_PROJECT_KEY. `chosen` is only asked when needed.
+ */
+export async function pageProjectKey(contextKey: unknown, chosen: () => Promise<{ projectKey?: unknown } | null>): Promise<string> {
+  if (typeof contextKey === 'string' && isProjectKey(contextKey)) return contextKey
+  const space = await chosen().catch(() => null)
+  return typeof space?.projectKey === 'string' && isProjectKey(space.projectKey) ? space.projectKey : DEFAULT_PROJECT_KEY
+}
 /** Pages of 100; a facilities queue bigger than this needs a filter, not a map. */
 export const MAX_REQUESTS = 500
 

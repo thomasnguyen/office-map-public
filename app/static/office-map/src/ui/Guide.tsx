@@ -193,7 +193,7 @@ export function Guide() {
             {source !== 'loading' && open.length === 0 && <li className="g-note">Nothing open on the map.</li>}
           </ul>
           <p className="g-note g-foot">
-            {open.length > 4 ? `And ${open.length - 4} more in the ${key ?? 'FAC'} queue. ` : ''}Pulled from the {key ?? 'FAC'} service project when the page loads.
+            {open.length > 4 ? `And ${open.length - 4} more in the ${key ?? 'facilities'} queue. ` : ''}Pulled from the {key ?? 'facilities'} service project when the page loads.
           </p>
         </section>
         <section className="g-sec">

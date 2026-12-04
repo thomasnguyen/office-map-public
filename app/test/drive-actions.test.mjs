@@ -46,3 +46,12 @@ test('addme takes nothing', () => {
 test('place:sample picks a sample request by itself', () => {
   assert.deepEqual(parseAction('place:sample@l1-meeting-room'), { name: 'place', key: 'sample', room: 'l1-meeting-room' })
 })
+
+test('space reads; change, choose[:type] and clear (brief 31)', () => {
+  assert.deepEqual(parseAction('space'), { name: 'space', op: 'read' })
+  assert.deepEqual(parseAction('space:change'), { name: 'space', op: 'change' })
+  assert.deepEqual(parseAction('space:choose'), { name: 'space', op: 'choose' })
+  assert.deepEqual(parseAction('space:choose:Report a maintenance issue'), { name: 'space', op: 'choose', type: 'Report a maintenance issue' })
+  assert.deepEqual(parseAction('space:clear'), { name: 'space', op: 'clear' })
+  assert.throws(() => parseAction('space:clear:x'), /space:choose/)
+})

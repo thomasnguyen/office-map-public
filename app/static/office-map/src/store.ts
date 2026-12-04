@@ -5,7 +5,7 @@ import { SEED_TICKETS, type Category, type Ticket } from './data/tickets'
 import { computeInsights } from './insights'
 import { fetchRequests, saveLocation } from './data/jira'
 import { SampleLoadError, loadSampleOffice, moveTo, removeSampleOffice } from './data/sample'
-import { STAND_IN, inJira, jiraFetch, notesApi, projectKey, sampleStore } from './forge'
+import { STAND_IN, inJira, jiraFetch, notesApi, projectKey, sampleStore, spaceApi } from './forge'
 
 export type View = FloorId | 'all'
 
@@ -311,7 +311,10 @@ export const useStore = create<State>((set, get) => ({
     if (!forge || !key || get().sampleBusy) return
     set({ sampleBusy: 'load', sampleProgress: 'Starting…', sampleMessage: null, sampleError: null })
     try {
-      const r = await loadSampleOffice(jiraFetch, sampleStore, key, (sampleProgress) => set({ sampleProgress }))
+      // the request type an admin chose for this space (brief 31); none chosen: the best-fitting one, as before
+      const chosen = await spaceApi.get().catch(() => null)
+      const typeId = chosen?.projectKey === key ? chosen.requestTypeId : null
+      const r = await loadSampleOffice(jiraFetch, sampleStore, key, (sampleProgress) => set({ sampleProgress }), typeId)
       const parts = [`Added ${plural(r.created.length, 'sample request')} to ${key}.`]
       if (r.resolved) parts.push(`${r.resolved} moved to a Done status through ${key}'s workflow.`)
       if (r.notMoved.length) parts.push(`${plural(r.notMoved.length, 'request')} stayed in ${key}'s first status: ${r.notMoved[0].why}.`)

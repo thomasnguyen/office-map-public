@@ -201,7 +201,7 @@ export function pickRequestType(types: (RequestType & { fields: RequestTypeField
  * site). null when the project isn't a service desk or no request type fits: then the sample office is
  * created as plain issues instead.
  */
-export async function deskPlan(fetch: JiraFetch, projectKey: string): Promise<DeskPlan | null> {
+export async function deskPlan(fetch: JiraFetch, projectKey: string, preferTypeId: string | null = null): Promise<DeskPlan | null> {
   const get = (p: string) => fetch(p, { headers: { Accept: 'application/json' } }).catch(() => null)
   let desk: { id: string } | undefined
   for (let start = 0; !desk && start < 1000; start += 50) {
@@ -218,7 +218,8 @@ export async function deskPlan(fetch: JiraFetch, projectKey: string): Promise<De
   if (!tres?.ok) return null
   const types = ((await json<{ values?: RequestType[] }>(tres)).values ?? []).map((t) => ({ id: String(t.id), name: String(t.name ?? '') }))
   // read forms in order of preference until one fits, so a desk with many types costs few calls
-  const ranked = [...types].sort((a, b) => rank(a.name) - rank(b.name))
+  // the request type an admin chose for Office Map (brief 31) goes first, if its form is one the sample can fill
+  const ranked = [...types].sort((a, b) => (a.id === preferTypeId ? -1 : b.id === preferTypeId ? 1 : rank(a.name) - rank(b.name)))
   for (const t of ranked) {
     const fres = await get(`${base}/${encodeURIComponent(t.id)}/field`)
     if (!fres?.ok) continue
@@ -485,7 +486,7 @@ const BUSY = (key: string) => `A sample office is being loaded or removed in ${k
  * edit if the create screen had no Labels field, then the resolved and in-progress ones moved through
  * the workflow. Refuses while a load or undo is running or the project already has sample requests.
  */
-export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, projectKey: string, progress: Progress = () => {}): Promise<LoadResult> {
+export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, projectKey: string, progress: Progress = () => {}, requestTypeId: string | null = null): Promise<LoadResult> {
   if (!isProjectKey(projectKey)) throw new Error(`not a Jira project key: ${JSON.stringify(projectKey)}`)
   const token = newToken()
   const begun = await store.begin(projectKey, token, 'load')
@@ -493,7 +494,7 @@ export async function loadSampleOffice(fetch: JiraFetch, store: SampleStore, pro
   try {
     progress(`Checking how ${projectKey} creates requests…`)
     // a service desk project gets real customer requests (they show in the help center); others plain issues
-    const desk = await deskPlan(fetch, projectKey)
+    const desk = await deskPlan(fetch, projectKey, requestTypeId)
     const plan = desk ? null : await createPlan(fetch, projectKey)
     const tickets = sampleTickets()
     // the pending marker: this load's batch exists before any request does

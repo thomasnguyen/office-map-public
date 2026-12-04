@@ -1,0 +1,18 @@
+[office-map] the chosen request type in WRK refused the request (HTTP 400); raising a plain issue instead
+✔ an admin picks WRK and its request type on the queue page; every surface reads it (1.766917ms)
+✔ a non-admin sees no prompt and cannot change the space, whatever the page sends (0.205833ms)
+✔ the request type must be one of the page's space; the project comes from Forge's context, not the page (0.101791ms)
+✔ the help-center panel shows on the chosen space, and keeps the old rules for the rest (0.287ms)
+✔ create-request uses the chosen request type in the chosen space, and pins the room (1.139666ms)
+✔ get-repeat-problems reads the chosen space (0.201709ms)
+✔ the sample office raises its requests with the chosen request type first (0.241125ms)
+✔ create-request falls back to a plain issue when the chosen request type's form refuses it (HTTP 400) (0.734833ms)
+✔ the guide's project (a page with none) is the chosen space, else FAC; a queue page keeps its own (0.09275ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.209042

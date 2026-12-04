@@ -20,7 +20,8 @@ import { asApp, asUser, assumeTrustedRoute } from '@forge/api'
 import { sampleStorage } from './sampleStorage.js'
 import { copySpot, portalResolvers } from './portal.js'
 import { notesStore } from './notes.js'
-import { ask, officeAgent, run } from './rovo.js'
+import { DEFAULT_PROJECT, ask, officeAgent, run } from './rovo.js'
+import { projectFor, readSpace, spaceStore } from './space.js'
 import { officePlanStore, readPlan } from './officePlan.js'
 import { setOffice } from '../shared/office.js'
 import { Queue } from '@forge/events'
@@ -36,31 +37,40 @@ const plan = officePlanStore(kvs, jiraAsUser)
 /** the Rovo actions and the chat panel talk about the company's own rooms once a plan is saved */
 const usePlan = async () => setOffice((await readPlan(kvs).catch(() => null))?.plan ?? null)
 const confluenceAsUser = (path, init) => asUser().requestConfluence(assumeTrustedRoute(path), init)
+// brief 31: the service space an admin chose on the queue page (src/space.js)
+const space = spaceStore(kvs, jiraAsUser)
 
-/** The Office Map agent for one caller: every Jira and Confluence call as that person (src/rovo.js). */
-function agentFor(accountId, projectKey) {
+/**
+ * The Office Map agent for one caller: every Jira and Confluence call as that person (src/rovo.js).
+ * Its project: the page's (the chat on a queue page), else the chosen service space, else FAC (the demo site).
+ */
+async function agentFor(accountId, pageKey) {
+  const chosen = await readSpace(kvs)
+  const { projectKey, requestType } = projectFor(pageKey, chosen, DEFAULT_PROJECT)
+  console.log(`[office-map] agent on ${projectKey} (${pageKey ? "the page's space" : chosen ? 'the space Office Map uses' : 'nothing chosen: the default'}${requestType ? `, request type ${requestType.requestTypeId}` : ''})`)
   return officeAgent({
     jira: jiraAsUser,
     confluence: confluenceAsUser,
     notes: { list: () => notes.listNotes({ payload: {} }), addDraft: notes.addDraft },
     accountId,
-    projectKey: typeof projectKey === 'string' && /^[A-Z][A-Z0-9_]{0,49}$/.test(projectKey) ? projectKey : undefined,
+    projectKey,
+    requestType,
   })
 }
 
 // the in-app chat panel on the queue page: the same actions as the Rovo agent, for sites without Rovo
 const chat = {
-  agentAsk: async (req) => (await usePlan(), ask(agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.text)),
-  agentRun: async (req) => (await usePlan(), run(agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.action, req.payload?.inputs)),
+  agentAsk: async (req) => (await usePlan(), ask(await agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.text)),
+  agentRun: async (req) => (await usePlan(), run(await agentFor(req.context?.accountId, req.context?.extension?.project?.key), req.payload?.action, req.payload?.inputs)),
 }
 
 // "Upload a floor plan" (brief 20): the page queues a picture, the consumer traces it, the page polls
 const trace = planTrace({ kvs, queue: new Queue({ key: 'office-map-plan-trace' }), jiraAsUser, provider: () => proxyFromEnv() })
 export const planTraceConsumer = trace.consume
 
-export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes, ...chat, ...plan, ...trace.resolvers })
+export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes, ...chat, ...plan, ...trace.resolvers, ...space })
 // the help center reads approved room notes only (getRoomNotes, listNotes); it can't write them
-export const portalHandler = makeResolver({ ...portalResolvers(jiraAsApp, jiraAsUser), getRoomNotes: notes.getRoomNotes, listNotes: notes.listNotes, getOfficePlan: plan.getOfficePlan })
+export const portalHandler = makeResolver({ ...portalResolvers(jiraAsApp, jiraAsUser, { chosenSpace: () => readSpace(kvs) }), getRoomNotes: notes.getRoomNotes, listNotes: notes.listNotes, getOfficePlan: plan.getOfficePlan })
 export const copySpotHandler = copySpot(jiraAsApp)
 
 // Rovo `action` modules (manifest.yml), one function each. Rovo passes the inputs as the payload; who is
@@ -71,7 +81,7 @@ const rovoAction = (key) => async (payload, context) => {
   delete inputs.context
   try {
     await usePlan()
-    return await agentFor(callerOf(payload, context)).actions[key](inputs)
+    return await (await agentFor(callerOf(payload, context))).actions[key](inputs)
   } catch (e) {
     console.error(`[office-map] rovo ${key} failed: ${e?.message ?? e}`)
     return { answer: `Office Map couldn't do that: ${String(e?.message ?? e).slice(0, 200)}` }

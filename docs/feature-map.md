@@ -35,6 +35,10 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `automation` | no | Opens FAC's Automation list, finds "Office Map agent: note on new requests", prints draft / enabled / disabled |
 | `shot:<file.png>` | no | 1440x900 screenshot |
 | `perf:<file.json>` | no | Queue page: measures the map and writes the numbers (frames drawn at rest, floor-switch and room-click stalls, orbit fps, click to settled, hidden tab). Run with `--chrome --dpr 2`: real Chrome on the Mac's GPU, as a Retina screen draws it. About 2 minutes; `PERF_ONLY=rested,settle` in the environment measures just those parts in about 1 minute |
+| `space` | no | Queue page: prints the service space picker's state: the prompt "Use this space for Office Map", or "Office Map uses <Space> · Change" (admins of the space only) |
+| `space:change` | no | Clicks "Change": the prompt opens again, nothing saved |
+| `space:choose[:<type>]` | **yes** (app setting) | Picks the request type (by name; default the prompt's pick) and clicks "Use this space for Office Map", for the page's space |
+| `space:clear` | **yes** (app setting) | Back to nothing chosen (an e2e hook), so the prompt shows again. Choose FAC again after |
 | `wait:<ms>` | no | Waits |
 | `nav` | no | Presses `[`: folds (or unfolds) Jira's own sidebar so the app gets the width. Jira remembers it, so press it again before you finish |
 | `top` | no | Scrolls the page so the Office Map frame sits near the top (help center form) |
@@ -263,7 +267,7 @@ node app/e2e/drive.mjs --site demo queue sample:load note:make shot:/tmp/note.pn
 
 **Evidence:** `app/proof/11-shots/5-confluence-guide.png`.
 
-**Gotchas:** the macro reads FAC through Jira, so the app has to be installed in Jira on the site too. A page has no project, so it's always FAC.
+**Gotchas:** the macro reads its requests through Jira, so the app has to be installed in Jira on the site too. A page has no project: it reads the service space an admin chose (brief 31), and FAC only when nothing is chosen.
 
 ## Room builder: "Set up your office" (brief 19)
 
@@ -360,3 +364,25 @@ One agent, "Office Map agent" (`rovo:agent` key `office-map-agent`), with ten `a
 - In Automation, the agent can only call GET actions, so it can't raise, add or save anything.
 
 **Evidence:** `app/proof/09-REPORT.md`, `app/proof/09-*.png`.
+
+## Which service space Office Map uses (brief 31)
+
+**Purpose:** a judge's site has no FAC. An admin picks the JSM service space Office Map works with, and the request type new requests use. Stored once per site in Forge KVS `settings:space` = `{ v, projectKey, projectName, serviceDeskId, requestTypeId, requestTypeName, setAt, setBy }` (`src/space.js`). Read by: Rovo actions (`agentFor` in `src/index.js`: the page's project, else the chosen space, else FAC), the chat panel (its queue page's project, with the chosen request type when that's the chosen space), the Confluence guide (`projectKey()` in `forge.ts`), the help-center panel (`portalSetup`: the chosen space's portal shows the map, then the old Facilities rules), the sample office (`deskPlan` tries the chosen request type first) and `create-request` (raises a help-center request of the chosen type through `/rest/servicedeskapi/request`, then pins it). With nothing chosen, every surface behaves as before.
+
+**How a user gets there:** the space's queue page, **Office Map**. With nothing chosen, an admin of that space sees a line under the app's bar: "Office Map isn't set to a service space yet. New requests [request type] **Use this space for Office Map**". Once chosen: "Office Map uses Facilities · **Change**" in the app's bar, left of "Set up your office". Change opens the same line (on another space's queue page it reads "Office Map uses Facilities. Switch it to <Space>?"), with Cancel. Someone who isn't a Jira admin or the space's admin sees neither. The resolver (`chooseSpace`) checks admin again as the caller (`mypermissions`), takes the project from Forge's context (never the page), and only accepts one of that space's request types.
+
+**Drive:**
+```
+node app/e2e/drive.mjs --site demo space                       # read-only
+node app/e2e/drive.mjs --site demo space:clear shot:/tmp/prompt.png space:choose shot:/tmp/chosen.png space:change shot:/tmp/change.png
+node app/e2e/judge-path.mjs --site demo --space --out <dir>     # prompt (if nothing chosen) or link, Change, Cancel, then the help center
+```
+You should see `ok space: link: "Office Map uses Facilities · Change" (space FAC, request type 44)`. `portal` now says which rule showed the map: `(the space Office Map uses)` or `(by the old Facilities rule)`.
+
+**Selectors (inside the app frame):** the prompt `[data-testid="space-prompt"]` with `data-state="choose|change"`, `data-busy`; the select by label "Request type for new requests"; buttons "Use this space for Office Map", "Cancel". The link `[data-testid="space-link"]` with `data-space="<KEY>"`, `data-request-type="<id>"`, button "Change". On the help-center panel's frame: `document.documentElement.dataset.officeMapSpace` = `chosen|rule|no`. Rovo: `forge logs` prints `[office-map] agent on FAC (the space Office Map uses, request type 44)`.
+
+**Preconditions:** a Jira admin or the space's admin. The demo has FAC chosen with "Report a maintenance issue" (44) since Dec 4, 2026. After a `space:clear`, run `space:choose` again.
+
+**Evidence:** `app/proof/31-REPORT.md`, `app/proof/31-site/`, `app/test/space.test.mjs` (another space, WRK, on a fake Jira).
+
+**Gotchas:** with a space chosen and a 1040px frame, the kinds key in the bar keeps its icons only (names on hover), so the link fits. The picker lists every request type of the space; the sample office still skips one whose form needs fields it can't fill and falls back to the best fit.
