@@ -1,0 +1,268 @@
+{
+  "label": "after-stall-1",
+  "url": "/var/folders/cx/6qm51v7d30n25l7rgvgncbwc0000gn/T/24-perf/after-dist ?standin",
+  "at": "2026-12-04T16:22:32.756Z",
+  "chrome": "158.0.8127.108",
+  "viewport": "1440x900@2x",
+  "uncapped": false,
+  "bundle": {
+    "entryJsKb": 1405.9,
+    "allJsKb": 2275,
+    "jsChunks": 7,
+    "cssKb": 59,
+    "texturesKb": 154.5,
+    "totalKb": 3944.4
+  },
+  "where": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+    "canvas": "2240x1280",
+    "css": "1120x640",
+    "dpr": 2,
+    "model": "maquette-7"
+  },
+  "switches": [
+    {
+      "name": "Level 1 to Level 2 (first time)",
+      "longestTaskMs": 7.3,
+      "busyMs": 181.1,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 62,
+      "top": [
+        "31.7 ms (program)",
+        "12.1 ms Et index-D-Uf4zZY.js:4232",
+        "12 ms p index-D-Uf4zZY.js:3830",
+        "8.3 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "7.2 ms s index-D-Uf4zZY.js:3830",
+        "5.3 ms (garbage collector)",
+        "4.9 ms m index-D-Uf4zZY.js:4181",
+        "4.8 ms (anonymous) Effects-Nvn4kzZN.js:1272"
+      ]
+    },
+    {
+      "name": "Level 2 to Both floors (first time)",
+      "longestTaskMs": 5.6,
+      "busyMs": 270.1,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 75,
+      "top": [
+        "40.9 ms (program)",
+        "18.3 ms p index-D-Uf4zZY.js:3830",
+        "13.1 ms Et index-D-Uf4zZY.js:4232",
+        "12.5 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "10.9 ms (anonymous) index-D-Uf4zZY.js:4280",
+        "10.6 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "10.4 ms m index-D-Uf4zZY.js:4181",
+        "9.8 ms s index-D-Uf4zZY.js:3830"
+      ]
+    },
+    {
+      "name": "Both floors to Level 1",
+      "longestTaskMs": 4.5,
+      "busyMs": 184.3,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 75,
+      "top": [
+        "33.2 ms (program)",
+        "11.5 ms p index-D-Uf4zZY.js:3830",
+        "9.3 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "8.3 ms Et index-D-Uf4zZY.js:4232",
+        "7.3 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "6.5 ms (anonymous) Effects-Nvn4kzZN.js:1272",
+        "6.2 ms (anonymous) index-D-Uf4zZY.js:4280",
+        "6.1 ms ht index-D-Uf4zZY.js:4232"
+      ]
+    },
+    {
+      "name": "Level 1 to Level 2",
+      "longestTaskMs": 5,
+      "busyMs": 153.2,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 62,
+      "top": [
+        "30.9 ms (program)",
+        "8.6 ms p index-D-Uf4zZY.js:3830",
+        "7.4 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "7 ms (anonymous) index-D-Uf4zZY.js:4280",
+        "6 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "4.9 ms m index-D-Uf4zZY.js:4181",
+        "4.8 ms s index-D-Uf4zZY.js:3830",
+        "4.6 ms bindVertexArray"
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1",
+      "longestTaskMs": 8.7,
+      "busyMs": 144.7,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 64,
+      "top": [
+        "31.2 ms (program)",
+        "8.2 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "8.2 ms Et index-D-Uf4zZY.js:4232",
+        "7.3 ms p index-D-Uf4zZY.js:3830",
+        "6.2 ms m index-D-Uf4zZY.js:4181",
+        "5.3 ms (garbage collector)",
+        "4.5 ms bindVertexArray",
+        "4 ms (anonymous) index-D-Uf4zZY.js:4280"
+      ]
+    },
+    {
+      "name": "Level 1 to Both floors",
+      "longestTaskMs": 4.7,
+      "busyMs": 236.7,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 76,
+      "top": [
+        "41 ms (program)",
+        "16.4 ms p index-D-Uf4zZY.js:3830",
+        "15.3 ms Et index-D-Uf4zZY.js:4232",
+        "10.2 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "9.6 ms ht index-D-Uf4zZY.js:4232",
+        "9.5 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "8.4 ms i index-D-Uf4zZY.js:4232",
+        "8.1 ms m index-D-Uf4zZY.js:4181"
+      ]
+    },
+    {
+      "name": "Both floors to Level 2",
+      "longestTaskMs": 4.3,
+      "busyMs": 160.7,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 76,
+      "top": [
+        "34 ms (program)",
+        "9.8 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "9.5 ms p index-D-Uf4zZY.js:3830",
+        "7.6 ms Et index-D-Uf4zZY.js:4232",
+        "6.4 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "5.3 ms s index-D-Uf4zZY.js:3830",
+        "4.9 ms ht index-D-Uf4zZY.js:4232",
+        "4.8 ms (anonymous) index-D-Uf4zZY.js:4280"
+      ]
+    },
+    {
+      "name": "Level 2 to Level 1 (again)",
+      "longestTaskMs": 3.8,
+      "busyMs": 131.2,
+      "longTasksOver50": [],
+      "maxFrameGapMs": 16.8,
+      "frames": 63,
+      "top": [
+        "28.8 ms (program)",
+        "7.2 ms p index-D-Uf4zZY.js:3830",
+        "6.4 ms Et index-D-Uf4zZY.js:4232",
+        "5.4 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+        "5.3 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+        "4.8 ms s index-D-Uf4zZY.js:3830",
+        "4.4 ms ht index-D-Uf4zZY.js:4232",
+        "3.7 ms (anonymous) index-D-Uf4zZY.js:4280"
+      ]
+    }
+  ],
+  "switchWorst": {
+    "longestTaskMs": 8.7,
+    "maxFrameGapMs": 16.8
+  },
+  "switchWarm": {
+    "longestTaskMs": 8.7,
+    "maxFrameGapMs": 16.8
+  },
+  "roomClick": {
+    "name": "Click a room (Harbour)",
+    "longestTaskMs": 19.4,
+    "busyMs": 188.2,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 73,
+    "top": [
+      "36.4 ms (program)",
+      "11.5 ms (garbage collector)",
+      "8.8 ms p index-D-Uf4zZY.js:3830",
+      "7.7 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+      "7.1 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+      "6.6 ms Et index-D-Uf4zZY.js:4232",
+      "5.8 ms (anonymous) Effects-Nvn4kzZN.js:1272",
+      "5.5 ms (anonymous) index-D-Uf4zZY.js:4280"
+    ]
+  },
+  "roomClose": {
+    "name": "Close the room (Escape)",
+    "longestTaskMs": 6.3,
+    "busyMs": 173.2,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 77,
+    "top": [
+      "39.2 ms (program)",
+      "9.4 ms p index-D-Uf4zZY.js:3830",
+      "9.4 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+      "7.7 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+      "6.3 ms Et index-D-Uf4zZY.js:4232",
+      "5.5 ms (anonymous) index-D-Uf4zZY.js:4280",
+      "4.2 ms ht index-D-Uf4zZY.js:4232",
+      "3.4 ms s index-D-Uf4zZY.js:3830"
+    ]
+  },
+  "insightOpen": {
+    "name": "Open a repeat problem (first time)",
+    "longestTaskMs": 14.8,
+    "busyMs": 433.4,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 94,
+    "top": [
+      "64.5 ms (program)",
+      "29.2 ms Et index-D-Uf4zZY.js:4232",
+      "26.5 ms p index-D-Uf4zZY.js:3830",
+      "20.7 ms bindVertexArray",
+      "18.4 ms ht index-D-Uf4zZY.js:4232",
+      "18 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+      "16.6 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+      "15.3 ms s index-D-Uf4zZY.js:3830"
+    ]
+  },
+  "insightClose": {
+    "name": "Back to Level 1",
+    "longestTaskMs": 7.1,
+    "busyMs": 206.3,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 74,
+    "top": [
+      "38 ms (program)",
+      "12.5 ms p index-D-Uf4zZY.js:3830",
+      "10.1 ms Et index-D-Uf4zZY.js:4232",
+      "9.3 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+      "8.9 ms s index-D-Uf4zZY.js:3830",
+      "8.7 ms (anonymous) index-D-Uf4zZY.js:4280",
+      "8.2 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+      "7.8 ms ht index-D-Uf4zZY.js:4232"
+    ]
+  },
+  "insightAgain": {
+    "name": "Open a repeat problem (again)",
+    "longestTaskMs": 8,
+    "busyMs": 391.2,
+    "longTasksOver50": [],
+    "maxFrameGapMs": 16.8,
+    "frames": 93,
+    "top": [
+      "52.7 ms (program)",
+      "28.7 ms Et index-D-Uf4zZY.js:4232",
+      "24.3 ms p index-D-Uf4zZY.js:3830",
+      "19 ms renderBufferDirect index-D-Uf4zZY.js:4232",
+      "17.1 ms bindVertexArray",
+      "16.5 ms i index-D-Uf4zZY.js:4232",
+      "13.6 ms updateMatrixWorld index-D-Uf4zZY.js:8",
+      "12.7 ms s index-D-Uf4zZY.js:3830"
+    ]
+  },
+  "settle": []
+}

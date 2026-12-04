@@ -248,6 +248,7 @@ function ScreenProbe() {
 function Drivers({ columnOn, sun }: { columnOn: boolean; sun: RefObject<THREE.DirectionalLight | null> }) {
   const view = useStore((s) => s.view)
   const wasMoving = useRef(true)
+  const wasShell = useRef(true)
   useEffect(() => {
     setLiftTarget(view === 'all' ? FLOOR_GAP : 0)
     const on1 = view === 1 || view === 'all'
@@ -278,8 +279,9 @@ function Drivers({ columnOn, sun }: { columnOn: boolean; sun: RefObject<THREE.Di
     // when it has landed, and not on every frame of every hover)
     const moving = shell || roomsMoving()
     if (moving || wasMoving.current) stir()
-    if (shell || wasMoving.current) cast()
+    if (shell || wasShell.current || (wasMoving.current && !moving)) cast()
     wasMoving.current = moving
+    wasShell.current = shell
   })
   return null
 }

@@ -1,6 +1,7 @@
 // Performance numbers for the map, taken the same way on any build: real Chrome on the Mac's GPU.
 //   node e2e/perf.mjs --dist <built dir> --out <file.json> [--label before] [--shots <dir>] [--uncapped] [--headed]
 //                     [--dpr 2] [--size 1440x900] [--url http://localhost:5192/?standin]
+//                     [--only load,idle,rested,switch,room,insight,hover,settle,orbit,hidden] [--quality mid]
 // --dist serves a production build itself on a free port and opens it with ?standin (the local stand-in for Jira),
 // loads the sample office, and measures. `drive.mjs ... perf:<file.json>` runs the same measurement on the real site.
 //
@@ -128,6 +129,9 @@ export function PROBE() {
       long: P.long,
       down: P.down,
       lastChange: P.changes.length ? P.changes[P.changes.length - 1][0] : null,
+      // every drawn frame after the last pointer press: [ms after the press, share of the picture that changed, %]
+      ramp: P.frames.filter((f) => f[0] >= P.down).slice(0, 14).map((f) => [Math.round(f[0] - P.down), Math.round(((P.changes.find((c) => c[0] === f[0])?.[1] ?? 0) / 23040) * 1000) / 10]),
+      firstChange: (P.changes.find((c) => c[0] >= P.down) ?? [null])[0],
       lastFrame: P.frames.length ? P.frames[P.frames.length - 1][0] : null,
     }
   }
@@ -291,7 +295,7 @@ export async function measure(page, app, { log = console.log, browser = page.con
   // 4. click to settled: when the picture stops changing after a floor switch
   out.settle = []
   if (nTabs >= 3 && want('settle')) {
-    for (const [i, name] of [[1, 'Level 1 to Level 2'], [2, 'Level 2 to Both floors'], [0, 'Both floors to Level 1']]) {
+    for (const [i, name] of [[1, 'Level 1 to Level 2'], [2, 'Level 2 to Both floors'], [0, 'Both floors to Level 1'], [1, 'Level 1 to Level 2 (again)'], [0, 'Level 2 to Level 1'], [2, 'Level 1 to Both floors']]) {
       await ev(() => window.__perf.start(true))
       await sleep(100)
       await tabs.nth(i).click()
@@ -299,8 +303,13 @@ export async function measure(page, app, { log = console.log, browser = page.con
       const s = await ev(() => window.__perf.stop())
       const ms = s.lastChange == null ? null : Math.round(s.lastChange - s.down)
       const stopped = s.lastFrame == null ? null : Math.round(s.lastFrame - s.down)
-      out.settle.push({ name, settledMs: ms, lastFrameMs: stopped })
-      log(`  ${name}: picture settled ${ms} ms after the click (last frame drawn at ${stopped} ms)`)
+      const first = s.firstChange == null ? null : Math.round(s.firstChange - s.down)
+      // when a tenth of what will change has changed: the moment the switch reads as under way
+      const peak = Math.max(...s.ramp.map((r) => r[1]), 0)
+      const under = (s.ramp.find((r) => r[1] >= peak * 0.25) ?? [null])[0]
+      out.settle.push({ name, firstChangeMs: first, underWayMs: under, settledMs: ms, lastFrameMs: stopped, ramp: s.ramp })
+      log(`  ${name}: first changed frame ${first} ms after the press, under way at ${under} ms, settled at ${ms} ms (last frame ${stopped} ms)`)
+      log(`    frames after the press [ms, % of picture changed]: ${s.ramp.map((r) => r.join(':')).join('  ')}`)
       await sleep(600)
     }
   }
@@ -409,9 +418,10 @@ async function main() {
   const open = async (opts = {}) => {
     const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, ...opts })
     await ctx.addInitScript(PROBE)
-    await ctx.addInitScript(() => {
+    await ctx.addInitScript((q) => {
       window.__officeMapE2E = true
-    })
+      if (q) window.__officeMapQuality = q // --quality mid|low|high: pin the map's quality step
+    }, typeof args.quality === 'string' ? args.quality : '')
     const page = await ctx.newPage()
     page.on('pageerror', (e) => console.log('  page error:', e.message.slice(0, 300)))
     page.on('console', (m) => m.type() === 'error' && console.log('  console error:', m.text().slice(0, 300)))

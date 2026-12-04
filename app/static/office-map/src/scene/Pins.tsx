@@ -200,13 +200,15 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
     // cost more than the rest of the frame)
     const c = shade0.current
     const moved = g.visible !== c.on || (g.visible && (Math.abs(g.position.y - c.y) > 0.004 || Math.abs(g.position.x - c.x) > 0.004 || Math.abs(g.position.z - c.z) > 0.004))
+    const wasOn = c.on
     if (moved || (g.visible && (Math.abs(g.scale.y - c.s) > 0.08 * c.s || (!moving && !pace.eyeMoving && g.scale.y !== c.s)))) {
       c.on = g.visible
       c.x = g.position.x
       c.y = g.position.y
       c.z = g.position.z
       c.s = g.scale.y
-      if (moved) cast()
+      // (a pin that is only riding its room up under the pointer can wait, like the room's own shadow)
+      if (moved && (moving || g.visible !== wasOn)) cast()
       else castSoon()
     }
     if (head.current) {

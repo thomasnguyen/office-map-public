@@ -85,6 +85,8 @@ export function stepRooms(dt: number) {
 // ---------- floor switch: the old floor's walls sink into the plan, the new floor's rise out of it ----------
 
 const SINK_MS = 130
+/** how long the next floor waits for the old one: by then the old walls are under a tenth of their height */
+const WAIT_MS = 80
 const RISE_MS = 300
 /** the rooms of a floor rise one after another, left to right, over this long */
 const WAVE_MS = 190
@@ -101,7 +103,7 @@ export function setPresence(floor: number, on: boolean, wait: boolean) {
   if (p.to === to) return
   p.from = p.v
   p.to = to
-  p.t0 = performance.now() + (on && wait ? SINK_MS : 0)
+  p.t0 = performance.now() + (on && wait ? WAIT_MS : 0)
 }
 
 /**
@@ -125,8 +127,9 @@ export function stepPresence(now: number) {
       continue
     }
     const t = clamp01((now - p.t0) / (p.to > p.from ? RISE_MS : SINK_MS))
-    // sinking is a plain ease-in; rising lands with the glide curve
-    p.v = p.from + (p.to - p.from) * (p.to > p.from ? 1 - Math.pow(1 - t, 4) : t * t)
+    // both answer the click on the very next frame and ease out: a floor on its way down has lost a third of its
+    // height 16 ms after the click (as an ease-in it had lost a hundredth, and the switch read as a beat late)
+    p.v = p.from + (p.to - p.from) * (p.to > p.from ? 1 - Math.pow(1 - t, 4) : 1 - Math.pow(1 - t, 3))
     if (p.to === 1 && !risen && now - p.t0 > (RISE_MS + WAVE_MS) * HERO) risen = true
   }
 }
