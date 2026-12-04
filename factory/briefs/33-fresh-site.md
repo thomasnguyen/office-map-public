@@ -14,3 +14,9 @@ sample office loaded.
 Done when:
 - `app/proof/33-REPORT.md` has a line per step (pass/fail, screenshot), the judges' doc screenshots are filled in, and
   every failure is either fixed in this lane (docs) or listed as a fix lane.
+
+## Coordinator note
+The fresh site is `thomasnguyen.atlassian.net` (`freshSite` in factory/config.local.json): the owner's own site, JSM and
+Confluence on, no service spaces yet, Office Map never installed. Like a judge, create a service space there first
+(Facilities template if offered; name it something a judge would, e.g. "Workplace", NOT key FAC), then install from
+the link in `factory/state/install-link.txt` (production). If judges.md doesn't say how to get a service space, add it.
