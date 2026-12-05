@@ -38,44 +38,48 @@ html.in-portal #root {
   color: var(--ink-3);
 }
 
-/* ---------- the map: one frame, the picked spot and the floor tabs in its foot ---------- */
+/* ---------- the map: one frame. The map, the room note docked beside it (wide) or under it (narrow), and across
+   the foot the spot that was picked and the floor tabs. The note reads as what the pin turned up, not a second card. */
 .portal-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-@media (min-width: 820px) {
-  .portal-row:has(.portal-room-note) {
-    grid-template-columns: minmax(0, 1fr) 340px;
-  }
-}
-.portal-frame {
-  min-width: 0;
+  grid-template-areas: 'map' 'foot' 'note';
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
   background: var(--panel);
 }
+@media (min-width: 820px) {
+  .portal-row:has(.portal-room-note) {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: 340px auto;
+    grid-template-areas: 'map note' 'foot foot';
+  }
+}
 .portal-map {
+  grid-area: map;
+  min-width: 0;
   /* .stage is flex: 1, which would collapse it here */
   flex: none;
   height: 340px;
   cursor: crosshair;
 }
 .portal-foot {
+  grid-area: foot;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
-  padding: 6px 6px 6px 12px;
+  min-height: 52px;
+  padding: 7px 8px 7px 12px;
   border-top: 1px solid var(--line);
 }
+/* the picked room leads, Clear sits right beside it, and the hint drops to a quiet second line */
 .portal-where {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  column-gap: 8px;
   min-width: 0;
   font-size: 13px;
   line-height: 18px;
@@ -86,24 +90,31 @@ html.in-portal #root {
   align-items: center;
   gap: 6px;
   flex: none;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 650;
   color: var(--ink);
-  font-weight: 600;
 }
 .portal-where b svg {
   color: var(--blue);
 }
 .portal-move {
+  order: 2;
+  flex-basis: 100%;
   min-width: 0;
+  padding-left: 22px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
 }
 .portal-clear {
+  order: 1;
   flex: none;
   border: 0;
   background: none;
   padding: 2px 4px;
-  margin-left: -4px;
   border-radius: 4px;
   font-size: 13px;
   font-weight: 550;
@@ -259,15 +270,41 @@ html.in-portal .room-label {
   background: #f7f8f9;
 }
 
-/* ---------- beside the map: what facilities already know about the room that was clicked ---------- */
+/* ---------- docked in the frame: what facilities already know about the room that was clicked ----------
+   The pane is structure and stays put; the card inside loses its own border and arrives. */
 .portal-room-note {
-  animation: arrive var(--dur-arrive) var(--ease-glide) both;
+  grid-area: note;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+.portal-room-note .rnote {
+  border: 0;
+  border-radius: 0;
+  animation: portal-dock var(--dur-arrive) var(--ease-glide) both;
 }
 .portal-room-note .rnote-h {
   white-space: nowrap;
+  border-bottom: 1px solid var(--memory-line);
+}
+.portal-room-note .rnote-b {
+  padding: 12px 14px 14px;
 }
 .portal-room-note .rnote-m {
+  margin-top: 12px;
   line-height: 1.45;
+}
+@media (min-width: 820px) {
+  .portal-room-note {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    overflow-y: auto;
+  }
+}
+@keyframes portal-dock {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
 }
 
 .portal-hidden {
@@ -276,7 +313,7 @@ html.in-portal .room-label {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .portal-room-note {
+  .portal-room-note .rnote {
     animation: none;
   }
 }
