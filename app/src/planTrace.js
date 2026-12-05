@@ -1,4 +1,4 @@
-// Brief 20: "Upload a floor plan" in the room builder. The page sends a picture (shrunk to fit Forge's 200 KB
+// Brief 20: "Upload a floor plan" in the room builder. The page sends a picture (shrunk to fit Forge's 100 KB
 // async event) and the footprint the admin typed; a queue consumer asks the vision model behind the owner's
 // ai-proxy Worker (OpenAI-compatible chat completions on Cloudflare Workers AI) to trace the rooms, cleans the
 // answer up with shared/planTrace.js and leaves the rooms in KVS for the page to pick up. The page opens them in
@@ -111,7 +111,13 @@ export function planTrace({ kvs, queue, jiraAsUser, provider, now = () => Date.n
         if (checked.error) return { state: 'failed', status: 'failed', message: checked.error }
         const id = newId()
         await kvs.set(jobKey(id), { state: 'running', startedAt: now(), by: req.context?.accountId ?? null })
-        await queue.push({ body: { id, ...checked.job } })
+        try {
+          await queue.push({ body: { id, ...checked.job } })
+        } catch (e) {
+          await kvs.delete(jobKey(id))
+          console.error(`[office-map] plan trace ${id}: queue refused the job: ${e?.message ?? e}`)
+          return { state: 'failed', status: 'failed', message: 'That picture is too big to send. Crop it to the one floor and try again.' }
+        }
         return { state: 'running', id }
       },
 

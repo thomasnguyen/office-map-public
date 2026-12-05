@@ -410,7 +410,7 @@ You should see `WROTE office:setup: saved "Sample: Office Map test office" (5 ro
 
 **How a user gets there:** queue page, **Set up your office**, **Upload a floor plan**. Choose a file, type the building's width (depth optional: empty follows the drawing), **Trace rooms**. With two floors, "This plan is" picks which floor's rooms it replaces.
 
-**How it works:** `startPlanTrace` (admins and agents only) queues the picture (shrunk under 200 KB) on `office-map-plan-trace`; the consumer `plan-trace` (180 s) calls the `officemap-ai-proxy` Worker (Llama 4 Scout on Workers AI, guided JSON, one repair try), cleans up with `shared/planTrace.js`, and leaves the rooms in KVS `trace:<id>`; the page polls `planTraceStatus`. `AI_PROXY_URL` / `AI_PROXY_TOKEN` are Forge variables, backend only. Outside Forge (vite dev) recorded tracings of the test plans stand in, and the dialog says so.
+**How it works:** `startPlanTrace` (admins and agents only) queues the picture (shrunk under Forge's 100 KB queue limit) on `office-map-plan-trace`; the consumer `plan-trace` (180 s) calls the `officemap-ai-proxy` Worker (Llama 4 Scout on Workers AI, guided JSON, one repair try), cleans up with `shared/planTrace.js`, and leaves the rooms in KVS `trace:<id>`; the page polls `planTraceStatus`. `AI_PROXY_URL` / `AI_PROXY_TOKEN` are Forge variables, backend only. Outside Forge (vite dev) recorded tracings of the test plans stand in, and the dialog says so.
 
 **Drive (writes the plan, then resets it):**
 ```

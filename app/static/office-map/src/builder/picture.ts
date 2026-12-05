@@ -71,6 +71,8 @@ export async function readPicture(file: File): Promise<Picture> {
     [1024, 0.7],
     [880, 0.66],
     [760, 0.6],
+    [640, 0.55],
+    [560, 0.5],
   ] as const) {
     const d = draw(src, w, h, long, q)
     if (d.url.length <= MAX_IMAGE_CHARS) return { dataUrl: d.url, width: d.width, height: d.height, underlay }

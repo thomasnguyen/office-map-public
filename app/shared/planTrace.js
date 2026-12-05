@@ -11,8 +11,9 @@ import { LIMITS, ROOM_KINDS, overlaps, roomIdFor } from './plan.js'
 export const TRACE_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct'
 /** a 20-room answer is about 1,500 tokens; Workers AI stops at 256 unless told */
 export const TRACE_MAX_TOKENS = 4096
-/** the picture as sent: a data: URL under this many characters keeps the async event under Forge's 200 KB */
-export const MAX_IMAGE_CHARS = 185_000
+/** the picture as sent: a data: URL under this many characters keeps the async event under Forge's 100 KB
+ *  (102,400 B) queue payload limit, with room for the job's other fields. Over it, Forge drops the event. */
+export const MAX_IMAGE_CHARS = 92_000
 
 export const TRACE_PROMPT = `This picture should be an office floor plan: one floor of a building, drawn from above. Read its rooms into one JSON object. A person checks and fixes your answer by hand afterwards, so be roughly right about every room rather than exact about a few.
 
