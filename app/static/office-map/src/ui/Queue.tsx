@@ -1,14 +1,14 @@
 // The request list beside the map, ported from the prototype's queue: open requests first (the ones
 // with no spot at the top, each with "Place on map"), resolved ones when history is on.
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { CATEGORIES, SEED_TICKETS, STATUS_LABEL, ageLabel, type Category, type Ticket } from '../data/tickets'
 import { SAMPLE_LABEL } from '../data/sample'
-import { computeInsights, roomLabel } from '../insights'
+import { computeInsights, roomHeat, roomLabel } from '../insights'
 import { useStore } from '../store'
 import { useAgentLive, useLiveRequests } from '../agent/live'
 import { useSpaceName } from './SpacePicker'
 import { NARROW, useRepeatList } from './repeatList'
-import { BoltIcon, ChairIcon, ChevronLeftIcon, DropletIcon, HelpIcon, MailIcon, MonitorIcon, PinIcon, SprayBottleIcon, ThermometerIcon } from './icons'
+import { BoltIcon, ChairIcon, ChevronLeftIcon, DropletIcon, HelpIcon, MailIcon, MonitorIcon, PeopleIcon, PinIcon, SprayBottleIcon, ThermometerIcon } from './icons'
 
 // every kind has its own drawn icon; "Other" (a request the app couldn't sort into a kind) gets the plain question mark
 const ICONS = { hvac: ThermometerIcon, plumbing: DropletIcon, electrical: BoltIcon, cleaning: SprayBottleIcon, av: MonitorIcon, furniture: ChairIcon, other: HelpIcon }
@@ -17,17 +17,50 @@ export function CategoryIcon({ category, size = 16 }: { category: Category; size
   const color = CATEGORIES[category].color
   const Icon = ICONS[category]
   return (
-    <span className="category-icon" style={{ color }} title={CATEGORIES[category].label}>
+    <span className="category-icon" style={{ color, '--kind': color } as CSSProperties} title={CATEGORIES[category].label}>
       <Icon size={size} />
     </span>
   )
 }
 
+const statusOf = (t: Ticket) => t.statusName ?? STATUS_LABEL[t.status]
+
 function StatusPill({ t }: { t: Ticket }) {
-  return <span className={`pill pill-${t.status}`}>{t.statusName ?? STATUS_LABEL[t.status]}</span>
+  return <span className={`pill pill-${t.status}`}>{statusOf(t)}</span>
 }
 
 const people = (n: number) => (n === 1 ? '1 participant' : `${n} participants`)
+
+/**
+ * The count tab the room wears on the map (scene/FloorModel.tsx `label-open`): how many requests are open there
+ * now, in the same three colours. It leads the room's name wherever a request row says where it is.
+ */
+export function HeatTab({ roomId }: { roomId: string | null }) {
+  const open = useStore((s) => (roomId ? roomHeat(s.tickets, roomId, false) : 0))
+  if (!open) return null
+  return (
+    <span className="heat-tab" data-level={Math.min(3, open)} title={`${open} open ${open === 1 ? 'request' : 'requests'} in this room`}>
+      {open}
+    </span>
+  )
+}
+
+/**
+ * Which rows came in while the list was open (the live check, a new report): they enter with a pop, the rest with
+ * the list's own stagger. A batch (the first load, a sample office) is not news, so it only staggers.
+ */
+function useFresh(keys: string[], ready: boolean): Set<string> {
+  const seen = useRef<Set<string> | null>(null)
+  const fresh = useRef(new Set<string>())
+  if (!ready) return fresh.current
+  if (!seen.current) seen.current = new Set(keys)
+  else {
+    const added = keys.filter((k) => !seen.current!.has(k))
+    if (added.length > 0 && added.length <= 3) for (const k of added) fresh.current.add(k)
+    for (const k of added) seen.current.add(k)
+  }
+  return fresh.current
+}
 
 /**
  * Whether the agent's chat panel (ui/AgentChat.tsx) is showing. The panel keeps its own open state, and the
@@ -96,6 +129,19 @@ export function Queue() {
     return [...live, ...done]
   }, [tickets, history])
   const openCount = tickets.filter((t) => t.status !== 'done').length
+  // The status most open requests share (JSM's own name for it) is said once under the head instead of on every
+  // row; a row in any other status keeps its lozenge.
+  const common = useMemo(() => {
+    const live = tickets.filter((t) => t.status !== 'done')
+    const n = new Map<string, number>()
+    for (const t of live) n.set(statusOf(t), (n.get(statusOf(t)) ?? 0) + 1)
+    const top = [...n].sort((a, b) => b[1] - a[1])[0]
+    return live.length >= 3 && top && top[1] / live.length >= 0.6 ? { name: top[0], all: top[1] === live.length } : null
+  }, [tickets])
+  const quiet = (t: Ticket) => !!common && statusOf(t) === common.name
+  const keys = useMemo(() => list.map((t) => t.key), [list])
+  const fresh = useFresh(keys, source !== 'loading' && !useStore.getState().sampleBusy)
+  const rows = useRowGlide(keys)
 
   return (
     <aside className={`queue ${open ? '' : 'collapsed'}`} data-testid="om-queue-list" data-live-last={lastLand ? `${lastLand.key}@${lastLand.at}` : undefined}>
@@ -118,8 +164,21 @@ export function Queue() {
           <span className="spinner" aria-hidden /> Loading requests from Jira…
         </p>
       )}
+      {open && common && source !== 'loading' && (
+        <p className="queue-sub" data-testid="om-queue-status">
+          {common.all && !history ? (
+            <>
+              All <b>{common.name}</b>
+            </>
+          ) : (
+            <>
+              <b>{common.name}</b> unless marked
+            </>
+          )}
+        </p>
+      )}
       {open && (
-        <ul>
+        <ul ref={rows}>
           {list.map((t, i) => {
             const unplaced = !t.roomId
             const roomOnly = !!t.roomId && t.x == null
@@ -129,29 +188,16 @@ export function Queue() {
                 data-key={t.key}
                 data-pin={saving[t.key] ? 'saving' : t.roomId ? 'placed' : 'none'}
                 style={{ '--i': Math.min(i, 12) } as CSSProperties}
-                className={`${selected === t.key ? 'sel' : ''} ${t.status === 'done' ? 'is-done' : ''} ${unplaced ? 'unplaced' : ''} ${focusKeys ? (focusKeys.has(t.key) ? 'in-focus' : 'dimmed') : ''}`}
+                className={`${selected === t.key ? 'sel' : ''} ${t.status === 'done' ? 'is-done' : ''} ${unplaced ? 'unplaced' : ''} ${focusKeys ? (focusKeys.has(t.key) ? 'in-focus' : 'dimmed') : ''} ${fresh.has(t.key) ? 'is-new' : ''}`}
                 onClick={() => selectTicket(t.key)}
                 onMouseEnter={() => setHover(t.key)}
                 onMouseLeave={() => setHover(null)}
               >
                 <div className="row1">
                   <CategoryIcon category={t.category} />
-                  <span className="key">{t.key}</span>
-                  {t.sample && (
-                    <span className="sample-tag" title={`Made up by "Load sample office" (label ${SAMPLE_LABEL})`}>
-                      Sample
-                    </span>
-                  )}
-                  {t.channel === 'email' && (
-                    <span className="via" title="Raised by email">
-                      <MailIcon size={14} />
-                      <span className="vh">Email</span>
-                    </span>
-                  )}
-                  <StatusPill t={t} />
                 </div>
                 <div className="summary">
-                  {/* a sample row carries the Sample tag above, so its "Sample:" prefix is read out but not drawn twice */}
+                  {/* a sample row carries the Sample tag below, so its "Sample:" prefix is read out but not drawn twice */}
                   {t.sample && t.summary.startsWith('Sample: ') ? (
                     <>
                       <span className="vh">Sample: </span>
@@ -161,10 +207,21 @@ export function Queue() {
                     t.summary
                   )}
                 </div>
-                <div className="meta">
+                {/* how and when it came in, one right-hand column down the whole list */}
+                <div className="row-side">
+                  {t.channel === 'email' && (
+                    <span className="via" title="Raised by email">
+                      <MailIcon size={14} />
+                      <span className="vh">Email</span>
+                    </span>
+                  )}
+                  <span className="age">{saving[t.key] ? 'saving…' : ageLabel(t.daysAgo)}</span>
+                </div>
+                {/* where it is: the room, led by the count tab it wears on the map; or a dashed slot that asks for a spot */}
+                <div className={`meta ${unplaced ? 'no-spot' : ''}`}>
                   <span className="meta-text">
-                    <span className="where">{roomLabel(t.roomId)}</span> · {saving[t.key] ? 'saving…' : ageLabel(t.daysAgo)}
-                    {t.participants > 0 && <span className="plus"> · {people(t.participants)}</span>}
+                    <HeatTab roomId={t.roomId} />
+                    <span className="where">{roomLabel(t.roomId)}</span>
                   </span>
                   {(unplaced || roomOnly) && t.status !== 'done' && (
                     <button
@@ -178,6 +235,27 @@ export function Queue() {
                     >
                       <PinIcon size={14} /> {unplaced ? 'Place on map' : 'Pin the exact spot'}
                     </button>
+                  )}
+                </div>
+                <div className="row-end">
+                  {t.sample && (
+                    <span className="sample-tag" title={`Made up by "Load sample office" (label ${SAMPLE_LABEL})`}>
+                      Sample
+                    </span>
+                  )}
+                  <span className="key">{t.key}</span>
+                </div>
+                {/* a status that says something, and who else is waiting; the status most rows share is named once, under the head */}
+                <div className={quiet(t) && !t.participants ? 'row-more vh' : 'row-more'}>
+                  <span className={quiet(t) ? 'vh' : undefined}>
+                    <StatusPill t={t} />
+                  </span>
+                  {t.participants > 0 && (
+                    <span className="plus" title={people(t.participants)}>
+                      <PeopleIcon size={14} />
+                      {t.participants}
+                      <span className="vh"> {t.participants === 1 ? 'participant' : 'participants'}</span>
+                    </span>
                   )}
                 </div>
               </li>
@@ -275,6 +353,33 @@ function SampleOffice() {
       )}
     </section>
   )
+}
+
+/**
+ * When a row comes in or leaves, the rows that were already there glide to their new places instead of jumping
+ * (FLIP: measure where each row was, play the difference back to nothing). The new row has its own entrance in CSS.
+ */
+function useRowGlide(keys: string[]) {
+  const ul = useRef<HTMLUListElement>(null)
+  const tops = useRef(new Map<string, number>())
+  useLayoutEffect(() => {
+    const now = new Map<string, number>()
+    const rows = ul.current?.querySelectorAll(':scope > li[data-key]').length ?? 0
+    // a batch (the first load, a sample office) has its own stagger: no glide under it
+    const batch = Math.abs(rows - tops.current.size) > 3
+    const calm = batch || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+    for (const li of ul.current?.querySelectorAll<HTMLLIElement>(':scope > li[data-key]') ?? []) {
+      const key = li.dataset.key!
+      now.set(key, li.offsetTop)
+      const was = tops.current.get(key)
+      const by = was == null ? 0 : was - li.offsetTop
+      // a short hop only: a re-sort across the whole list is not a glide
+      if (!calm && by && Math.abs(by) < 320 && typeof li.animate === 'function')
+        li.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })
+    }
+    tops.current = now
+  }, [keys])
+  return ul
 }
 
 /** While placing: "Click where FAC-12 is", with Cancel. */

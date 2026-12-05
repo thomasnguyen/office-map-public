@@ -103,3 +103,26 @@
 - **Skipped:** closing the last of the panel's foot with more padding. With two open and one resolved request about 90px stay free at the foot of the panel; filler would be the only other way to close it.
 - **Local preview:** the guide reads room notes only inside Forge, so the shots say "Room notes 0" while the map's Kitchen label shows the sample note icon. Not checked on the real site in this lane.
 - **Shots:** `.design/variants/round2/before/` and `.design/variants/round2/after/` (guide, guide-all, guide-760).
+
+## 2026-12-05 · r3-list
+- **Shipped:** B (single-critic: claude-fable-5-2→B)
+- **Deciding:** Round three of Office Map's request list (left, the 300px column beside the 3D map on the Jira queue page) and the room panel's request cards (right). Shots are 2x crops. The owner asked: more eye-catching while professional, senior-designer quality, calm and Jira-native. The audit said 'before' is a grey wall: every row repeats 'Sample · Waiting for support · 2d ago' and kind icons are hairline. All of A, B, C put the kind on a tinted tile, add the map's own heat count tab before the room name, and make 'No location yet' a dashed slot. A: three lines (summary + age right; key + JSM status as plain words right; room). B: two lines, densest; in the LIST ONLY the default open status ('Waiting for support') is not drawn (still read out to screen readers) and only In progress / Resolved show as lozenges; the room panel shows every status. C: the room leads each row as a white map plate with the heat tab as end cap. Which reads fastest in 2 seconds, ties the list to the map, and is the most polished? Say whether hiding the default status in the list (B) is acceptable for a facilities agent in JSM or whether it must stay visible, and name concrete fixes. (C's room-panel shot missed its click; judge C on the list.)
+- **Why:** B wins: dropping the repeated status makes the map's heat tabs the only colour in the list, but it needs the default stated in the header and the rooms aligned in a column.
+- **Sheet:** .design/sheets/r3-list/sheet.html
+
+## 2026-12-05 · r3-list-after
+- **Shipped:** after (single-critic: claude-fable-5-2→after)
+- **Deciding:** Check of the shipped round-three request list for Office Map (2x crops; left 300px list beside the 3D map, right the room panel or a second list state). 'before' is what shipped until today. 'after' is variant B applied with the critic's fixes: the shared status is stated once under the head ('Waiting for support unless marked'), any other status shows a lozenge on its own line, heat tab and room start on one column, key right-aligned. 'states' shows the same list with two requests that arrived live (top, one In progress), a picked row (blue room outline, tile filled like the map pin) and a hovered row. Is 'after' ready to ship as senior-designer work that is eye-catching yet calm and Jira-native? Name any concrete remaining fault (clipping, misalignment, weak hierarchy).
+- **Why:** 'after' is a clear upgrade and nearly shippable; fix the wandering key column and the 3-versus-2 Kitchen count first, since both are visible in a 2-second frame.
+- **Sheet:** .design/sheets/r3-list-after/sheet.html
+
+## 2026-12-05 · r3-list (applied, lane D)
+- **Shipped:** B (single-critic), with its fixes, in `ui/queue-page.css`, `ui/Queue.tsx`, `ui/RoomNotes.tsx`. Two lines per row: summary with the email mark and age at the right; then the map's count tab and the room on one column, Sample and key at the right. Kind icon on a 24px tinted tile. The status most open rows share is said once under the head ("Waiting for support unless marked", `om-queue-status`); any other status keeps its lozenge on a third line. No spot: an empty dashed tab, "No location yet", and a dashed "Place on map" slot. Picked row: the room's blue line, tile filled like the pin. The room panel's cards are the same row and show every status.
+- **Motion:** rows stagger in with the tile a beat later; a request that arrives while the list is open (up to 3 at once) drops in under a fading wash and the rows below glide (FLIP); the picked tile settles.
+- **Skipped from the second check (`.design/sheets/r3-list-after/sheet.html`):** "grey for 1" on the count tab (the map's tab is amber, DESIGN.md); "Kitchen 3 versus 2" (two different data sets in the shots, the tab and the panel count the same thing); hiding the status in the room panel (it is where Resolve is).
+- **Sheets:** `.design/sheets/r3-list/sheet.html`, `.design/sheets/r3-list-after/sheet.html`. Shots and film: `.design/variants/r3-list/before|after|film/`.
+
+## 2026-12-05 · r3-builder (Tier 2, no variants, lane D)
+- **Shipped:** on a traced draft each room name stands on a white plate (the map's room tag) over the plan at 35%, so the plan's own lettering no longer ghosts under ours; the 3D preview takes the right column's full height and the column is wider (340, 264 inside Jira). `builder/builder.css`, `builder/Builder.tsx`.
+- **By eye:** in a tall column the model fits the width, so mat shows above and below it; the camera is the scene's (another lane).
+- **Shots:** `.design/variants/r3-builder/before|after|after-1440/` (local preview: a recorded tracing, no model).

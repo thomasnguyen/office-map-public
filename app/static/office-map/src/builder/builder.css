@@ -840,3 +840,64 @@
   stroke-width: 4px;
   stroke-linejoin: round;
 }
+
+/* ---------------------------------------------------------------- round three: the traced draft
+   The plan's own lettering sat right under ours ("KITCHEN" under "Kitchen") and read as a rendering fault. Now
+   each name stands on a small white plate, the map's room tag, and the picture sits further back. */
+.b-room-plate {
+  fill: none;
+  stroke: none;
+  pointer-events: none;
+}
+.b-grid.has-underlay .b-room-plate {
+  fill: #fff;
+  stroke: #8a97ab;
+  stroke-width: 1;
+  filter: drop-shadow(0 1px 1.5px rgb(9 30 66 / 0.22));
+}
+.b-grid.has-underlay .b-room.is-sel .b-room-plate {
+  stroke: var(--blue);
+}
+.b-grid.has-underlay .b-room-name {
+  stroke: none;
+}
+.b-grid.has-underlay .b-room-size {
+  transform: translateY(5px);
+  stroke: #fff;
+  stroke-width: 3.5px;
+}
+.b-underlay {
+  opacity: 0.35;
+}
+
+/* the model takes the column: whatever the picked room's fields leave is the preview */
+.b-right {
+  display: flex;
+  flex-direction: column;
+}
+.b-preview {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.b-right > :not(.b-preview) {
+  flex: none;
+}
+.b-preview-canvas {
+  flex: 1 1 264px;
+  height: auto;
+  min-height: 196px;
+}
+@media (max-width: 1100px) {
+  .b-preview-canvas {
+    height: auto;
+  }
+}
+/* a wider column, so the model is not a thumbnail on a tall mat */
+.b-body {
+  grid-template-columns: 232px minmax(320px, 1fr) 340px;
+}
+@media (max-width: 1100px) {
+  .b-body {
+    grid-template-columns: 200px minmax(280px, 1fr) 264px;
+  }
+}
