@@ -130,6 +130,33 @@ You should see `WROTE try: one click chose space FAC (request type 44, "Report a
 - Step 4 opens a tab with `router.open`; in a test, wait for it with `context.waitForEvent('page')`, scroll down, and look for the panel's frame.
 - The tour's ticks are per browser, so a fresh Playwright context starts at none. `try` starts a fresh tour (nothing ticked, shown even if it was hidden before).
 
+## Public preview, no install (brief 39)
+
+**Purpose:** a trailer for someone without a site: the queue page on sample data, as a static page anyone can open. It never passes for the real app: a bar on top of every view says "Preview with sample data. The real Office Map runs inside Jira Service Management, on your requests.", with **Install it on your site** (the install link, read from `docs/judges.md` at build time) and **Setup guide**.
+
+**How a user gets there:** https://officemap-1pt.pages.dev/preview/ (the built folder `docs/legal/preview/`, published with the rest of `docs/legal`). The tour is there on arrival, nothing ticked; a reload starts the visit over.
+
+**Build:** `npm run build:preview` in `app/` (`vite build --mode preview`). It is the same page on its stand-in for Jira (`STAND_IN` in `src/forge.ts`, a fake Jira in the tab), with the sample office loaded before the first paint (`src/preview/boot.ts`) and `@forge/bridge` swapped for a stub (`src/preview/noBridge.ts`). `PREVIEW` in `src/preview.ts` is false in the Forge build, in vite dev and in the tests. Build it again after any change to the queue page, or the preview goes stale.
+
+**What only works in Jira, and what the preview does instead:**
+- Resolve, Place on map, Load and Remove sample requests, room notes, the room builder: work on the sample in the tab. The Resolve dialog says "In the real app this goes on the Jira request as a comment, …".
+- The tour's step 4 opens `?portal` in a new tab: the help center panel under a heading that says whose form it sits in. "Add me" answers "In the real app you're now a request participant on FAC-142 … nobody was added."
+- The chat answers from the sample requests. Anything that writes (raise a request, add me, save to Confluence) answers "In the real app this …" and its card reads "Not in the preview". Rovo: the header says "In the real app, also a Rovo agent".
+- Upload a floor plan: recorded tracings of the test plans, as in vite dev.
+
+**Drive (no site, no login):** serve `docs/legal` with any static server, then the usual actions with `--url`:
+```
+python3 -m http.server 5239 --bind 127.0.0.1 --directory docs/legal &
+node app/e2e/drive.mjs --url http://127.0.0.1:5239/preview/ queue tour:1 tour:2 tour:3 tour:5 list shot:/tmp/preview.png
+```
+**The whole check:** `node app/proof/39-preview.mjs [outDir] [--gpu]` serves the built folder itself and walks it at 1440x900 and 390x844: the bar on every view, the five steps, the Jira-only actions, no console errors, no request outside `/preview/`, then reads the built files for an email address, a site name, a token or the owner's private values (from `factory/config.local.json`, never printed).
+
+**Selectors:** the bar `[data-testid="preview-bar"]` (`.pvbar-install`, `.pvbar-guide`); the help center tab's heading `[data-testid="preview-form-head"]`; `html.is-preview`. The data tag reads "25 sample requests · preview".
+
+**Evidence:** `app/proof/39-REPORT.md`, `app/proof/39-shots/`.
+
+**Gotchas:** the preview keeps nothing between visits (no sessionStorage, the plan and the tour's ticks are cleared on arrival), so never use it to check that something is remembered. On a phone the bar's "Office Map uses Facilities · Change" and "Set up your office" are hidden.
+
 ## Repeat problems and the both-floors view (brief 11)
 
 **Purpose:** rooms with 3 or more requests of one kind in 90 days. Picking one that has the same kind of problem in the room directly above or below opens Both floors on the pair, with the count. The copy says what's worth checking, never a cause.

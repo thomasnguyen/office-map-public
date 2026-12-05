@@ -6,6 +6,7 @@
 import { addIssue, emptyState, fakeJira, type FakeState } from './data/fakeJira'
 import { memoryStore, SAMPLE_LABEL, type SampleStore } from './data/sample'
 import type { JiraFetch } from './data/jira'
+import { PREVIEW, pace } from './preview'
 
 function param(): string | null {
   try {
@@ -14,12 +15,13 @@ function param(): string | null {
     return null
   }
 }
-const EMPTY = param() === 'empty'
+// the public preview (brief 39) starts empty, like a new site: everything on its map is the sample office, labelled
+const EMPTY = PREVIEW || param() === 'empty'
 const NOLABEL = param() === 'nolabel'
 const KEY = `office-map.standin.v2.${param() ?? ''}`
 
 export function standIn(): boolean {
-  return param() !== null
+  return PREVIEW || param() !== null
 }
 
 interface Saved {
@@ -37,6 +39,8 @@ function seed(): Saved {
 }
 
 function loadSaved(): Saved {
+  // the preview starts over on every visit: a reload is the way back to the sample office as it was
+  if (PREVIEW) return seed()
   try {
     const raw = sessionStorage.getItem(KEY)
     if (raw) return JSON.parse(raw) as Saved
@@ -48,6 +52,7 @@ function loadSaved(): Saved {
 
 const saved = standIn() ? loadSaved() : seed()
 const persist = () => {
+  if (PREVIEW) return
   try {
     sessionStorage.setItem(KEY, JSON.stringify(saved))
   } catch {
@@ -65,7 +70,7 @@ const store = memoryStore(saved.storage, (data) => {
 })
 
 /** a little latency, like a real site, so the progress text is visible */
-const wait = () => new Promise((r) => setTimeout(r, 40))
+const wait = () => (pace.on ? new Promise((r) => setTimeout(r, 40)) : Promise.resolve())
 
 export const standInFetch: JiraFetch = async (path, init) => {
   await wait()

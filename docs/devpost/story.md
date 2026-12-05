@@ -18,6 +18,8 @@ You need a Jira Service Management site where you're an admin. One click loads a
 2. Open the space, **Queues › Office Map**, and click **Try it with sample data**. It adds 25 made-up requests, each labelled Sample. That takes up to a minute.
 3. Click the five steps of **Take the tour**. Each one opens the thing it names. **Remove sample requests** at the bottom of the list takes the sample out again.
 
+No site handy? Preview the 3D office: https://officemap-1pt.pages.dev/preview/ (a preview with sample data, nothing to install; the real app runs inside Jira Service Management).
+
 The full guide, with screenshots and what each permission is for: https://officemap-1pt.pages.dev/judges/
 
 ## Inspiration

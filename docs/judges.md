@@ -14,6 +14,8 @@ you around.
    repeat problem, a room panel, the help center's report form, and the agent's chat. **Remove sample requests** at
    the bottom of the request list takes the sample out again.
 
+No site handy? Preview the 3D office: https://officemap-1pt.pages.dev/preview/ (a preview with sample data, nothing to install; the real app runs inside Jira Service Management).
+
 ![The queue page with one button: Try it with sample data](img/judges-try-it.png)
 
 ![The tour's second step: the repeat problem on both floors](img/judges-tour.png)

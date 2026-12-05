@@ -11,6 +11,7 @@ import { SEED_TICKETS } from '../data/tickets'
 import { TOUR_QUESTION, TOUR_ROOM, TOUR_STEPS, nextStep, reportFormPath, roomNoteStep, tourInsight, type StepId } from '../data/tour'
 import { inForge, jiraFetch, spaceApi } from '../forge'
 import { computeInsights } from '../insights'
+import { PREVIEW } from '../preview'
 import { useStore } from '../store'
 import { firstRequestType, useSpace, useStartShowing } from './SpacePicker'
 import { CheckIcon } from './icons'
@@ -190,6 +191,7 @@ function StepLine({ step }: { step: StepId | null }) {
       )
     }
     case 4:
+      if (PREVIEW) return <>The report form's map opened in a new tab: click the Kitchen, pick Plumbing. In the real app this is your help center's own form.</>
       return <>The report form opened in a new tab. Scroll to its map, click the Kitchen, pick Plumbing.</>
     case 5:
       return <>Asked for you: "{TOUR_QUESTION}" The answer comes from the same requests, and each row opens its place on the map.</>
@@ -265,7 +267,9 @@ export function TourRow() {
             <b>See Office Map working on a sample office, then take a five-step tour.</b>
           )}
           <span>
-            Sets Office Map to {name} and adds {SEED_TICKETS.length} made-up requests, labelled Sample. Remove them any time.
+            {PREVIEW
+              ? `Adds ${SEED_TICKETS.length} made-up requests to this preview, labelled Sample. In the real app this adds them to your Jira space, and removes them again.`
+              : `Sets Office Map to ${name} and adds ${SEED_TICKETS.length} made-up requests, labelled Sample. Remove them any time.`}
           </span>
         </p>
         {!setup?.space && (

@@ -8,6 +8,7 @@ import { CATEGORIES, type Category } from '../data/tickets'
 import { roomLabel } from '../insights'
 import { Scene } from '../scene/Scene'
 import { useStore } from '../store'
+import { PREVIEW } from '../preview'
 import { PinIcon } from '../ui/icons'
 import { CategoryIcon } from '../ui/Queue'
 import { PortalRoomNote } from './PortalRoomNote'
@@ -198,17 +199,30 @@ function MapPanel() {
       {join.state === 'joined' && (
         <div className="dup joined" data-testid="portal-joined">
           <div className="dup-h">
-            {join.already === 'reporter' ? `You raised ${join.key}` : join.already === 'participant' ? `You were already a request participant on ${join.key}` : `You're now a request participant on ${join.key}`}
+            {PREVIEW
+              ? `In the real app you're now a request participant on ${join.key}`
+              : join.already === 'reporter'
+                ? `You raised ${join.key}`
+                : join.already === 'participant'
+                  ? `You were already a request participant on ${join.key}`
+                  : `You're now a request participant on ${join.key}`}
           </div>
-          <div className="dup-why">You get its updates. You don't need to send this form unless it's a different problem.</div>
-          <div className="actions">
-            <button type="button" className="secondary" onClick={() => void openRequest(join.key)}>
-              Open {join.key}
-            </button>
+          <div className="dup-why">
+            {PREVIEW
+              ? `You'd get its updates, and a button here opens ${join.key} in your help center. This preview has no Jira, so nobody was added.`
+              : "You get its updates. You don't need to send this form unless it's a different problem."}
           </div>
+          {!PREVIEW && (
+            <div className="actions">
+              <button type="button" className="secondary" onClick={() => void openRequest(join.key)}>
+                Open {join.key}
+              </button>
+            </div>
+          )}
         </div>
       )}
-      {LOCAL_PREVIEW && <span className="portal-tag">Local preview, not a help center</span>}
+      {/* the public preview says this above the panel (preview/PreviewBar.tsx HelpCenterFrame) */}
+      {LOCAL_PREVIEW && !PREVIEW && <span className="portal-tag">Local preview, not a help center</span>}
     </div>
   )
 }

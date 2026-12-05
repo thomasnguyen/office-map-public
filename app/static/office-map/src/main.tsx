@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { inForge, planApi } from './forge'
 import { setOffice } from './data/office'
+import { PREVIEW } from './preview'
 import { useStore } from './store'
 import { PortalPanel } from './portal/PortalPanel'
 import { Guide } from './ui/Guide'
@@ -45,13 +46,36 @@ async function loadOffice() {
   }
 }
 
+/**
+ * The public preview (brief 39): its bar goes on top of every view, and the queue page starts as a fresh visit with
+ * the sample office already loaded. The code is fetched only by the preview build.
+ */
+async function startPreview(): Promise<[Where, typeof import('./preview/boot') | null]> {
+  const [w, preview] = await Promise.all([where(), import('./preview/boot')])
+  document.documentElement.classList.add('is-preview')
+  if (w === 'queue') await preview.freshVisit()
+  await loadOffice()
+  if (w === 'queue') await preview.loadSample()
+  return [w, preview]
+}
+
 // No StrictMode: its double mount makes drei's <Html> labels warn about unmounting during render (dev-only noise).
-Promise.all([where(), loadOffice()]).then(
-  ([w]) => {
+;(PREVIEW ? startPreview() : Promise.all([where(), loadOffice()]).then(([w]): [Where, null] => [w, null])).then(
+  ([w, preview]) => {
     // the help center frame and the macro frame size themselves to the content, so the page can't be 100% tall there
     if (w === 'portal') document.documentElement.classList.add('in-portal')
     if (w === 'guide') document.documentElement.classList.add('in-guide')
-    root.render(w === 'portal' ? <PortalPanel /> : w === 'guide' ? <Guide /> : <App />)
+    const page = w === 'portal' ? <PortalPanel /> : w === 'guide' ? <Guide /> : <App />
+    root.render(
+      preview ? (
+        <>
+          <preview.PreviewBar />
+          {w === 'portal' ? <preview.HelpCenterFrame>{page}</preview.HelpCenterFrame> : page}
+        </>
+      ) : (
+        page
+      ),
+    )
   },
   (e) => {
     console.error('[office-map] could not read where Office Map is running:', e)

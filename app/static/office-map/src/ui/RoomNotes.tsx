@@ -7,6 +7,7 @@ import { FLOOR_NAMES, roomById } from '../data/office'
 import { draftRoomNote, isApproved } from '../data/notes'
 import { CATEGORIES, STATUS_LABEL, ageLabel, type Ticket } from '../data/tickets'
 import { WINDOW_DAYS } from '../insights'
+import { PREVIEW } from '../preview'
 import { noteFor, useStore } from '../store'
 import { CloseIcon } from './icons'
 import { NoteIcon, RoomNote, joinNote, splitNote } from './Note'
@@ -173,7 +174,11 @@ export function ResolveDialog() {
           What fixed it?
           <textarea rows={3} value={text} placeholder="What you did, and anything the next person should know" onChange={(e) => setText(e.target.value)} />
         </label>
-        <p className="hint small">This goes on the request as a comment, and the request moves to Resolved through its workflow.</p>
+        <p className="hint small">
+          {PREVIEW
+            ? 'In the real app this goes on the Jira request as a comment, and the request moves to Resolved through its workflow. Here it changes the sample in this tab only.'
+            : 'This goes on the request as a comment, and the request moves to Resolved through its workflow.'}
+        </p>
         {resolving.error && (
           <p className="queue-error" role="alert">
             {resolving.error}
