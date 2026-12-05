@@ -550,3 +550,33 @@
   .label-layer .stack-room,
   .label-layer .pipe-where { display: none; }
 }
+
+/* the climax of the two-floor count: as the last request lands, one ring leaves the balloon (the scene sends its
+   own across each floor at the same moment). Decoration only: nothing waits on it */
+.label-layer .pipe-fig::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--teal);
+  opacity: 0;
+  pointer-events: none;
+}
+.label-layer .pipe-tag.is-full .pipe-fig::after {
+  animation: pipe-ring var(--dur-hero) var(--ease-glide) both;
+}
+@keyframes pipe-ring {
+  from {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .label-layer .pipe-tag.is-full .pipe-fig::after {
+    animation: none;
+  }
+}

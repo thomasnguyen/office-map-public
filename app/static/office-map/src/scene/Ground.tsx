@@ -7,7 +7,9 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { PLAN_D, PLAN_W, WALL_H } from '../data/office'
 import { useStore } from '../store'
+import { softBoxTexture } from './materials'
 import { damp, lift, ruler, setTransparent, stir, xray } from './motion'
+import { TUNE } from './tune'
 
 /** how thick a floor plate is */
 export const SLAB = 0.2
@@ -63,6 +65,7 @@ function Sheet() {
     return t
   }, [])
   const grid = useRef<THREE.MeshBasicMaterial>(null)
+  const shade = useRef<THREE.MeshBasicMaterial>(null)
   const closeUp = useStore((s) => !!s.focus)
   const quiet = useRef(0)
   useFrame((_, dt) => {
@@ -74,6 +77,7 @@ function Sheet() {
       stir()
     }
     if (grid.current) grid.current.opacity = (1 - 0.45 * quiet.current) * (1 - 0.85 * xray.v)
+    if (shade.current) shade.current.opacity = TUNE.boardShadow * (1 - xray.v)
   })
   const w = SHEET_W
   const d = SHEET_D
@@ -86,6 +90,11 @@ function Sheet() {
       <mesh position={[0, 0, 0.002]}>
         <planeGeometry args={[PLAN_W * 3.9, PLAN_D * 5.2]} />
         <meshBasicMaterial map={pool} transparent depthWrite={false} />
+      </mesh>
+      {/* the board's contact shadow: soft, a little down-sun (the sun is front left), so the model sits on the mat */}
+      <mesh position={[0.6, 0.5, 0.003]}>
+        <planeGeometry args={[(PLAN_W + BOARD * 2 + 0.5) / 0.6, (PLAN_D + BOARD * 2 + 0.5) / 0.6]} />
+        <meshBasicMaterial ref={shade} map={softBoxTexture()} color="#1b2a4a" transparent depthWrite={false} />
       </mesh>
       <mesh position={[0, 0, 0.004]}>
         <planeGeometry args={[w, d]} />

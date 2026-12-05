@@ -100,6 +100,41 @@ export function finishMaterial(f: Finish): THREE.MeshStandardMaterial {
   return m
 }
 
+// ---------- soft shadows drawn as pictures (no light, no shadow map): white with alpha, tinted by the material ----------
+
+let softBox: THREE.CanvasTexture | null = null
+/** a rectangle with a blurred edge: the middle 60% is solid, the rest falls away */
+export function softBoxTexture(): THREE.CanvasTexture {
+  if (softBox) return softBox
+  const S = 128
+  const c = document.createElement('canvas')
+  c.width = c.height = S
+  const g = c.getContext('2d')!
+  g.filter = 'blur(11px)'
+  g.fillStyle = '#ffffff'
+  g.fillRect(S * 0.2, S * 0.2, S * 0.6, S * 0.6)
+  softBox = new THREE.CanvasTexture(c)
+  return softBox
+}
+
+let softDot: THREE.CanvasTexture | null = null
+/** a round spot, darkest in the middle */
+export function softDotTexture(): THREE.CanvasTexture {
+  if (softDot) return softDot
+  const S = 64
+  const c = document.createElement('canvas')
+  c.width = c.height = S
+  const g = c.getContext('2d')!
+  const r = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2)
+  r.addColorStop(0, 'rgba(255,255,255,1)')
+  r.addColorStop(0.45, 'rgba(255,255,255,0.62)')
+  r.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = r
+  g.fillRect(0, 0, S, S)
+  softDot = new THREE.CanvasTexture(c)
+  return softDot
+}
+
 // ---------- geometry ----------
 
 /** rewrite UVs so the texture repeats every `size` metres on every face, whatever the box's proportions */

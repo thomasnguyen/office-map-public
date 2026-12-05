@@ -17,6 +17,13 @@ export function easeSnap(t: number): number {
   return 1 + (s + 1) * x * x * x + s * x * x
 }
 
+/** ease-pop: a part arriving. It comes in fast, goes a sixth past its size and settles (never used on the way out) */
+export function easePop(t: number): number {
+  const s = 1.9
+  const x = clamp01(t) - 1
+  return 1 + (s + 1) * x * x * x + s * x * x
+}
+
 /** ease-glide: cubic-bezier(0.16, 1, 0.3, 1), approximated as expo-out */
 export function easeGlide(t: number): number {
   return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)

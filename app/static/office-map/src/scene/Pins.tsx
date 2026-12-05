@@ -7,6 +7,8 @@ import { CATEGORIES, type Category, type Ticket } from '../data/tickets'
 import { isVisible, pinSpot, useStore } from '../store'
 import { crisp, useLabelLayer } from './labels'
 import { useCueStage } from './cueStage'
+import { softDotTexture } from './materials'
+import { TUNE } from './tune'
 import { DROP_MS, FOV, HOVER_LIFT, PIN_STEPS, PIN_STEP_MS, PIN_WAIT_MS, SETTLE_MS, SWITCH_DROP_MS, SWITCH_SETTLE_MS, ambient, cast, castSoon, clamp01, damp, easeGlide, lift, pace, presence, reducedMotion, roomRise, setTransparent, stir, xray } from './motion'
 
 const DONE = '#aab2bd'
@@ -32,7 +34,12 @@ function marker(r: number, h: number, y0 = 0): THREE.LatheGeometry {
 }
 const MARKER = marker(R, H)
 /** the same shape a little larger, drawn inside out behind the marker: a narrow white rim that lifts a pin off whatever it stands on */
-const RIM = marker(R + 0.034, H, -0.05)
+const RIM = marker(R + 0.046, H, -0.06)
+/** a soft spot on the floor under every pin, so it stands on the room and not on the picture: one shape and one material for all of them */
+const SPOT = new THREE.CircleGeometry(0.4, 28).rotateX(-Math.PI / 2)
+let spotMat: THREE.MeshBasicMaterial | null = null
+const spotMaterial = () => (spotMat ??= new THREE.MeshBasicMaterial({ map: softDotTexture(), color: '#16223f', transparent: true, opacity: 0.46, depthWrite: false }))
+const noHit = () => null
 const DOT = new THREE.CircleGeometry(0.078, 36)
 /** the kind of request, drawn on the head in the same line icons the list uses */
 const BADGE = new THREE.CircleGeometry(0.176, 40)
@@ -90,7 +97,7 @@ function faceDot(dot: THREE.Mesh | null, group: THREE.Object3D, camera: THREE.Ca
 export const LANDED = 0.4
 
 /** how wide a pin's head is drawn, in CSS pixels: the same from far off and close up, as on any map */
-export const HEAD_PX = 24
+export const HEAD_PX = TUNE.pinPx
 const tanHalf = Math.tan((FOV * Math.PI) / 360)
 /** the scale that makes a pin at p that many pixels across, within reason */
 export function screenScale(camera: THREE.Camera, p: THREE.Vector3, viewH: number, px = HEAD_PX) {
@@ -107,6 +114,7 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
   const badge = useRef<THREE.Mesh>(null)
   const badgeMat = useRef<THREE.MeshBasicMaterial>(null)
   const rimMat = useRef<THREE.MeshBasicMaterial>(null)
+  const spotRef = useRef<THREE.Mesh>(null)
   const size = useRef(1)
   const rise = useRef(0)
   /** where the pin stood, and how big, when its shadow was last drawn */
@@ -189,7 +197,7 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
     tmp.set(g.position.x, g.position.y, g.position.z)
     // outside the two-floor view pins are a size down, so the floor's heat wash is not read as pin colour
     // a size up in the two-floor views, where the pins are what is being counted
-    let k = screenScale(camera, tmp, view.height, small ? HEAD_PX : 25) * (done && !counted ? 0.58 : 1) * (1 + (selected ? 0.34 : 0.2) * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v) * (landed ? 1 + LANDED * (1 - xray.v) : 1)
+    let k = screenScale(camera, tmp, view.height, small ? HEAD_PX : TUNE.pairPinPx) * (done && !counted ? 0.58 : 1) * (1 + (selected ? 0.34 : 0.2) * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v) * (landed ? 1 + LANDED * (1 - xray.v) : 1)
     if (pulseAt) {
       const q = clamp01((now - pulseAt) / 650)
       if (q > 0 && q < 1) k *= 1 + 0.2 * Math.sin(Math.PI * q)
@@ -237,6 +245,13 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
       setTransparent(rimMat.current, o < 0.995)
     }
     if (dot.current) dot.current.visible = !badge.current
+    // the spot stays on the floor while the pin falls or lifts, and tightens as the pin comes down onto it
+    if (spotRef.current) {
+      const air = dropY + rise.current * 0.12
+      spotRef.current.visible = shown && o > 0.5
+      spotRef.current.position.y = (0.04 - air) / Math.max(0.0001, g.scale.y)
+      spotRef.current.scale.setScalar(1 - 0.45 * clamp01(air / 2.4))
+    }
     faceDot(dot.current, g, camera)
     faceDot(badge.current, g, camera)
   })
@@ -262,6 +277,7 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
         document.body.style.cursor = ''
       }}
     >
+      <mesh ref={spotRef} geometry={SPOT} material={spotMaterial()} raycast={noHit} renderOrder={1} />
       <mesh geometry={RIM}>
         <meshBasicMaterial ref={rimMat} color="#ffffff" side={THREE.BackSide} />
       </mesh>
@@ -302,18 +318,19 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
     const out: Record<string, { x: number; z: number }> = {}
     if (!column || !counted) return out
     /** metres between two pins' centres: a head and a clear gap */
-    const D = 0.7
+    const D = 0.86
     // the pipe stands where the two rooms overlap: pins keep clear of it
     const rooms = [...column].map(roomById)
     const px = (Math.max(...rooms.map((r) => r.x0)) + Math.min(...rooms.map((r) => r.x1))) / 2
     const pz = (Math.max(...rooms.map((r) => r.z0)) + Math.min(...rooms.map((r) => r.z1))) / 2
-    const CLEAR = 0.46
+    // (the riser has a real pipe's girth now: the clearance grows with it)
+    const CLEAR = 0.5 + TUNE.pipeR * 1.75
     // the two-floor view looks in from the south-west: on the floor, 'towards the camera' is this way
     const CAMX = -0.447
     const CAMZ = 0.894
     const REACH = 1.3
     // the two-floor view looks in over the west and south walls, which would hide a pin standing right behind them
-    const NEAR = 1.0
+    const NEAR = 1.05
     const FAR = 0.4
     for (const id of column) {
       const room = roomById(id)
@@ -329,7 +346,8 @@ export function Pins({ column, counted }: { column: Set<string> | null; counted:
         for (const [i, p] of ps.entries()) {
           // the pipe, and the strip of floor in front of it (towards the camera): a pin standing there would have
           // its head across the pipe. Keep clear of the nearest point of that strip
-          const t = Math.min(REACH, Math.max(0, (p.x - px) * CAMX + (p.z - pz) * CAMZ))
+          // (and the strip behind it: the riser is drawn over everything, so a pin standing behind it would be cut in two)
+          const t = Math.min(REACH, Math.max(-REACH, (p.x - px) * CAMX + (p.z - pz) * CAMZ))
           const qx = px + CAMX * t
           const qz = pz + CAMZ * t
           let dx = p.x - qx

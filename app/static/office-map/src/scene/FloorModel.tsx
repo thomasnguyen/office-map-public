@@ -14,12 +14,16 @@ import { crisp, useLabelLayer } from './labels'
 import { FLOOR_SURFACE, GLASS_OPACITY, finishMaterial, floorGeometry, surfaceMap, surfaceRoughness, surfaceSize, tintFor } from './materials'
 import { HOVER_LIFT, ambient, castSoon, damp, hover, lift, pace, perf, presence, reducedMotion, roomRise, setTransparent, standing, stir, wake, xray } from './motion'
 import { FINISHES, mergeParts, type Finish, type Part } from './parts'
+import { TUNE } from './tune'
 
 /** what a hovered room's floor leans towards: Jira's soft blue, so it reads as "you can open this" and not as heat */
 const HOVER_TINT = new THREE.Color('#cfe1fb')
 
 /** amber for one open ticket, orange for two, red for three or more */
-export const HEAT = ['#000000', '#f5a524', '#ef7a2e', '#e0453a']
+export const HEAT = TUNE.heat
+
+/** the glass office's drawn lines in the two-floor view: a navy grey, a step darker than the wall tops so a hairline still reads */
+const GHOST_INK = '#51648a'
 
 /** how far the top of a wall fades when the camera looks in over it: all the way, leaving only its drawn line (a faint veil of wall read as grime) */
 const OPEN = 1
@@ -129,8 +133,9 @@ function Standing({ room, inColumn, paired, along }: { room: Room; inColumn: boo
       const g = mergeParts(parts)
       for (const f of FINISHES) if (g[f]) pieces.push({ geo: g[f], finish: f, ghost, kept, fine, facing })
     }
-    add(shell.walls, 0.022)
-    add(shell.caps, 0.26)
+    // (outside the pair the x-ray leaves no veil of wall, only the drawn line: a 2% wall read as a grey smear)
+    add(shell.walls, 0)
+    add(shell.caps, TUNE.ghostCaps)
     // above the sill, each side of the room is its own piece, so the side nearest the camera can open up
     const cx = toWorldX((room.x0 + room.x1) / 2)
     const cz = toWorldZ((room.z0 + room.z1) / 2)
@@ -144,7 +149,7 @@ function Standing({ room, inColumn, paired, along }: { room: Room; inColumn: boo
       const up = shell.upper[side]
       const [mx, mz, nx, nz] = where[side]
       const facing: Facing = { mx, mz, nx, nz, outside: up.outside, floor: room.floor }
-      add(up.walls, 0.022, 1, false, facing)
+      add(up.walls, 0, 1, false, facing)
       add(up.trim, 0, 1, true, facing)
       add(up.glass, 0.04, 0.6, false, facing)
     }
@@ -201,7 +206,7 @@ function Slab({ glassy, floor }: { glassy: boolean; floor: FloorId }) {
     m.opacity = o
     setTransparent(m, o < 0.995)
     m.depthWrite = o > 0.6
-    if (edge.current) edge.current.opacity = glassy ? 0.16 * xray.v : 0
+    if (edge.current) edge.current.opacity = glassy ? TUNE.ghostEdge * xray.v : 0
   })
   return (
     <group position={[0, -SLAB / 2, 0]}>
@@ -210,7 +215,7 @@ function Slab({ glassy, floor }: { glassy: boolean; floor: FloorId }) {
         <meshStandardMaterial ref={mat} color="#eef1f5" roughness={0.9} />
       </mesh>
       <lineSegments geometry={outline}>
-        <lineBasicMaterial ref={edge} color={CAP} transparent opacity={0} depthWrite={false} />
+        <lineBasicMaterial ref={edge} color={GHOST_INK} transparent opacity={0} depthWrite={false} />
       </lineSegments>
     </group>
   )
@@ -221,11 +226,39 @@ function Slab({ glassy, floor }: { glassy: boolean; floor: FloorId }) {
  * thin, and thinner still over a big room, so the floor under it stays the floor and its shadows still show. The
  * count on the room's label says how many; the wash says where to look.
  */
-function Patch({ room, color, base, pulse, inColumn }: { room: Room; color: string; base: number; pulse: boolean; inColumn: boolean }) {
+function Patch({ room, color, base, line = 0, pulse, inColumn }: { room: Room; color: string; base: number; line?: number; pulse: boolean; inColumn: boolean }) {
   const mat = useRef<THREE.MeshBasicMaterial>(null)
   const mesh = useRef<THREE.Mesh>(null)
   const area = (room.x1 - room.x0) * (room.z1 - room.z0)
-  const wash = Math.min(1, Math.max(0.42, Math.sqrt(20 / area)))
+  const wash = Math.min(1, Math.max(0.5, Math.sqrt(20 / area)))
+  // one sheet: the wash, and (line > 0) a keyline just inside the walls at nearly full colour, so the room reads as
+  // marked on a drawing and never as a floor finish. The strengths ride on the vertices' alpha: one draw call
+  const geo = useMemo(() => {
+    const w = (room.x1 - room.x0 - 0.1) / 2
+    const d = (room.z1 - room.z0 - 0.1) / 2
+    const t = 0.075
+    const pos: number[] = []
+    const col: number[] = []
+    const quad = (x0: number, z0: number, x1: number, z1: number, a: number) => {
+      pos.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0)
+      for (let i = 0; i < 6; i++) col.push(1, 1, 1, a)
+    }
+    const fill = base * wash
+    if (line > 0) {
+      // (the keyline stands a wall's thickness in from the room's edge, so no wall sits on it or hides it)
+      const i = 0.13
+      quad(-w, -d, w, d, fill)
+      quad(-w + i, -d + i, w - i, -d + i + t, line)
+      quad(-w + i, d - i - t, w - i, d - i, line)
+      quad(-w + i, -d + i + t, -w + i + t, d - i - t, line)
+      quad(w - i - t, -d + i + t, w - i, d - i - t, line)
+    } else quad(-w, -d, w, d, fill)
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4))
+    return g
+  }, [room, base, wash, line])
+  useEffect(() => () => geo.dispose(), [geo])
   useFrame(() => {
     if (!mat.current || !mesh.current) return
     // a repeat problem breathes: one slow swell every 3.2 s, never a flash. So slow that 15 frames a second draw it
@@ -233,13 +266,12 @@ function Patch({ room, color, base, pulse, inColumn }: { room: Room; color: stri
     const live = pulse && mesh.current.parent?.visible ? pace.lively : 0
     if (live > 0) ambient(15)
     const breath = 1 + 0.14 * live * Math.sin((performance.now() * Math.PI * 2) / 3200)
-    mat.current.opacity = Math.min(1, base * breath * wash * (inColumn ? 1 : 1 - 0.9 * xray.v))
+    mat.current.opacity = Math.min(1, (pulse ? 0.88 : 1) * breath * (inColumn ? 1 : 1 - xray.v))
     mesh.current.position.y = HEAT_Y + roomRise(room.id) * HOVER_LIFT
   })
   return (
-    <mesh ref={mesh} position={[toWorldX((room.x0 + room.x1) / 2), HEAT_Y, toWorldZ((room.z0 + room.z1) / 2)]} rotation-x={-Math.PI / 2}>
-      <planeGeometry args={[room.x1 - room.x0 - 0.1, room.z1 - room.z0 - 0.1]} />
-      <meshBasicMaterial ref={mat} color={color} transparent depthWrite={false} />
+    <mesh ref={mesh} geometry={geo} position={[toWorldX((room.x0 + room.x1) / 2), HEAT_Y, toWorldZ((room.z0 + room.z1) / 2)]}>
+      <meshBasicMaterial ref={mat} color={color} vertexColors transparent depthWrite={false} />
     </mesh>
   )
 }
@@ -264,14 +296,68 @@ function Plate({ room }: { room: Room }) {
   )
 }
 
+/**
+ * The glass office in the two-floor view, as a drawing: one hairline round every room at wall-top height, in the
+ * drawing's navy grey. One set of lines for the whole floor, there only while the x-ray is.
+ */
+function GhostLines({ rooms, column }: { rooms: Room[]; column: Set<string> | null }) {
+  const mat = useRef<THREE.LineBasicMaterial>(null)
+  const lines = useRef<THREE.LineSegments>(null)
+  const geo = useMemo(() => {
+    const pos: number[] = []
+    const col: number[] = []
+    // the lines are strongest round the pair and fall away with distance, so the office reads as a drawing lit where
+    // the story is, and nothing runs at full strength out of the picture like a grid
+    const pair = column ? ROOMS.filter((r) => column.has(r.id)) : []
+    const hx = pair.length ? pair.reduce((s, r) => s + toWorldX((r.x0 + r.x1) / 2), 0) / pair.length : 0
+    const hz = pair.length ? pair.reduce((s, r) => s + toWorldZ((r.z0 + r.z1) / 2), 0) / pair.length : 0
+    const y = WALL_H + 0.03
+    const point = (x: number, z: number) => {
+      pos.push(x, y, z)
+      col.push(1, 1, 1, 0.1 + 0.9 * Math.min(1, Math.max(0, 1 - (Math.hypot(x - hx, z - hz) - 4.5) / 11)))
+    }
+    const line = (ax: number, az: number, bx: number, bz: number) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5))
+      for (let i = 0; i < n; i++) {
+        point(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n)
+        point(ax + ((bx - ax) * (i + 1)) / n, az + ((bz - az) * (i + 1)) / n)
+      }
+    }
+    for (const r of rooms) {
+      if (column?.has(r.id)) continue
+      const [x0, x1, z0, z1] = [toWorldX(r.x0), toWorldX(r.x1), toWorldZ(r.z0), toWorldZ(r.z1)]
+      line(x0, z0, x1, z0)
+      line(x1, z0, x1, z1)
+      line(x1, z1, x0, z1)
+      line(x0, z1, x0, z0)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4))
+    return g
+  }, [rooms, column])
+  useEffect(() => () => geo.dispose(), [geo])
+  useFrame(() => {
+    if (!mat.current || !lines.current) return
+    const o = column ? TUNE.ghostLines * xray.v : 0
+    lines.current.visible = o > 0.01
+    mat.current.opacity = o
+  })
+  return (
+    <lineSegments ref={lines} geometry={geo} visible={false} renderOrder={4}>
+      <lineBasicMaterial ref={mat} color={GHOST_INK} vertexColors transparent opacity={0} depthWrite={false} />
+    </lineSegments>
+  )
+}
+
 /** the selected room: a blue line along the tops of its walls (a fill would muddy the heat colour under it) */
 function Outline({ room }: { room: Room }) {
   const w = room.x1 - room.x0
   const d = room.z1 - room.z0
   const cx = toWorldX((room.x0 + room.x1) / 2)
   const cz = toWorldZ((room.z0 + room.z1) / 2)
-  // a fine line: it marks the room without shouting over the green note line inside it
-  const t = 0.06
+  // a firm line, a step heavier than a heat keyline on the floor, so 'picked' never reads as 'hot'
+  const t = 0.09
   const bars: [number, number, number, number][] = [
     [cx, cz - d / 2, w + t, t],
     [cx, cz + d / 2, w + t, t],
@@ -475,15 +561,16 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
   return (
     <group ref={group} visible={false}>
       <Slab glassy={!!column} floor={floor} />
+      {TUNE.ghostLines > 0 && <GhostLines rooms={rooms} column={column} />}
       {rooms.map((room) => (
         <RoomSlab key={room.id} room={room} visible={visible} inColumn={inCol(room.id)} />
       ))}
       {rooms.map((room) => {
         // heat is what is open now; resolved requests show as grey pins, never as colour on the floor
         const level = Math.min(3, roomHeat(tickets, room.id, false))
-        if (column?.has(room.id)) return <Patch key={room.id} room={room} color="#0e9f9f" base={0.26} pulse={false} inColumn />
+        if (column?.has(room.id)) return <Patch key={room.id} room={room} color="#0e9f9f" base={TUNE.pairWash} pulse={false} inColumn />
         if (level === 0) return null
-        return <Patch key={room.id} room={room} color={HEAT[level]} base={level >= 3 ? 0.34 : level === 2 ? 0.28 : 0.22} pulse={level >= 3 || repeats.has(room.id)} inColumn={inCol(room.id)} />
+        return <Patch key={room.id} room={room} color={HEAT[level]} base={TUNE.heatFill[level]} line={TUNE.heatLine} pulse={level >= 3 || repeats.has(room.id)} inColumn={inCol(room.id)} />
       })}
       {rooms
         .filter((room) => column?.has(room.id))
