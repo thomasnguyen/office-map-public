@@ -217,8 +217,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
  * this copies its spot to officeMap.location, so the queue page and `officeMapRoom` in JQL see it.
  * The property may land a moment after the create event, so it looks a few times before giving up.
  * Never overwrites a spot that's already there.
+ *
+ * Brief 43: with no help center spot, `place` (src/placeOnMap.js) reads the request's words and pins it to
+ * the room they name. Only in a Facilities project (`isFacilities(project)`).
  */
-export function copySpot(jira, { tries = 5, delayMs = 2000 } = {}) {
+export function copySpot(jira, { tries = 3, delayMs = 1500, place = null, isFacilities = async () => false } = {}) {
   return async (event) => {
     const issue = event?.issue
     const id = String(issue?.id ?? '')
@@ -226,12 +229,17 @@ export function copySpot(jira, { tries = 5, delayMs = 2000 } = {}) {
     // only service projects have a help center; skip the rest without a single call
     const type = issue.fields?.project?.projectTypeKey
     if (type && type !== 'service_desk') return { copied: false, why: 'not a service project' }
+    const noSpot = async (why) => {
+      if (!place || !(await isFacilities(issue.fields?.project ?? {}).catch(() => false))) return { copied: false, why }
+      const placed = await place({ issue: id })
+      return { copied: false, why, placed }
+    }
     for (let n = 0; n < tries; n++) {
       if (n) await wait(delayMs)
       const res = await jira(`/rest/api/3/issue/${id}/properties/${APP_PROPERTY_KEY}`, { headers: { Accept: 'application/json' } })
       if (res.status === 404) continue
       const value = locationFromPanel((await body(res, 'Reading the panel property')).value)
-      if (!value) return { copied: false, why: 'no spot in the panel property' }
+      if (!value) return noSpot('no spot in the panel property')
       const existing = await jira(`/rest/api/3/issue/${id}/properties/${LOCATION_PROPERTY}`, { headers: { Accept: 'application/json' } })
       if (existing.ok) return { copied: false, why: 'already has a spot' }
       const put = await jira(`/rest/api/3/issue/${id}/properties/${LOCATION_PROPERTY}`, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(value) })
@@ -239,6 +247,6 @@ export function copySpot(jira, { tries = 5, delayMs = 2000 } = {}) {
       console.log(`[office-map] copied the help center spot of ${issue.key ?? id} to ${LOCATION_PROPERTY}: ${value.roomId}`)
       return { copied: true, value }
     }
-    return { copied: false, why: 'no panel property' }
+    return noSpot('no panel property')
   }
 }

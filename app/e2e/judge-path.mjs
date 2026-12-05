@@ -30,7 +30,7 @@
 // Exits 0 with no shots if there's no saved login yet (run save-session.mjs first).
 //
 //   node app/e2e/judge-path.mjs --out <dir> [--site dev|demo] [--project FAC] [--url <page>]
-//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo] [--space] [--tour] [--home]
+//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo] [--space] [--tour] [--home] [--agent-places]
 //
 // --strict also fails on console errors from Jira's own page, not only from the Office Map frame.
 import { chromium, request } from 'playwright'
@@ -40,10 +40,11 @@ import { parseArgs, queuePageUrl, appId, DEFAULT_AUTH, readLocation, restoreLoca
 import { runPortal } from './portal-path.mjs'
 import { runNotes } from './notes-path.mjs'
 import { runAgent } from './agent-path.mjs'
+import { runAgentPlaces } from './agent-places-path.mjs'
 import { runTour } from './tour-path.mjs'
 
 const args = parseArgs(process.argv.slice(2), {
-  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool', space: 'bool', tour: 'bool', home: 'bool',
+  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool', space: 'bool', tour: 'bool', home: 'bool', 'agent-places': 'bool',
 })
 if (!args.out) { console.error('usage: judge-path.mjs --out <dir> [--site dev|demo]'); process.exit(2) }
 const outDir = resolve(args.out)
@@ -128,6 +129,7 @@ let portal = null
 let portalOrigin = null
 let notes = null
 let agent = null
+let agentPlaces = null
 let space = null
 let tour = null
 let home = null
@@ -147,7 +149,15 @@ async function findFrameWith(selector) {
   throw new Error(`nothing matching ${selector} in any frame after ${timeout} ms`)
 }
 
-if (args.rovo) {
+if (args['agent-places']) {
+  // brief 43: a plain-text Sample request, no map spot; the create trigger's agent pins it (e2e/agent-places-path.mjs).
+  // Load the sample office first (drive.mjs sample:load) for the repeat-problem note.
+  console.log(`Judge path, the agent places a request: ${new URL(target).origin}`)
+  await step('agent-places', async () => {
+    agentPlaces = await runAgentPlaces({ origin: new URL(target).origin, authFile, project: args.project ?? 'FAC' })
+    if (agentPlaces.location?.placedBy !== 'agent') throw new Error(`not placed by the agent (${agentPlaces.seconds ?? 'no'} spot)`)
+  })
+} else if (args.rovo) {
   console.log(`Judge path, Office Map agent (chat panel and Rovo): ${new URL(target).origin}`)
   agent = await runAgent({
     page, context, step, shot, timeout, authFile, queueUrl: target, findFrame: findFrameWith, log: (m) => console.log(m),
@@ -476,7 +486,7 @@ const blocking = errors.filter((e) => args.strict || fromApp(e) || (app && app =
 const hostNoise = errors.filter((e) => !blocking.includes(e))
 
 const summary = {
-  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes, agent, space, tour, home,
+  target, finishedAt: new Date().toISOString(), appFrame: app ? app.url() : null, fps, source, sourceText, placed, sampleOffice, portal, notes, agent, agentPlaces, space, tour, home,
   shots, failures, appConsoleErrors: blocking, hostPageConsoleErrors: hostNoise.length,
 }
 writeFileSync(resolve(outDir, 'summary.json'), JSON.stringify(summary, null, 2))

@@ -14,3 +14,8 @@ Files you own: `ui/Queue.tsx`, `ui/AgentChat.tsx`, `agent/*`, `forge.ts`, `data/
 Done when: on the demo site (env lock, census, Sample-labelled test request deleted by key) a plain-text help center
 request lands on an already-open queue page with no reload (screenshot sequence + time), and the chat question tours
 the rooms (screenshots). Test ids: `om-agent-note`, `om-chat-tour`.
+
+Coordinator note (from the 43 review): the create trigger now waits about 3 s for the help center's map spot before
+the agent places by text. If the portal's spot arrives later, it must replace a spot with `placedBy: "agent"` (never
+a human-placed one). Add that, with a unit test. The 25 Sample requests on FAC (FAC-1654..1678) are the demo site's
+intended sample office; leave them.

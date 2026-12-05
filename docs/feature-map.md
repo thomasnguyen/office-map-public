@@ -431,7 +431,7 @@ You should see `office:upload: 11 rooms, … traced from mill-street.png in ~15s
 
 ## Rovo agent (brief 08)
 
-One agent, "Office Map agent" (`rovo:agent` key `office-map-agent`), with ten `action` modules. All of them are in `app/src/rovo.js` and run as the person asking. The in-app chat panel on the queue page calls the same code through the `agentAsk` / `agentRun` resolvers.
+One agent, "Office Map agent" (`rovo:agent` key `office-map-agent`), with eleven `action` modules (ten until brief 43). All of them are in `app/src/rovo.js` and run as the person asking. The in-app chat panel on the queue page calls the same code through the `agentAsk` / `agentRun` resolvers.
 
 | Action | Verb | What it does |
 |---|---|---|
@@ -444,6 +444,7 @@ One agent, "Office Map agent" (`rovo:agent` key `office-map-agent`), with ten `a
 | `add-participant` | UPDATE | Adds the caller only. Tries the servicedesk API first, then the "Request participants" field (needed for issues created outside the help center, which includes sample requests) |
 | `save-room-note` | CREATE | Always saved as a draft (`approved: false`). Facilities approve it on the queue page |
 | `save-confluence-page` | CREATE | v2 pages API, into a space named like Workplace/Facilities, else the first non-personal space |
+| `place-on-map` | UPDATE | Brief 43: pins a request with no spot to the room its words (or the `room` input) name. Same code as the create trigger, below |
 
 **Rovo chat (demo site only):** Jira › "Ask Rovo" (top bar) › "Change agent" › type "Office Map" in "Search agents" › "Office Map agent". If the panel is already open, clicking "Ask Rovo" again closes it.
 **Chat panel:** queue page › "Ask Office Map" (top right of the map). It also shows "Open in Rovo" where `rovo.isEnabled()` is true.
@@ -456,6 +457,25 @@ One agent, "Office Map agent" (`rovo:agent` key `office-map-agent`), with ten `a
 - With no sample office loaded, the demo's FAC has no pinned repeat problems, so both answers come back as "nothing" (true, but empty).
 - Forge function keys max out at 23 characters and can't reuse an action's key, so the functions are `fn-<action>` (two are shortened).
 - Adding the Confluence scopes made a major version: deploy with `--approve MAJOR_VERSION_RULE`, then `forge install --upgrade`.
+
+## The agent places new requests by itself (brief 43)
+
+An employee writes "the sink upstairs is leaking again" in the help center without touching the map. A few seconds later the request is pinned to Level 2 Bathrooms, `officeMap.location` = `{ roomId, x, z, placedBy: "agent", reason }`, at the room's centre.
+
+- **Words to room:** `matchRoom(text, plan)` in `app/shared/matchRoom.js` (plain JS, so the page can reuse it). Works on the SAVED plan (room builder or sample office): room names (0.9), words for kinds like loo/restroom/kitchenette (0.7), fixtures like sink/fridge (0.5), and floor words (upstairs = top floor, downstairs/ground floor = bottom, "level 2", "L1", "second floor", a floor's own name). Two candidates left (same name on two floors, no floor word) → null. No pin is better than the wrong pin.
+- **Pin:** `placeOnMap` in `app/src/placeOnMap.js`. Never overwrites a spot (checks twice, right before the write). Skips the sample office's own requests (`officeMap.sample`).
+- **Trigger:** the existing `avi:jira:created:issue` handler (`copySpot`, `app/src/portal.js`) looks for the help center panel's spot for ~3 s (3 tries, 1.5 s apart; was 5 × 2 s), then, in a Facilities project only (the chosen space, else FAC or a key/name with "facilit"), calls `placeOnMap` as the app.
+- **Internal note:** if the room now has a repeat problem (`shared/insights.js`: 3+ of one kind in 90 days, plus stacked rooms), one internal comment (`sd.public.comment` internal), hedged: "7th plumbing request in Level 2 Bathrooms in 90 days. 2 more in Level 1 Bathrooms directly below. The bathrooms below may share this pipe, so they may be one problem. (Office Map agent)". No match → no pin and no comment.
+- **Result for the scene (lane 45):** `{ placed, key, roomId, floor, repeat, reason, confidence, comment, cue: { kind: 'land', key, roomId, floor, repeat } }`. The trigger logs it; the Rovo action returns it.
+- **Rovo:** action `place-on-map` (UPDATE; `issueKey`, optional `room`), starter "What's going on upstairs?" (the chat panel answers it with the floor's open requests and repeat problems), and the prompt now says never to turn "may be" into "is".
+
+**Drive:** `node app/e2e/drive.mjs --site demo agent:place` raises the Sample request (REST, no page), waits for the pin, prints the seconds and the note, deletes it by key. Load the sample office first for the note.
+**Prove it:** `node app/e2e/judge-path.mjs --site demo --agent-places --out <dir>` (same steps, as a judge-path step), or `node app/e2e/agent-places-path.mjs --site demo --out <dir>`. Rovo: `node app/e2e/rovo-path.mjs --out <dir> --ask "What keeps breaking?"`.
+**Evidence:** `app/proof/43-REPORT.md`, `app/proof/43-run/`, `app/proof/43-judge-path/`.
+
+**Gotchas:**
+- The time is mostly the trigger waiting for the help center panel's spot (~3 s) plus Forge's event delay. Measured 6.9 s and 8.3 s on the demo site.
+- The test request goes in through `POST /rest/servicedeskapi/request` (what the help center form sends, minus the map panel), not by clicking the portal UI.
 
 ## The map shows what the agent did (brief 44)
 
