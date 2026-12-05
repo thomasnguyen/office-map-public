@@ -1,5 +1,6 @@
-/* The public preview's bar (brief 39): a calm information strip above the app, the way Jira prints a page-level
-   note. It is the only thing on the page that isn't the app, so it wears the soft blue and the app keeps white. */
+/* The public preview's bar (brief 39): a slim ink-on-white announcement above the app. "Preview with sample data"
+   is a soft-blue tag in front of the sentence, and the install link is the one filled thing on it.
+   (.design/sheets/home/sheet.html: variant C.) */
 html.is-preview #root {
   display: flex;
   flex-direction: column;
@@ -16,11 +17,11 @@ html.is-preview .app {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  min-height: 48px;
-  padding: 8px 16px;
-  background: var(--blue-soft);
-  border-bottom: 1px solid #cfe1fd;
+  gap: 6px 20px;
+  min-height: 44px;
+  padding: 6px 12px 6px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
   color: var(--ink);
   font-size: 13px;
   line-height: 1.45;
@@ -33,13 +34,23 @@ html.is-preview .app {
   text-wrap: pretty;
 }
 .pvbar-text b {
-  color: var(--ink);
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  font-size: 11.5px;
   font-weight: 650;
+  line-height: 16px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  vertical-align: 1px;
 }
 .pvbar-actions {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   margin-left: auto;
   white-space: nowrap;
 }
@@ -57,8 +68,8 @@ html.is-preview .app {
 .pvbar-install {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 0 14px;
+  min-height: 30px;
+  padding: 0 12px;
   border-radius: 6px;
   background: var(--blue);
   color: white;
@@ -124,6 +135,9 @@ html.is-preview .app {
   }
   .pvbar {
     padding: 10px 12px;
+  }
+  .pvbar-text b {
+    margin-bottom: 4px;
   }
   /* the install link is the widest thing to hit on a phone */
   .pvbar-actions {
