@@ -9,3 +9,9 @@ factory/config.local.json
 
 # private notes and media for the owner, never committed
 docs/local/
+
+# Claude skills: script deps, design scratch
+.claude/skills/*/scripts/node_modules/
+.design/sheets/
+.design/variants/
+.design/ui-saves
