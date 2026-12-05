@@ -20,3 +20,10 @@
 - **Deciding:** The JSM queue page panels around the 3D office (Forge iframe, 1440 window): which treatment of the top bands, request list and floating map controls should ship? A is the current page. The map is the hero; panels stay quiet like Jira's own UI.
 - **Why:** B ships: it gives the map the most room and makes the queue look busy; borrow C's step connectors and dividers, and fix the clipped timestamp.
 - **Sheet:** .design/sheets/queue-panels/sheet.html
+
+## 2026-12-05 · guide
+- **Shipped:** B (single-critic: claude-fable-5-2→B)
+- **Deciding:** The Confluence guide macro for Office Map (a live office guide on a Confluence page, about 1200 wide). Each image shows two states side by side: left, every room; right, the Kitchen picked on the map. Which reads best in a 2-second look, feels at home on a Confluence page (calm, Jira-like, white card model on a drafting mat), and makes the map plus Known issues the thing a viewer remembers? A: current. B: the map as the one framed object with its caption joined, JSM lozenges and count chips. C: a lobby directory: wider map, Known issues as a ruled side rail, section heads over rules, rooms as an indexed directory.
+- **Why:** B wins because the click on the map visibly lands in a matching blue Known issues card; take C's directory, and do not ship C until its right-edge clipping is fixed.
+- **Sheet:** .design/sheets/guide/sheet.html
+- **Applied (guide lane):** the pick, in `ui/guide.css` and `ui/Guide.tsx`. Taken from the critic: a picked room lists one row per open request with its kind icon and JSM status lozenge; the open-request counts wear the map's own badge colours; C's dotted-leader directory for "Where things are", read level by level. Skipped: a "Raise a request for Kitchen" button (the guide has no such action, so it would be an unbuilt claim), and cutting the "no room note yet" line (it is the honest state, now one short line with the hedge). The rows' hover was dropped: they are not clickable. After shots: `.design/variants/guide/after/`.

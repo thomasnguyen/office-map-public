@@ -4,6 +4,9 @@
 
 .guide {
   --g-gap: 32px;
+  --g-rule: #ebecf0;
+  /* room under the map's lift, so the frame's edge never clips it */
+  padding-bottom: 12px;
   color: var(--ink);
   font-size: 14px;
   line-height: 1.45;
@@ -24,15 +27,22 @@
   gap: var(--g-gap);
   align-items: start;
 }
+/* the one framed object on the page: the model and its caption share a frame, like a model on a desk */
 .g-map {
   margin: 0;
   min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow:
+    0 1px 1px rgb(9 30 66 / 0.05),
+    0 10px 24px -14px rgb(9 30 66 / 0.22);
 }
 .guide .g-stage {
   display: block;
   flex: none;
-  height: 440px;
-  border-radius: 8px;
+  height: 520px;
   overflow: hidden;
 }
 /* the floor tabs: one control on the map */
@@ -59,12 +69,14 @@
 .guide:not([data-view='all']) .floor-tag {
   display: none !important;
 }
-/* a caption under the picture, like any figure on a Confluence page */
+/* the caption is the frame's footer strip */
 .g-caption {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
   font-size: 12px;
   line-height: 16px;
   color: var(--ink-3);
@@ -92,7 +104,7 @@
 }
 .g-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
@@ -130,7 +142,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 9px 0;
-  border-top: 1px solid #ebecf0;
+  border-top: 1px solid var(--g-rule);
 }
 .g-row:first-child {
   border-top: 0;
@@ -159,11 +171,91 @@
 }
 .g-row-meta {
   flex: none;
+  margin-top: 1px;
   font-size: 12px;
   line-height: 20px;
   color: var(--ink-3);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+/* a request with no room line (the picked room is already the heading): the summary is the row */
+.g-row-text > .g-row-sum:first-child {
+  margin-top: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+/* JSM's status names, drawn as its lozenges (the colours of .pill in styles.css, in sentence case) */
+.g-status {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #dfe1e6;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.g-status[data-status='progress'] {
+  background: #cfe1fd;
+  color: #0055cc;
+}
+.g-status[data-status='done'] {
+  background: #baf3db;
+  color: #216e4e;
+}
+/* how many are open, with the badge the room wears on the map (HEAT in scene/FloorModel.tsx) */
+.g-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+}
+.g-count b {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #f5a524;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  color: #fff;
+}
+.g-count[data-heat='1'] b {
+  background: #d99a00;
+}
+.g-count[data-heat='2'] b {
+  background: #ef7a2e;
+}
+.g-count[data-heat='3'] b {
+  background: #e0453a;
+}
+
+/* one room picked on the map: the column becomes that room's card, drawn with the map's own blue line */
+.g-known[data-picked] {
+  padding: 14px 16px 8px;
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.g-known[data-picked] .g-note {
+  margin-top: 6px;
+}
+.g-known[data-picked] .g-rows {
+  margin-top: 12px;
+  border-top: 1px solid var(--g-rule);
+}
+.g-known[data-picked] .g-row:first-child {
+  padding-top: 10px;
+}
+.g-known[data-picked] > .g-note:last-child,
+.g-known[data-picked] > .g-notes:last-child {
+  margin-bottom: 8px;
+}
+@starting-style {
+  .g-known[data-picked] {
+    border-color: var(--line);
+  }
+}
+.g-known {
+  transition: border-color var(--dur-arrive) var(--ease-glide);
 }
 
 /* links as Confluence draws them: blue, underlined on hover */
@@ -179,19 +271,61 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.g-head .g-link {
-  font-size: 13px;
+.g-link:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 3px;
 }
+.g-head .g-link {
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: var(--blue-soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  transition: background-color var(--dur-quick) var(--ease-glide);
+}
+.g-head .g-link:hover {
+  background: #cfe1fd;
+  text-decoration: none;
+}
+/* a lobby directory: room on the left, a dotted leader, its level on the right, read level by level */
 .g-places {
   list-style: none;
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 16px;
+}
+.g-places li {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  padding: 4px 0;
+  line-height: 20px;
+}
+.g-places li::before {
+  content: '';
+  order: 1;
+  flex: 1 1 24px;
+  min-width: 16px;
+  margin: 0 8px;
+  position: relative;
+  top: -3px;
+  border-bottom: 1px dotted rgb(98 111 134 / 0.5);
+}
+.g-places .g-link {
+  order: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  text-align: left;
 }
 .g-places .g-floor {
+  order: 2;
+  flex: none;
   font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .g-new {
@@ -224,6 +358,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .guide .g-stage {
-    height: 400px;
+    height: 420px;
+  }
+  /* one column is wide enough for the directory in two */
+  .g-places {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-known,
+  .g-head .g-link {
+    transition: none;
   }
 }
