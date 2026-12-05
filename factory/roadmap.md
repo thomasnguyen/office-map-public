@@ -49,4 +49,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 43-agent-places | done | hard | The agent puts a new request on the map by itself |
 | 44-agent-scene | done | ui | The map shows what the agent did |
 | 45-agent-wiring | done | ui | New agent pins land live, and the chat drives the camera |
-| 46-agent-shoot | running |  | The agent beat from one command |
+| 46-agent-shoot | done |  | The agent beat from one command |
