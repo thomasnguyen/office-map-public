@@ -109,32 +109,31 @@ function MapPanel() {
       <div className="portal-field">
         <div className="portal-label">Where is it?</div>
         <p className="portal-help">Click the spot on the map. It's saved with your request, so facilities know exactly where to go.</p>
+        {/* one frame: the map, what facilities already know about the picked room docked beside it, and under both
+            the spot that was picked and the floor tabs */}
         <div className="portal-row">
-          {/* one frame: the map, and under it the spot that was picked and the floor tabs */}
-          <div className="portal-frame">
-            <div className="portal-map stage">
-              <Scene />
-            </div>
-            <div className="portal-foot">
-              <div className="portal-where" data-testid="portal-where" data-room={room ?? ''}>
-                {draft ? (
-                  <>
-                    <b>
-                      <PinIcon size={16} /> {roomLabel(draft.roomId)}
-                    </b>
-                    <span className="portal-move">Click somewhere else to move the pin.</span>
-                    <button type="button" className="portal-clear" onClick={() => useStore.setState({ draft: null })}>
-                      Clear
-                    </button>
-                  </>
-                ) : (
-                  <span>No spot yet. You can still send the request without one.</span>
-                )}
-              </div>
-              <Floors />
-            </div>
+          <div className="portal-map stage">
+            <Scene />
           </div>
           <PortalRoomNote roomId={room} category={category} />
+          <div className="portal-foot">
+            <div className="portal-where" data-testid="portal-where" data-room={room ?? ''}>
+              {draft ? (
+                <>
+                  <b>
+                    <PinIcon size={16} /> {roomLabel(draft.roomId)}
+                  </b>
+                  <span className="portal-move">Click somewhere else to move the pin.</span>
+                  <button type="button" className="portal-clear" onClick={() => useStore.setState({ draft: null })}>
+                    Clear
+                  </button>
+                </>
+              ) : (
+                <span>No spot yet. You can still send the request without one.</span>
+              )}
+            </div>
+            <Floors />
+          </div>
         </div>
       </div>
 
