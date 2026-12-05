@@ -507,3 +507,9 @@
     translate: 14px 0;
   }
 }
+
+/* a wide map shows every step's name, so the steps say what they open: the helper keeps its first sentence and
+   stays on one line beside them (below 1360 the names fold away and the second sentence is back) */
+@media (min-width: 1360px) and (max-width: 1679px) {
+  .app > section.tour .tour-line .tour-line-more { display: none; }
+}

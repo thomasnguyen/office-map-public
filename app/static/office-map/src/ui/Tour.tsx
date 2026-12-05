@@ -150,7 +150,7 @@ function StepLine({ step }: { step: StepId | null }) {
   const some = useTour((s) => s.done.length > 0)
   switch (step) {
     case null:
-      return <>{some ? 'Carry on from the raised step: each one opens the thing it names.' : 'Five clicks, about a minute. Each step opens the thing it names.'}</>
+      return <>{some ? 'Carry on from the raised step: each one opens the thing it names.' : <>Five clicks, about a minute.<span className="tour-line-more"> Each step opens the thing it names.</span></>}</>
     case 1:
       return <>Level 2 lifts off Level 1. A room's shading is how many requests are open there now.</>
     case 2:

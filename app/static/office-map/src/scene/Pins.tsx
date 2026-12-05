@@ -195,9 +195,10 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
     g.position.x = toWorldX(spot.x) + (fan ? fan.x * xray.v : 0)
     g.position.z = toWorldZ(spot.z) + (fan ? fan.z * xray.v : 0)
     tmp.set(g.position.x, g.position.y, g.position.z)
+    // (on a phone the two-floor stack is small, so its pins come down a size too, or they bury the rooms)
     // outside the two-floor view pins are a size down, so the floor's heat wash is not read as pin colour
     // a size up in the two-floor views, where the pins are what is being counted
-    let k = screenScale(camera, tmp, view.height, small ? HEAD_PX : TUNE.pairPinPx) * (done && !counted ? 0.58 : 1) * (1 + (selected ? 0.34 : 0.2) * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v) * (landed ? 1 + LANDED * (1 - xray.v) : 1)
+    let k = screenScale(camera, tmp, view.height, small ? HEAD_PX : TUNE.pairPinPx * (view.width < 600 ? 0.68 : 1)) * (done && !counted ? 0.58 : 1) * (1 + (selected ? 0.34 : 0.2) * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v) * (landed ? 1 + LANDED * (1 - xray.v) : 1)
     if (pulseAt) {
       const q = clamp01((now - pulseAt) / 650)
       if (q > 0 && q < 1) k *= 1 + 0.2 * Math.sin(Math.PI * q)
