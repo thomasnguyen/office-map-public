@@ -1,0 +1,41 @@
+{
+  "shots": [
+    "beat-1-live-02.2s.png",
+    "beat-1-live-03.3s.png",
+    "beat-1-live-04.5s.png",
+    "beat-1-live-05.6s.png",
+    "beat-1-live-06.7s.png",
+    "beat-1-live-07.8s.png",
+    "beat-1-live-08.9s.png",
+    "beat-1-live-10.0s.png",
+    "beat-1-live-11.2s.png",
+    "beat-1-live-12.3s.png",
+    "beat-1-live-13.4s.png",
+    "beat-1-live-14.5s.png"
+  ],
+  "key": "FAC-1688",
+  "pinnedAfter": 8.5,
+  "landedAfter": 9.3,
+  "reloads": 0,
+  "note": "Office Map agent INTERNAL NOTE 7th plumbing request in Level 2 Bathrooms in 90 days. 2 more in Level 1 Bathrooms directly below. The bathrooms below may share this pipe, so they may be one problem. The request says \"sink\" and \"upstairs\": Level 2 Bathrooms.",
+  "question": "What's going on upstairs?",
+  "answer": "6 open requests in Level 2. Worth a look: 9 plumbing requests in Level 2 Bathrooms and Level 1 Bathrooms directly below. Bathrooms are usually stacked on the same pipes, so these may be one problem: worth a plumber checking the drain stack.",
+  "tourStops": 4,
+  "chatCount": 9,
+  "pipeCount": 9,
+  "location": {
+    "roomId": "l2-bath",
+    "x": 11.75,
+    "z": 10,
+    "placedBy": "agent",
+    "reason": "The request says \"sink\" and \"upstairs\": Level 2 Bathrooms."
+  },
+  "comments": [
+    {
+      "text": "7th plumbing request in Level 2 Bathrooms in 90 days. 2 more in Level 1 Bathrooms directly below. The bathrooms below may share this pipe, so they may be one problem. (Office Map agent)",
+      "internal": true
+    }
+  ],
+  "deleted": true,
+  "url": "https://one-atlas-mxlo.atlassian.net/jira/servicedesk/projects/FAC/queues/apps/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df/a17abc89-b8b4-40ce-854f-047c3e4d5449"
+}
