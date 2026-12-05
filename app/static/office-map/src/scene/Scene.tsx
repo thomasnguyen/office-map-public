@@ -73,6 +73,13 @@ function fitBox(box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, w: n
 /** the agent's cues (brief 44): how much of the floor round a landing is in the picture, and where its views look from */
 const LAND_AROUND = 3.1
 const CUE_DIR = new THREE.Vector3(-0.2, 0.95, 0.74)
+/** where the two-floor view of a stacked pair looks from: low enough that the floors' height reads as height (the
+ *  upper room stands over the lower one, not behind it), high enough to look down into both rooms */
+const PAIR_ELEV = (34 * Math.PI) / 180
+const PAIR_DIR = new THREE.Vector3(-0.447 * Math.cos(PAIR_ELEV), Math.sin(PAIR_ELEV), 0.894 * Math.cos(PAIR_ELEV))
+/** the shaft's corner lines between a stacked pair: one unit box and one material for all four */
+const SHAFT_GEO = new THREE.BoxGeometry(0.045, 1, 0.045)
+const SHAFT_MAT = new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: 0.72, depthTest: false })
 
 /** room between the model and whatever it sits next to: a panel, a control, the map's edge */
 const INSET = 26
@@ -281,8 +288,8 @@ function CameraDirector() {
       const clear = (size.width - left - right) / size.height
       const back = aspect >= 1 && clear < 0.8 ? Math.min(1.3, 0.8 / clear) : 1
       const d = 12.4 * CAM_K * focus.dist * (focus.side ? 0.88 : 1) * back * (aspect < 1 ? Math.min(1.5, m * 0.8) : 1)
-      // the pair is seen from high enough to look down into both rooms, so pins behind a near wall still show
-      if (focus.side) set(focus.x - d * 0.33, focus.y + d * 0.68, focus.z + d * 0.66, focus.x, focus.y - 0.2, focus.z)
+      // the pair is seen from the side, high enough to look down into both rooms, so pins behind a near wall still show
+      if (focus.side) set(focus.x + d * PAIR_DIR.x, focus.y + d * PAIR_DIR.y, focus.z + d * PAIR_DIR.z, focus.x, focus.y - 0.2, focus.z)
       else set(focus.x + d * 0.35, focus.y + d * 0.95, focus.z + d * 0.75, focus.x, focus.y, focus.z)
       applyOffset(anim)
     } else if (view === 'all') {
@@ -675,6 +682,7 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
   const notes = useStore((s) => s.notes)
   // (shown by the agent, the pair is only on stage for a few seconds: the pipe starts as soon as Level 2 has lifted)
   const t0 = useMemo(() => performance.now() + (cue ? 420 : 700), [insight.id])
+  const shaft = useRef<THREE.Group>(null)
   const halo = useRef<THREE.Mesh>(null)
   const bead = useRef<THREE.Mesh>(null)
   const a = insight.room
@@ -705,6 +713,14 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
       collarTop.current.scale.setScalar(Math.max(0.001, p))
     }
     if (collarBase.current) collarBase.current.scale.setScalar(Math.max(0.001, clamp01(p * 4)))
+    // the shaft's corners come down from the upper room's frame to the lower one's with the pipe
+    if (shaft.current) {
+      shaft.current.visible = p > 0.01
+      for (const m of shaft.current.children) {
+        m.scale.y = h
+        m.position.y = lift.y + WALL_H + 0.07 - h / 2
+      }
+    }
     const n = reducedMotion ? landings.length : landings.filter((t) => now >= t).length
     if (count.current && count.current.textContent !== String(n)) {
       count.current.textContent = String(n)
@@ -734,6 +750,11 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
   })
 
   // the count hangs off the pair's right-hand front corner (the corner furthest right on screen), 24 px clear
+  const sx0 = toWorldX(Math.max(a.x0, b.x0))
+  const sx1 = toWorldX(Math.min(a.x1, b.x1))
+  const sz0 = toWorldZ(Math.max(a.z0, b.z0))
+  const sz1 = toWorldZ(Math.min(a.z1, b.z1))
+  const shaftCorners = [[sx0, sz0], [sx1, sz0], [sx0, sz1], [sx1, sz1]]
   const cardX = toWorldX(Math.max(a.x1, b.x1)) - x
   const cardZ = toWorldZ(Math.max(a.z1, b.z1)) - z
   const side = toWorldX(Math.min(a.x0, b.x0)) - 0.08
@@ -744,6 +765,12 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
     <>
       <RoomFrame room={lower} y={() => 0} grow={() => progress.current} />
       <RoomFrame room={upper} y={() => lift.y} grow={() => progress.current} />
+      {/* one room over the other: the four corners of the spot they share, drawn as a shaft from frame to frame */}
+      <group ref={shaft} visible={false}>
+        {shaftCorners.map(([sx, sz], i) => (
+          <mesh key={i} position={[sx, 0, sz]} geometry={SHAFT_GEO} material={SHAFT_MAT} renderOrder={8} />
+        ))}
+      </group>
       <group position={[x, 0, z]}>
         <mesh ref={pipe} renderOrder={10}>
           <cylinderGeometry args={[0.055, 0.055, 1, 24]} />
@@ -769,19 +796,21 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
           <cylinderGeometry args={[0.12, 0.12, 0.06, 32]} />
           <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
         </mesh>
-        <Html portal={labels} position={[cardX, FLOOR_GAP * 0.5 + WALL_H * 0.5, cardZ]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
+        {/* the callout hangs off the pipe itself: its anchor is a point on the pipe, so the leader's dot lands on it from any camera */}
+        <Html portal={labels} position={[0, FLOOR_GAP * 0.5 + WALL_H * 0.5, 0]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
           {/* (it and the two tags start hidden: they belong to the drawn pipe, and the frame loop brings them in with it) */}
-          {/* the count is set straight on the mat: no card, so it reads as part of the picture and not as a widget beside it */}
-          <div ref={label} className="pipe-tag" data-testid="om-pipe-tag" style={{ opacity: 0, marginLeft: 24, background: 'transparent', boxShadow: 'none', padding: 0, filter: 'drop-shadow(0 0 10px rgb(226 236 247)) drop-shadow(0 0 3px rgb(226 236 247))' }}>
-            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          {/* a drawing's callout: a leader runs back to the stack, the count is the figure, the rest is its legend (see scene.css) */}
+          <div ref={label} className="pipe-tag" data-testid="om-pipe-tag" style={{ opacity: 0 }}>
+            <span className="pipe-lead" aria-hidden="true" />
+            <span className="pipe-fig">
               <span ref={count} className="pipe-count">
                 0
               </span>
-              <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>last 90 days</span>
             </span>
             <span className="pipe-what">
-              <b style={{ fontSize: 20 }}>{CATEGORIES[insight.category].noun} requests</b>
-              one spot, two floors
+              <b>{CATEGORIES[insight.category].noun} requests</b>
+              <span className="pipe-where">one spot, two floors</span>
+              <span className="pipe-span">last 90 days</span>
             </span>
           </div>
         </Html>
@@ -796,12 +825,14 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
       </group>
       <Html portal={labels} position={[side, FLOOR_GAP + WALL_H * 0.5, front - 0.4]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
         <div ref={tagA} className="stack-tag" style={{ opacity: 0 }}>
-          {FLOOR_NAMES[upper.floor]} {upper.name} <b>{n(upper)}</b>
+          <span className="stack-lvl">{FLOOR_NAMES[upper.floor]}</span> {upper.name} <b>{n(upper)}</b>
+          <span className="stack-lead" aria-hidden="true" />
         </div>
       </Html>
       <Html portal={labels} position={[side, WALL_H * 0.5, front - 0.4]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
         <div ref={tagB} className="stack-tag" style={{ opacity: 0 }}>
-          {FLOOR_NAMES[lower.floor]} {lower.name} <b>{n(lower)}</b>
+          <span className="stack-lvl">{FLOOR_NAMES[lower.floor]}</span> {lower.name} <b>{n(lower)}</b>
+          <span className="stack-lead" aria-hidden="true" />
         </div>
       </Html>
     </>

@@ -66,3 +66,15 @@
   - Glossy siblings sit in `app/assets` but are not used.
   - `AppIcon` picks the small cut at 32px and below.
 - **Files:** `.design/variants/app-logo-v3/` (reviews, `astra-prompt.md`) and `.design/variants/app-logo-v4/`.
+
+## 2026-12-05 · pipe-callout
+- **Shipped:** C (single-critic: claude-fable-5-2→C)
+- **Deciding:** The payoff frame of Office Map (Devpost cover, video climax): the HTML annotation over the repeat-problem view, i.e. the count callout '8 plumbing requests, one spot, two floors, last 90 days' and the two floor tags. Which reads like a facilities drawing callout tied to the stack, lands 8 > what > where > when in 2 seconds muted, and stays calm and at home in Jira? Judge only those overlays; the 3D model, list card and bars are the same in all. 'before' is the current app.
+- **Why:** C wins: a keynote balloon pinned to the riser is the one frame that says '8, here' in a single glance. Just make the leader actually touch the stack.
+- **Sheet:** .design/sheets/pipe-callout/sheet.html
+
+## 2026-12-05 · pipe-stack
+- **Shipped:** e32 (single-critic: claude-fable-5-2→e32)
+- **Deciding:** Office Map's repeat-problem view (the Devpost cover). The owner said: 'the perspective looks weird, it is not obvious Level 2 is above Level 1': the two rooms read as two boxes side by side on a diagonal. Pass bar: Level 2 is obviously stacked straight above Level 1 within 2 seconds, muted, while the plumbing pins in both rooms stay readable and the picture stays calm. 'flat' is the current view (no vertical cue, camera 43 degrees up). e43, e32 and e24 add four quiet shaft corner lines between the two room frames, with the camera 43, 32 and 24 degrees above the horizon. Judge the 3D staging only; the overlays are the same.
+- **Why:** e32 is the only angle where the stack is obvious and the pins still read: flat and e43 stay diagonal boxes, and e24 buys height by burying the pins.
+- **Sheet:** .design/sheets/pipe-stack/sheet.html

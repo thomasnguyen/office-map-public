@@ -311,3 +311,235 @@
   background: #f3f0ff;
 }
 
+
+/* ---------- the repeat problem on both floors: the drawing's callout ----------
+   A keynote balloon pinned to the pipe. The callout's anchor is a point on the pipe, so the leader starts on it;
+   the count is the balloon, the legend a squared tag in the scene's own language, and the two floor tags end in
+   the counts that add up to it. Motion is transform and opacity only, on the inner parts: the scene drives the
+   opacity of .pipe-tag and .stack-tag, and the scale of .pipe-count. (No `display` here: the tour's last frame hides
+   .pipe-tag in styles.css.) The delays follow the scene: the pipe starts 700 ms after the view opens and the overlays
+   show a moment into it, so the node lands on the drawn pipe, the leader runs out, the balloon pops, the legend slides. */
+.label-layer .pipe-tag {
+  --pipe-lead: 128px;
+  position: relative;
+  gap: 0;
+  margin-left: var(--pipe-lead);
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+/* the leader: from a node on the pipe, the same solid teal as the pipe's own collars, out to the balloon */
+.label-layer .pipe-lead {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: var(--pipe-lead);
+  height: 0;
+}
+.label-layer .pipe-lead::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 3px;
+  top: -1px;
+  height: 2px;
+  background: var(--teal);
+  transform-origin: 0 50%;
+  animation: pipe-lead-draw var(--dur-arrive) var(--ease-glide) 800ms both;
+}
+.label-layer .pipe-lead::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #0b8686;
+  animation: pipe-node var(--dur-base) var(--ease-glide) 740ms both;
+}
+/* the balloon: solid teal, white figure, a white gap and a fine teal ring, like a detail reference on a drawing */
+.label-layer .pipe-fig {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 4.5px var(--teal);
+  animation: pipe-balloon var(--dur-arrive) var(--ease-pop) 920ms both;
+}
+.label-layer .pipe-count {
+  min-width: 0;
+  font-size: 60px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+/* the legend: a squared white tag the balloon overlaps, outlined in the wall-top grey like every tag on the model */
+.label-layer .pipe-what {
+  gap: 0;
+  margin-left: -46px;
+  padding: 10px 20px 9px 64px;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #8a97ab;
+  animation: pipe-legend var(--dur-arrive) var(--ease-glide) 1040ms both;
+}
+.label-layer .pipe-what b {
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+.label-layer .pipe-where {
+  font-size: 13.5px;
+  line-height: 18px;
+  font-weight: 550;
+  color: var(--ink-2);
+}
+.label-layer .pipe-span {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  line-height: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+/* the floor tags: squared white tags, the count a solid teal tab that is the tag's right end, a tick to the room */
+.label-layer .stack-tag {
+  position: relative;
+  translate: calc(-100% - 14px) -50%;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 16px;
+  color: var(--ink-2);
+  background: #fff;
+  border: 0;
+  border-radius: 3px;
+  padding: 3px 8px 3px 9px;
+  box-shadow: 0 0 0 1px #8a97ab;
+}
+.label-layer .stack-lvl {
+  font-weight: 700;
+  color: var(--ink);
+}
+.label-layer .stack-tag b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin: -4px -9px -4px 4px;
+  padding: 0 7px;
+  border-radius: 0 3px 3px 0;
+  background: var(--teal);
+  box-shadow: 0 0 0 1px var(--teal);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1;
+}
+.label-layer .stack-lead {
+  position: absolute;
+  left: calc(100% + 1px);
+  top: 50%;
+  width: 13px;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--teal);
+}
+
+@keyframes pipe-lead-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pipe-node {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes pipe-balloon {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes pipe-legend {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .label-layer .pipe-lead::before,
+  .label-layer .pipe-lead::after,
+  .label-layer .pipe-fig,
+  .label-layer .pipe-what {
+    animation: none;
+  }
+}
+@media (max-width: 820px) {
+  .label-layer .pipe-tag {
+    --pipe-lead: 76px;
+    padding: 0;
+    font-size: 11px;
+  }
+  .label-layer .pipe-lead::before {
+    left: -4px;
+    top: -4px;
+    width: 8px;
+    height: 8px;
+  }
+  .label-layer .pipe-fig {
+    width: 50px;
+    height: 50px;
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 3px var(--teal);
+  }
+  .label-layer .pipe-count {
+    font-size: 30px;
+  }
+  .label-layer .pipe-what {
+    margin-left: -25px;
+    padding: 5px 10px 5px 34px;
+  }
+  .label-layer .pipe-what b {
+    font-size: 13px;
+    line-height: 16px;
+  }
+  .label-layer .pipe-where {
+    font-size: 11px;
+    line-height: 14px;
+  }
+  .label-layer .pipe-span {
+    margin-top: 3px;
+    padding-top: 2px;
+    font-size: 10px;
+    line-height: 12px;
+  }
+  .label-layer .stack-tag {
+    translate: calc(-100% - 9px) -50%;
+    font-size: 10.5px;
+  }
+  .label-layer .stack-lead {
+    width: 8px;
+  }
+}
