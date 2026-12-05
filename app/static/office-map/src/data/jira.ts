@@ -170,6 +170,71 @@ export async function fail(res: JiraResponse, what: string): Promise<never> {
   throw new JiraError(`${what} failed (HTTP ${res.status})${detail ? `: ${detail}` : ''}`, res.status)
 }
 
+/**
+ * A request's spot from its properties: officeMap.location first, then the help center panel's. The one
+ * exception: a spot the agent guessed from the words gives way to the spot the reporter clicked (lane 45).
+ */
+export function spotOf(props: Record<string, unknown> | undefined): PinLocation | null {
+  const own = parseLocation(props?.[LOCATION_PROPERTY])
+  const panel = parseLocation(parsePanelProperty(props?.[APP_PROPERTY_KEY]))
+  if (own && panel && agentPlaced(props?.[LOCATION_PROPERTY])) return panel
+  return own ?? panel
+}
+
+/** The agent's reading of a spot it placed (`placedBy: "agent"`, brief 43), or null for a person's spot. */
+export function agentPlaced(raw: unknown): { reason: string } | null {
+  if (!raw || typeof raw !== 'object' || (raw as { placedBy?: unknown }).placedBy !== 'agent') return null
+  const reason = (raw as { reason?: unknown }).reason
+  return { reason: typeof reason === 'string' ? reason.slice(0, 200) : '' }
+}
+
+/** What the live check sees of one recent request: enough to tell new keys and fresh agent pins apart. */
+export interface RecentRequest {
+  key: string
+  roomId: string | null
+  /** set when the spot is the agent's and the help center panel has none to override it */
+  agent: { reason: string } | null
+}
+
+/** Requests created in the last half hour, newest first: one small search, cheap enough every 3 s. */
+export async function fetchRecent(fetch: JiraFetch, projectKey: string): Promise<RecentRequest[]> {
+  if (!isProjectKey(projectKey)) throw new Error(`not a Jira project key: ${JSON.stringify(projectKey)}`)
+  const res = await fetch('/rest/api/3/search/jql', {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ jql: `project = "${projectKey}" AND created >= "-30m" ORDER BY created DESC`, fields: ['created'], properties: [LOCATION_PROPERTY, APP_PROPERTY_KEY], maxResults: 20 }),
+  })
+  if (!res.ok) await fail(res, `Checking ${projectKey} for new requests`)
+  const page = (await res.json()) as { issues?: JiraIssue[] }
+  return (page.issues ?? []).map((i) => {
+    const spot = spotOf(i.properties)
+    const own = parseLocation(i.properties?.[LOCATION_PROPERTY])
+    const agent = spot && own && spot.roomId === own.roomId && spot.x === own.x ? agentPlaced(i.properties?.[LOCATION_PROPERTY]) : null
+    return { key: i.key, roomId: spot?.roomId ?? null, agent }
+  })
+}
+
+/** The text of an Atlassian Document Format body, flattened: comments come back as ADF from v3. */
+export function adfText(node: unknown): string {
+  if (!node || typeof node !== 'object') return typeof node === 'string' ? node : ''
+  const n = node as { type?: string; text?: string; content?: unknown[] }
+  if (typeof n.text === 'string') return n.text
+  const inner = (n.content ?? []).map(adfText)
+  return n.type === 'doc' ? inner.join('\n').trim() : inner.join('')
+}
+
+/** The Office Map agent's internal note on a request (brief 43 signs it "(Office Map agent)"), without the signature. */
+export async function fetchAgentComment(fetch: JiraFetch, issueKey: string): Promise<string | null> {
+  const res = await fetch(`/rest/api/3/issue/${encodeURIComponent(issueKey)}/comment?orderBy=-created&maxResults=20`, { headers: { Accept: 'application/json' } })
+  if (!res.ok) return null
+  const body = (await res.json()) as { comments?: { body?: unknown }[] }
+  for (const c of body.comments ?? []) {
+    const text = adfText(c.body)
+    if (/\(Office Map agent\)\s*$/.test(text)) return text.replace(/\s*\(Office Map agent\)\s*$/, '').trim()
+  }
+  return null
+}
+
 /** One request's spot, read on its own: for a Jira that ignored `properties` in the search. */
 export async function readLocation(fetch: JiraFetch, issueKey: string): Promise<PinLocation | null> {
   const res = await fetch(propertyPath(issueKey), { headers: { Accept: 'application/json' } })
@@ -197,7 +262,7 @@ export async function fetchRequests(fetch: JiraFetch, projectKey: string, now = 
   // A request raised in the help center has its spot in the panel's property until the trigger copies
   // it to officeMap.location (src/portal.js); read either, officeMap.location first.
   const locations = honoured
-    ? issues.map((i) => parseLocation(i.properties?.[LOCATION_PROPERTY]) ?? parseLocation(parsePanelProperty(i.properties?.[APP_PROPERTY_KEY])))
+    ? issues.map((i) => spotOf(i.properties))
     : await Promise.all(issues.map((i) => readLocation(fetch, i.key)))
   return issues.slice(0, MAX_REQUESTS).map((i, n) => issueToTicket(i, now, locations[n]))
 }

@@ -12,6 +12,7 @@ import { noteFor, useStore } from '../store'
 import { CloseIcon } from './icons'
 import { NoteIcon, RoomNote, joinNote, splitNote } from './Note'
 import { CategoryIcon } from './Queue'
+import { AgentNote } from '../agent/AgentNote'
 
 const people = (n: number) => (n === 1 ? '1 participant' : `${n} participants`)
 const when = (d: number) => (d === 0 ? 'today' : ageLabel(d))
@@ -115,6 +116,8 @@ function Card({ t, sel, onPick, onResolve }: { t: Ticket; sel: boolean; onPick: 
         {t.reporter} · {ageLabel(t.daysAgo)}
         {t.participants > 0 && ` · ${people(t.participants)}`}
       </div>
+      {/* lane 45: what the agent wrote when it placed this request */}
+      {sel && <AgentNote t={t} />}
       {known && sel && (
         <div className="card-known">
           <NoteIcon size={14} /> This room has a note on {CATEGORIES[t.category].noun} problems

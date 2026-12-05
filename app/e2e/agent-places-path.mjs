@@ -20,7 +20,8 @@ const LABEL = 'office-map-sample'
 
 const adfText = (n) => (!n ? '' : n.type === 'text' ? n.text : (n.content ?? []).map(adfText).join(' '))
 
-export async function runAgentPlaces({ origin, authFile, project = 'FAC', text = TEXT, log = console.log, waitMs = 30_000 }) {
+// onRaised(key, t0) runs right after the raise; whilePlaced(result) after the pin and note are read, before the delete (lane 45)
+export async function runAgentPlaces({ origin, authFile, project = 'FAC', text = TEXT, log = console.log, waitMs = 30_000, onRaised = null, whilePlaced = null }) {
   if (!text.startsWith('Sample:')) throw new Error('the test request must start with "Sample:"')
   const api = await request.newContext({ baseURL: origin, storageState: authFile, extraHTTPHeaders: { Accept: 'application/json', 'X-Atlassian-Token': 'no-check' } })
   const result = { site: origin, text, key: null }
@@ -54,6 +55,7 @@ export async function runAgentPlaces({ origin, authFile, project = 'FAC', text =
       'Raising the request',
     )
     result.key = made.issueKey
+    onRaised?.(result.key, t0)
     log(`raised ${result.key} (${type.name}): "${text}"`)
     await json(await api.put(`/rest/api/3/issue/${result.key}`, { data: { update: { labels: [{ add: LABEL }] } } }), `Labelling ${result.key}`)
 
@@ -79,6 +81,7 @@ export async function runAgentPlaces({ origin, authFile, project = 'FAC', text =
       await new Promise((r) => setTimeout(r, 1000))
     }
     log(result.comments?.length ? `comment${result.comments[0].internal ? ' (internal)' : ''}: ${result.comments[0].text}` : 'no comment')
+    if (whilePlaced) await whilePlaced(result)
   } finally {
     if (result.key) {
       const issue = await api.get(`/rest/api/3/issue/${result.key}?fields=summary,labels`).then((r) => (r.ok() ? r.json() : null))

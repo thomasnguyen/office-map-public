@@ -83,3 +83,58 @@
 .ag-input { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
 .ag-input input { flex: 1; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; color: var(--ink); }
 .ag-input input:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+
+/* lane 45: the agent's internal note on a request it placed (agent/AgentNote.tsx), in the room panel's card */
+.ag-notecard {
+  margin-top: 8px;
+  padding: 8px 10px 9px;
+  border: 1px solid var(--line);
+  border-left: 3px solid #8270db;
+  border-radius: 6px;
+  background: #faf9ff;
+  font-size: 12.5px;
+  line-height: 1.45;
+  cursor: default;
+}
+.ag-notecard-h { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.ag-notecard-h b { font-weight: 600; color: var(--ink); }
+.ag-lozenge {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #fff7d6;
+  color: #7f5f01;
+  font: 700 10.5px/1.5 inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.ag-notecard p { margin: 0; color: var(--ink); min-height: 1.45em; }
+.ag-notecard .ag-notecard-quiet { color: var(--muted, #626f86); }
+.ag-notecard small { display: block; margin-top: 5px; color: var(--muted, #626f86); }
+.ag-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: #6e5dc6;
+  animation: ag-caret 0.9s steps(1) infinite;
+}
+@keyframes ag-caret { 50% { opacity: 0; } }
+
+/* lane 45: "Showing on the map" under a chat answer that named rooms */
+.ag-tour {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border: 1px solid #dcd6f7;
+  border-radius: 8px;
+  text-align: left;
+  background: #f6f4ff;
+  color: #5e4db2;
+  font: 600 12px/1.4 inherit;
+  cursor: pointer;
+}
+.ag-tour:hover { background: #ece8ff; }

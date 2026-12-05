@@ -507,6 +507,17 @@ playAgentCue(cue: AgentCue): void   // the scene clears it when done
 
 **Code:** `scene/AgentCue.tsx` (the player, the landing, the tour's frame and line), `scene/cuePlan.ts` (the timing and the hook's syntax, tested in `test/agent-cue.test.mjs`), `scene/cueRooms.ts` (which rooms and which stacked pair). `scene/cueStage.ts` is what is on stage right now (the camera and the pins read it). A floor that joins a pair turning to glass waits `GLASS_WAIT_MS` (320 ms) before it stands up, in the agent's cue and in "Repeat problems" alike, so it never shows as a solid plate; the pipe's count and tags start hidden and come in with the drawn pipe. Nothing of it is mounted, and no frame is drawn, when no cue plays. Proof: `app/proof/44-REPORT.md`.
 
+## New agent pins land live, and the chat drives the camera (lane 45)
+
+**Live:** while the queue page is visible it checks Jira every 3 s (`agent/live.ts`, one small search: the project's requests created in the last 30 min, with their spot). It stops while the tab is hidden and checks at once when it's back. A new key or a moved spot reloads the list quietly; a request the agent just pinned (`placedBy: "agent"`) is put in the store first, then `playAgentCue({ kind: 'land', ... })`, `repeat` from the insights rule (3+ of its kind in that room in 90 days). Measured on the demo site: pinned 7.5-7.8 s after the raise, landed on the open page 9.9-10.4 s after it, no reload.
+**Note card:** the request's card in the room panel shows the agent's internal comment (`om-agent-note`): "Office Map agent", an "Internal note" lozenge, the words typing in once per page (cut with reduced motion), and the agent's reading of the words underneath.
+**Chat → tour:** an answer from get-repeat-problems / get-open-requests / place-on-map plays `{ kind: 'tour', stops }`: the repeat problem's room and the one stacked with it first, then the requests' rooms, no repeats, at most 4. The answer carries "On the map: ..." (`om-chat-tour`), which plays it again. "What's going on upstairs?" is a starter.
+**Late help center spot:** the create trigger keeps looking for the help center panel's spot for ~8 s more after the agent placed by text; if it comes, it replaces the agent's spot (never a person's). The page does the same when it reads both (`spotOf` in `data/jira.ts`).
+
+**Drive:** `node app/e2e/drive.mjs --site demo --gpu queue wait:4000 agent:live:<dir> "ask:What's_going_on_upstairs?" shot:<file>` (writes `<dir>/live-*.png`, `note.png`, `live.json`; deletes the request by key).
+**Prove it:** `node app/e2e/judge-path.mjs --site demo --agent-live --out <dir>`. Load the sample office first for the note.
+**Code:** `agent/live.ts`, `agent/rules.ts` (tested in `test/agent-wiring.test.mjs`), `agent/AgentNote.tsx`, `ui/AgentChat.tsx`, `src/portal.js` (`copySpot`). Proof: `app/proof/45-REPORT.md`.
+
 ## Rovo in Automation: note on new requests (brief 09)
 
 **Purpose:** when a request comes into FAC, the Office Map agent looks it up (GET actions only) and leaves an internal note on it.
