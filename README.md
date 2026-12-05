@@ -28,6 +28,8 @@ New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo.
 
 **[Install][install]** · DRAFT: Video · DRAFT: Devpost · [Sales sheet](docs/pitch/one-pager.md)
 
+No site handy? Preview the 3D office: https://officemap-1pt.pages.dev/preview/ (a preview with sample data, nothing to install; the real app runs inside Jira Service Management).
+
 <!-- Hero: a still for now. An animated capture of the 3D office (floors lifting, the pipe between stacked bathrooms) replaces it after brief 22 merges. -->
 ![Both floors on the queue page: Level 2 Bathrooms lifts over Level 1 Bathrooms, a pipe joins them, and the hint says the 8 plumbing requests may be one problem. Sample data.](docs/img/both-floors.png)
 

@@ -4,6 +4,7 @@ import { FLOORS, FLOOR_NAMES, OFFICE_SOURCE, ROOMS } from './data/office'
 import { useOfficeRev } from './builder/Preview'
 import { useBuilder } from './builder/state'
 import { planApi } from './forge'
+import { PREVIEW } from './preview'
 import { useStore, type View } from './store'
 import { CATEGORIES, type Category } from './data/tickets'
 import { WINDOW_DAYS } from './insights'
@@ -133,7 +134,12 @@ function SourceTag() {
     source === 'loading'
       ? 'Loading requests…'
       : source === 'jira'
-        ? count === 0
+        ? PREVIEW
+          ? // the public preview has no Jira behind it: it never says "from Jira"
+            count === 0
+            ? 'No requests on the map · preview'
+            : `${made || samples || count} sample requests · preview`
+          : count === 0
           ? `${key} has no requests yet${where}`
           : `${key} requests from Jira${where}${made || samples ? ` · ${made || samples} sample` : ''}`
         : 'Sample data'

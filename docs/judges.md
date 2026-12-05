@@ -14,6 +14,8 @@ You need a Jira Service Management site where you're an admin. A service space i
    repeat problem, a room panel, the help center's report form, and the agent's chat. **Remove sample requests** at
    the bottom of the request list takes the sample out again.
 
+No site handy? Preview the 3D office: https://officemap-1pt.pages.dev/preview/ (a preview with sample data, nothing to install; the real app runs inside Jira Service Management).
+
 ![Apps › Office Map: the site's service spaces, and Create a Facilities space for me](img/judges-apps-page.png)
 
 ![The queue page with one button: Try it with sample data](img/judges-try-it.png)

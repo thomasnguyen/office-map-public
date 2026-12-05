@@ -3,6 +3,7 @@
 // something shows a confirm card first, like Rovo does.
 import { useEffect, useRef, useState } from 'react'
 import { askAgent, openInRovo, rovoAvailable, runAction, useChatAsk, type Card, type Reply } from '../agent/chat'
+import { PREVIEW } from '../preview'
 import { useStore } from '../store'
 import { CloseIcon, SendIcon, SparkleIcon } from './icons'
 import '../agent/agent.css'
@@ -61,8 +62,9 @@ export function AgentChat() {
     setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: 'Working…' } } : x)))
     try {
       const r = await runAction(card.action, card.inputs)
-      setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: 'Done' } } : x)))
-      push({ role: 'agent', reply: { text: r.answer, actions: [{ key: card.action, verb: card.verb }], cards: [] } })
+      // the public preview has nothing to write to: the card says so, and the answer says what the real app does
+      setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: PREVIEW ? 'Not in the preview' : 'Done' } } : x)))
+      push({ role: 'agent', reply: { text: r.answer, actions: PREVIEW ? [] : [{ key: card.action, verb: card.verb }], cards: [] } })
       if (card.action === 'create-request' || card.action === 'add-participant') void loadRequests()
     } catch (e) {
       setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: `Failed: ${e instanceof Error ? e.message : String(e)}` } } : x)))
@@ -93,7 +95,7 @@ export function AgentChat() {
         <span className="ag-mark"><SparkleIcon size={18} /></span>
         <span className="ag-title">
           <b>Office Map agent</b>
-          <small>{rovo ? 'Also in Rovo chat' : 'The same actions as the Rovo agent'}</small>
+          <small>{rovo ? 'Also in Rovo chat' : PREVIEW ? 'In the real app, also a Rovo agent' : 'The same actions as the Rovo agent'}</small>
         </span>
         {rovo && (
           <button className="ghost small" onClick={() => void openInRovo()}>
@@ -223,7 +225,7 @@ export function AgentChat() {
         )}
         {busy && (
           <div className="ag-busy" role="status">
-            <span className="spinner" aria-hidden /> Checking Jira…
+            <span className="spinner" aria-hidden /> {PREVIEW ? 'Checking the sample requests…' : 'Checking Jira…'}
           </div>
         )}
       </div>

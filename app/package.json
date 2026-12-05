@@ -7,6 +7,7 @@
     "dev": "vite --config static/office-map/vite.config.ts",
     "typecheck": "tsc -p static/office-map/tsconfig.json",
     "build": "vite build --config static/office-map/vite.config.ts",
+    "build:preview": "vite build --config static/office-map/vite.config.ts --mode preview",
     "test": "node --test \"test/*.test.mjs\"",
     "e2e:browsers": "playwright install chromium chromium-headless-shell",
     "e2e:session": "node e2e/save-session.mjs",

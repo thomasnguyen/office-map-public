@@ -3,6 +3,7 @@
 // Outside Jira (vite dev, the self-test) the same agent code runs in this tab on the map's sample requests.
 import { create } from 'zustand'
 import { inForge } from '../forge'
+import { PREVIEW } from '../preview'
 import { useStore } from '../store'
 // plain JS shared with the backend: the very code behind the Rovo actions. Inside Jira the resolver runs it, so
 // the browser fetches it (14 KB) only outside Jira
@@ -52,7 +53,17 @@ export async function askAgent(text: string): Promise<Reply> {
   return (await rovoCode()).ask(await localAgent(), text)
 }
 
+/** What each action that writes does in the real app. The public preview has no Jira to write to, and says so. */
+const PREVIEW_SAYS: Record<string, (inputs: Record<string, unknown>) => string> = {
+  'create-request': () => 'In the real app this raises the request in Jira Service Management, with its place on the map. This preview has no Jira, so nothing was raised.',
+  'add-participant': (i) => `In the real app this adds you as a request participant on ${typeof i.issueKey === 'string' ? i.issueKey : 'the request'}, so you get its updates. This preview has no Jira, so nothing changed.`,
+  'save-confluence-page': () => 'In the real app this saves the brief as a Confluence page and gives you its link. This preview has no Confluence, so nothing was saved.',
+}
+export const previewSays = (action: string, inputs: Record<string, unknown>) =>
+  PREVIEW_SAYS[action]?.(inputs) ?? 'In the real app this changes the request in Jira, after you say yes. This preview has no Jira, so nothing changed.'
+
 export async function runAction(action: string, inputs: Record<string, unknown>): Promise<{ answer: string; key?: string }> {
+  if (PREVIEW) return { answer: previewSays(action, inputs) }
   if (inForge()) return (await (await bridge()).invoke('agentRun', { action, inputs })) as { answer: string; key?: string }
   return (await rovoCode()).run(await localAgent(), action, inputs)
 }
