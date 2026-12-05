@@ -46,7 +46,7 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 40-shot-script | done | | Every Devpost screenshot from one command |
 | 41-devpost-sim | done | ui docs | Draft the whole Devpost in a simulator tab, PartySim style, all loops |
 | 42-impact-research | done | docs | Potential impact, with sources |
-| 43-agent-places | ready | hard | The agent puts a new request on the map by itself |
+| 43-agent-places | running | hard | The agent puts a new request on the map by itself |
 | 44-agent-scene | ready | ui | The map shows what the agent did |
 | 45-agent-wiring | queued | ui | New agent pins land live, and the chat drives the camera |
 | 46-agent-shoot | queued |  | The agent beat from one command |
