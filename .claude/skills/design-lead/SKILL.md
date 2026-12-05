@@ -18,10 +18,17 @@ There is no Step 0. Every variant works inside it.
 
 ## You orchestrate, you don't draw
 
-Give each variant to a Fable subagent (`model: fable`), in parallel, one committed angle each. Each writes only to
-`.design/variants/<topic>/<label>/` (an `override.css` against the local preview, or a standalone HTML page with
-real content), so they can't collide. You alone touch `app/static/office-map/src/`. **Fable designs and Fable
-critiques. No Astra.**
+Each variant gets one Fable designer with one committed angle, all in parallel. Each writes only to
+`.design/variants/<topic>/<label>/override.css`, so they can't collide. You alone touch `app/static/office-map/src/`.
+**Fable designs and Fable critiques. No Astra.** The cheapest designer is one call with no tools (works in any
+harness, including factory workers without an Agent tool):
+
+```
+node .claude/skills/eye-candy/scripts/designer.mjs --topic <slug> --label B --angle "<one committed angle>" \
+  --surface "<what it is, where it sits, how wide>" --shot <before.png> --files <the surface's .css>,<its .tsx>
+```
+
+Use a Fable subagent (`model: fable`) instead only when a variant needs markup changes, not just CSS.
 
 When the owner asks for several surfaces at once, run them as parallel lanes split by surface: the 3D scene; the
 queue-page panels; the help center, guide and builder. Big lanes go to the factory as `ui` briefs (shaped like the recent ones in
@@ -40,21 +47,37 @@ Classify it, then do only what its tier needs.
 
 **The variant loop:**
 
-1. Shoot the "before" with `node app/e2e/local-shot.mjs` (local preview) at 1440 wide and at Jira's real panel width.
-2. Fan out designers with one angle each.
-3. Run the critics and follow the ruling:
+1. Shoot the "before" with `node app/e2e/local-shot.mjs` (local preview) at the surface's real width in Jira (table
+   below), plus 720 and 390 if it must hold there.
+2. Fan out designers with one angle each (above).
+3. **Shoot each variant with `local-shot.mjs`, not the taste sheet's browser.** Most states need a click on the 3D
+   canvas (picking a room), which the taste sheet can't do; `local-shot.mjs` can (`@<roomId>`). Inject a variant with
+   `SHOT_CSS=.design/variants/<slug>/B/override.css node app/e2e/local-shot.mjs .design/variants/<slug>/B portal=portal@l1-kitchen#1000x900`.
+4. Run the critic on the PNGs and follow the ruling:
    ```
    node .claude/skills/eye-candy/scripts/taste-sheet.mjs --topic <slug> --brief "<what is being decided>" \
-     --size 1440x900 "A=http://localhost:5191/?standin" "B=http://localhost:5191/?standin@.design/variants/<slug>/b/override.css"
+     --size 1000x900 "A=.design/variants/<slug>/A/portal.png" "B=.design/variants/<slug>/B/portal.png" "C=…"
    ```
    It prints `DECISION: <label>`, any `MEASURED FAULTS IN PICK`, and `FIX BEFORE SHIP: …`, and logs itself.
-   **Read `sheet.png` yourself.** Exit 3 means no critic answered: send the shots to a Fable subagent, or decide by
-   eye and log it yourself, saying so.
-4. Apply the pick to app source with DESIGN.md tokens, plus its fixes.
-5. Verify: shoot "after", film anything that moves (`npm run loops -- --only <name>` if it has a shot-list entry),
+   With Fable as the only critic every ruling says "single-critic". That's expected here, not a weak result.
+   **Read `sheet.png` yourself.** A "fix before ship" that breaks DESIGN.md (another colour for the selected room) or
+   adds an unbuilt claim is skipped, and you say so. Exit 3 means no critic answered: decide by eye and log it.
+5. Apply the pick to app source with DESIGN.md tokens, plus its fixes.
+6. Verify: shoot "after", film anything that moves (`npm run loops -- --only <name>` if it has a shot-list entry),
    look at the images, then typecheck, build and test in `app/`.
-6. If a Devpost picture shows this surface, re-run `npm run build:preview && npm run shots`.
-7. Commit with the sheet path in the message.
+7. If a Devpost picture shows this surface, re-run `npm run build:preview && npm run shots`.
+8. Commit with the sheet path in the message.
+
+**Real widths in Jira** (shoot at these, not only at 1440):
+
+| Surface | Width | Shot spec |
+|---|---|---|
+| Help center panel (raise-request form iframe) | about 1000px; must hold at 720 and 390 | `portal=portal@l1-kitchen#1000x900` |
+| Queue page | 1440 window, Jira's sidebar takes about 240 | `queue=standin+sample#1440x900` |
+| Confluence guide macro | page column, about 1200 | `guide=guide#1200x1100` |
+
+Some states can't be reached locally yet (the help center's "already reported" card needs a problem type picked).
+Shoot what you can, and add the missing step to `local-shot.mjs` rather than skipping the state.
 
 **Clear faults skip all this:** clipped text, broken spacing, wrong tokens, janky motion. Fix, shoot, move on.
 
