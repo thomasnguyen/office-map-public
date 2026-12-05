@@ -13,3 +13,7 @@ Files you own: `app/e2e/*`, `docs/feature-map.md`.
 
 Done when: two clean runs in a row, census equal both times, takes in `app/proof/46-takes/`, the loop in
 `docs/img/devpost/loops/`.
+
+Coordinator note (from the 45 review): before shooting, make the chat's repeat-problem count match the scene's (in
+45-tour-1.png the chat says "8 plumbing requests" while the map shows 7 + 2 = 9): one source of truth, a unit test.
+Drop the duplicate proof folder app/proof/45-judge-path/45-live/ (it repeats app/proof/45-live/).
