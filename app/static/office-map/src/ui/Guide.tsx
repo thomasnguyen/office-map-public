@@ -26,7 +26,11 @@ export interface StoredNote {
 const SAMPLE_PLACES = ['l1-kitchen', 'l1-reception', 'l1-bath', 'l2-bath', 'l2-lounge', 'l2-library', 'l2-wellness', 'l1-harbour', 'l1-summit', 'l2-board']
 
 /** the rooms people look for: a hand-picked list on the sample office, every room but halls and stairs on a company's own */
-const places = () => (OFFICE_SOURCE === 'sample' ? SAMPLE_PLACES : ROOMS.filter((r) => r.kind !== 'hall').slice(0, 14).map((r) => r.id))
+const places = () =>
+  (OFFICE_SOURCE === 'sample' ? SAMPLE_PLACES : ROOMS.filter((r) => r.kind !== 'hall').slice(0, 14).map((r) => r.id))
+    .map((id, i) => ({ id, i }))
+    .sort((a, b) => roomById(a.id).floor - roomById(b.id).floor || a.i - b.i)
+    .map((p) => p.id)
 
 /** the plan's floors by name, and both together when there are two */
 const views = (): { id: View; label: string }[] =>
@@ -90,10 +94,36 @@ function OpenByRoom({ open }: { open: Ticket[] }) {
               {ts.length > 2 && ` · and ${ts.length - 2} more`}
             </span>
           </span>
-          <span className="g-row-meta">{ts.length === 1 ? '1 open request' : `${ts.length} open requests`}</span>
+          <span className="g-row-meta g-count" data-heat={Math.min(ts.length, 3)}>
+            <b>{ts.length}</b>
+            {ts.length === 1 ? 'open request' : 'open requests'}
+          </span>
         </li>
       ))}
     </ul>
+  )
+}
+
+/** One open request: its kind, where (unless the room is already the heading), what, and JSM's status name. */
+function RequestRow({ t, room = true }: { t: Ticket; room?: boolean }) {
+  return (
+    <li className="g-row">
+      <CategoryIcon category={t.category} />
+      <span className="g-row-text">
+        {room && (
+          <>
+            <b>{roomById(t.roomId!).name}</b> <span className="g-floor">{FLOOR_NAMES[roomById(t.roomId!).floor]}</span>
+          </>
+        )}
+        <span className="g-row-sum">
+          {t.sample && <span className="sample-tag">Sample</span>}
+          {t.sample && t.summary.startsWith('Sample: ') ? t.summary.slice(8) : t.summary}
+        </span>
+      </span>
+      <span className="g-row-meta g-status" data-status={t.status}>
+        {t.statusName ?? STATUS_LABEL[t.status]}
+      </span>
+    </li>
   )
 }
 
@@ -140,7 +170,7 @@ export function Guide() {
             </span>
           </figcaption>
         </figure>
-        <section className="g-sec" data-testid="known-issues">
+        <section className="g-sec g-known" data-testid="known-issues" data-picked={selectedRoom ? '' : undefined}>
           <div className="g-head">
             <h3>Known issues{selectedRoom ? ` · ${roomById(selectedRoom).name}` : ''}</h3>
             {selectedRoom && (
@@ -167,6 +197,22 @@ export function Guide() {
                 ))}
               </div>
             </>
+          ) : selectedRoom ? (
+            <>
+              <p className="g-note">
+                {FLOOR_NAMES[roomById(selectedRoom).floor]} · no room note yet
+                {shownOpen.length > 1 ? `. ${shownOpen.length} open requests here may be one problem, worth checking.` : shownOpen.length === 1 ? '. 1 open request here.' : '.'}
+              </p>
+              {shownOpen.length > 0 ? (
+                <ul className="g-rows">
+                  {shownOpen.slice(0, 6).map((t) => (
+                    <RequestRow key={t.key} t={t} room={false} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="g-note">No open requests in this room right now.</p>
+              )}
+            </>
           ) : (
             <>
               <p className="g-note">No room notes yet. Open requests by room; several in one room may be one problem, worth checking.</p>
@@ -185,17 +231,7 @@ export function Guide() {
           <h3>Not working right now</h3>
           <ul className="g-rows">
             {open.slice(0, 4).map((t) => (
-              <li key={t.key} className="g-row">
-                <CategoryIcon category={t.category} />
-                <span className="g-row-text">
-                  <b>{roomById(t.roomId!).name}</b> <span className="g-floor">{FLOOR_NAMES[roomById(t.roomId!).floor]}</span>
-                  <span className="g-row-sum">
-                    {t.sample && <span className="sample-tag">Sample</span>}
-                    {t.sample && t.summary.startsWith('Sample: ') ? t.summary.slice(8) : t.summary}
-                  </span>
-                </span>
-                <span className="g-row-meta">{t.statusName ?? STATUS_LABEL[t.status]}</span>
-              </li>
+              <RequestRow key={t.key} t={t} />
             ))}
             {source !== 'loading' && open.length === 0 && <li className="g-note">Nothing open on the map.</li>}
           </ul>
