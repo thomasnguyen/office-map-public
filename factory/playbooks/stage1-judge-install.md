@@ -70,3 +70,25 @@ A new site may need the owner to log in once with `node factory/save-session-chr
   after every merge; `envlock.mjs` for anything that deploys or touches a site; `loop.mjs checks` and `merge`.
 - Keep the owner informed in short updates: what's done, what needs them (exactly what to click), and the install link
   as soon as it exists.
+
+## Result (2026-12-05)
+
+All six Done-when lines are true.
+
+1. Production: Office Map 3.0.x on Forge production; AI_PROXY_URL and encrypted AI_PROXY_TOKEN set (one new
+   office_map token for development and production; the officemap-ai-proxy Worker's hash updated).
+2. Install link: sharing with anyone; link in factory/state/install-link.txt, README, FOR-REVIEWERS, judges.md and the
+   Devpost story. Install page: icon, description, privacy/terms/support at https://officemap-1pt.pages.dev/ (no
+   email shown), personal data Yes.
+3. Any service space: an admin picks it (31); Apps › Office Map lists spaces or creates a Facilities space (38).
+4. Fresh site thomasnguyen.atlassian.net: installed from the link, every step passed after fixes (33, 34, 37b, 38):
+   create space, Try it with sample data, the 5-step tour, Resolve and room note, pin, help center Add me, builder
+   and plan upload on the production proxy, Confluence guide, chat. Rovo isn't on that site (the chat panel covers it).
+5. Judges' doc: docs/judges.md, public at https://officemap-1pt.pages.dev/judges/, three-line "How to test it" in
+   the Devpost story, plus a no-install preview at https://officemap-1pt.pages.dev/preview/ (39).
+6. Main merged, gate passing on every lane; demo site has the sample office loaded (25 labelled) and its 266 real
+   FAC requests unchanged by key.
+
+Keep running until judging ends (Feb 3, 2027): production install and sharing, the Worker and its token, the Pages
+project. A production deploy with new scopes needs `--approve MAJOR_VERSION_RULE`; the install link always installs
+the latest production deploy.
