@@ -52,3 +52,17 @@
 - **Sheet:** .design/sheets/home/sheet.html
 - **Applied (home lane):** C in `ui/home.css` and `preview/preview.css`, CSS only, no markup or test id touched. Taken from the critic: B's flat ruled row for the spaces Office Map doesn't use, so the used space is the page's only card; a narrower column than C's (440px, not 460: at 408 "Office Map uses this space" wrapped); Create back under the list instead of a pinned footer (the dead gap); the caption back on one line clear of "Level 1"; the used-space line in ink, not link blue; the viewer sentence flows. The prompt's rules stay in queue-page.css (another lane's file), so its new look is `form.space-prompt` overrides at the end of home.css.
 - **Skipped, and why:** "the map is a 20px strip at tablet width", "the footer squeezes the map at 390" and "a stray line under the preview bar" were crops of the board the critic was shown, not the page (after shots: `.design/variants/home/after/`).
+
+## 2026-12-05 · app-logo
+- **Shipped:** v4, Astra's redesign. The owner chose it.
+- **The mark:** a faceted teal pyramid marker hovering over the one amber room on an isometric office floor, on a navy tile.
+- **How it was made:**
+  - Claude drew v3: a pin on a floor, with a small cut.
+  - Fable and Opus reviewed it on their own and scored it 5/10 and 4/10. Both said it read as a stock maps pin, and both asked for a faceted marker, one amber room and matte.
+  - Fable wrote the Astra prompt from both reviews, and Astra drew v4.
+- **Where it is:**
+  - `app/assets/app-icon.svg`: the large drawing, also the 1024px Forge icon.
+  - `app/assets/app-icon-small.svg`: 32px and below, and the preview favicon.
+  - Glossy siblings sit in `app/assets` but are not used.
+  - `AppIcon` picks the small cut at 32px and below.
+- **Files:** `.design/variants/app-logo-v3/` (reviews, `astra-prompt.md`) and `.design/variants/app-logo-v4/`.

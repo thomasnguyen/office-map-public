@@ -14,8 +14,8 @@ function installLink(): string {
   return url
 }
 
-/** the app's icon (assets/app-icon.svg) as the preview tab's icon, inline: the page asks for no file outside its own folder */
-const favicon = () => `data:image/svg+xml,${encodeURIComponent(readFileSync(resolve(root, '../../assets/app-icon.svg'), 'utf8').replace(/\s*\n\s*/g, ' ').trim())}`
+/** the app's icon, small cut (assets/app-icon-small.svg), as the preview tab's icon, inline: the page asks for no file outside its own folder */
+const favicon = () => `data:image/svg+xml,${encodeURIComponent(readFileSync(resolve(root, '../../assets/app-icon-small.svg'), 'utf8').replace(/\s*\n\s*/g, ' ').trim())}`
 
 // Custom UI is served from a sub-path inside an iframe, so every asset URL stays relative.
 // `--mode preview` (npm run build:preview) is the public, no-install preview: the same page on its local stand-in

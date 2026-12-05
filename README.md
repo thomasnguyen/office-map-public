@@ -1,5 +1,5 @@
 <!-- Banner: the app icon for now. A wide banner cut from the polished 3D office replaces it after brief 22 (scene to a 9) merges. -->
-<h1 align="center"><img src="app/assets/app-icon.svg" alt="Office Map: two floor plates in plan, one marked spot" width="96"><br>Office Map</h1>
+<h1 align="center"><img src="app/assets/app-icon.svg" alt="Office Map: a teal marker over one amber room on an office floor" width="96"><br>Office Map</h1>
 
 <p align="center">
   <a href="https://codegeist.devpost.com/"><img src="https://img.shields.io/badge/Codegeist%202026-Business%20Teams-0e9f9f?style=for-the-badge&labelColor=172b4d" alt="Codegeist 2026, Business Teams"></a>
