@@ -536,3 +536,25 @@ You should see `ok space: link: "Office Map uses Facilities · Change" (space FA
 The test ids that were already there keep their names (`agent-open`, `agent-input`, `agent-reply`, `room-panel`, `room-note`, ...): the e2e scripts use them.
 
 **Evidence:** `app/proof/40-REPORT.md`, `app/proof/40-shots-*.log`, `docs/img/devpost/`.
+
+## Devpost loops from one command (brief 41)
+
+**What it is:** every image in the Devpost story is a short loop, made by `npm run loops` in `app/`: an animated AVIF for the story (`docs/legal/media/<name>.avif`, 1320 px wide, published at `https://officemap-1pt.pages.dev/media/`), a GIF fallback beside it (`<name>.gif`, 660 px, gifski, under 5 MB), and a gallery GIF that starts on its last frame (`docs/img/devpost/loops/<name>.gif`, because Devpost shows a gallery GIF as a still of its first frame). Each loop carries a bar under the frame: a kicker and one sentence, so it explains itself on a phone and as a gallery still. A contact sheet of each (three frames, then the last and the first) goes to `app/proof/41-loops/`, and `app/proof/41-loops/index.html` plays them all at the story's width.
+
+**The loop list** is the `"loop": true` entries of `app/e2e/shots.json`, in story order: `name`, `target` (`preview`, `site`, or `still`), `steps` (drive.mjs actions before the take), `acts` (the actions filmed), `ms` (the take's length in the page's time, five seconds at most; six with the hold), `crop` (a `data-testid`), `size`, `card` (`[kicker, sentence]`), `caption` (the gallery caption and the alt text). A `still` entry is a slow push-in on a picture (`from`, `window`, `to`, `zoom`); with `shoot` the picture is taken first on the fresh site. The top-level `gallery` list is the upload order.
+
+**How a take is made:** drive.mjs's `loop:<dir>@<ms>[#<testid>]` steps the page's clock 30 ms at a time and shoots every frame at 2x, so the motion is exact at 33.3 fps however slow the machine is. Actions made for takes: `beat:<ms>` (wait in the page's time), `orbit:<px>@<ms>` (turn the camera, eased), `scroll:<px>@<ms>` (scroll the page, eased), `fold` / `unfold` (the request list; `list` is the older action that prints its rows), `panel:close`, `ask:<words_with_underscores>` (type a question into Ask Office Map), `goto:</path>` (another page of the site), `bare` (hide the map's buttons). A pointer is drawn in the page (a headless page has none): it travels to each target before the click and rings on the press. On the preview the clock goes in before the page loads; inside Jira it goes in at the take, wound forward past the page's own `performance.now()`, because a clock that restarts makes every damped value in the scene explode for a third of a second.
+
+```
+cd app
+npm run build:preview && npm run loops                       # all 19: preview on the Mac's GPU, Jira on the fresh site, the stills
+node e2e/loops.mjs --only repeat-pipe,tour --keep           # some of them; --keep leaves the frames in app/.loops/
+node e2e/loops.mjs --target site --site fresh               # the Jira ones: production on the fresh site, no lock
+npm run cover                                               # docs/img/devpost/cover.jpg (3:2) and thumb.jpg (the gallery's first image)
+npm run stills                                              # the story's two designed stills, docs/legal/media/still-*.png (counts: --briefs --merged --commits)
+node e2e/shots.mjs --gallery                                # alt text into story.md, the order into gallery.md and entry.json
+```
+
+**Jira takes** come from the production install on the fresh site (`--site fresh`, the queue page brief 33 recorded), not the demo site's development install with its DEV tag. They use the software renderer: the GPU headless mode draws the app's cross-origin frame at half size when the page is 2x. The same privacy check as `snap:` runs before every take (no email, no site name). The one exception is `rovo`: the fresh site has no Rovo, so its picture is the demo site's chat, taken read-only under the environment lock with `node e2e/rovo-path.mjs --out proof/41-rovo --dpr 2 --width 1440 --height 840 --path <the queue page's path>` (the chat docked beside the queue, Jira's sidebar folded, the site's address blanked in Rovo's "Referencing" chip).
+
+**Evidence:** `app/proof/41-REPORT.md`, `app/proof/41-loops/`, `app/proof/41-sim/`, `app/proof/41-rovo/`.

@@ -1,0 +1,130 @@
+{
+  "draft": true,
+  "title": "Office Map",
+  "tagline": "Facilities requests on a 3D map of your office, in Jira. See which room keeps breaking.",
+  "category": "Apps for Business Teams",
+  "hackathon": {
+    "name": "Codegeist 2026",
+    "url": "https://codegeist2026.devpost.com/"
+  },
+  "team": [
+    {
+      "name": "Thomas Nguyen"
+    }
+  ],
+  "story": "story.md",
+  "cover": {
+    "src": "../img/devpost/cover.jpg"
+  },
+  "video": {
+    "youtubeId": "",
+    "seconds": 0
+  },
+  "mediaBase": "https://officemap-1pt.pages.dev/media/",
+  "mediaDir": "../legal/media/",
+  "builtWith": [
+    "atlassian-forge",
+    "jira-service-management",
+    "rovo",
+    "confluence",
+    "react",
+    "typescript",
+    "three.js",
+    "react-three-fiber",
+    "zustand",
+    "vite"
+  ],
+  "links": [
+    {
+      "label": "Judges' guide: install and test",
+      "url": "https://officemap-1pt.pages.dev/judges/"
+    },
+    {
+      "label": "Preview on sample data, no install",
+      "url": "https://officemap-1pt.pages.dev/preview/"
+    }
+  ],
+  "gallery": [
+    {
+      "src": "../img/devpost/thumb.jpg",
+      "caption": "Office Map: facilities requests on a 3D map of your office, inside Jira Service Management."
+    },
+    {
+      "src": "../img/devpost/loops/repeat-pipe.gif",
+      "caption": "Bathrooms stacked on two floors: the office turns to glass and a pipe joins them."
+    },
+    {
+      "src": "../img/devpost/loops/queue-in-jira.gif",
+      "caption": "The map inside the Jira Service Management queue: Jira issues holding labelled sample content, pinned by room."
+    },
+    {
+      "src": "../img/devpost/loops/help-center.gif",
+      "caption": "On the help center form you click the room and pick the problem, and Add me replaces a duplicate."
+    },
+    {
+      "src": "../img/devpost/loops/room-note.gif",
+      "caption": "A room's requests, and the note that says what fixed it last time."
+    },
+    {
+      "src": "../img/devpost/loops/resolve-note.gif",
+      "caption": "Resolving a request drafts the fix as a room note, which a person approves."
+    },
+    {
+      "src": "../img/devpost/loops/rovo.gif",
+      "caption": "The Office Map agent in Rovo, told the aircon in Harbour is freezing: it finds the open request and offers Add me."
+    },
+    {
+      "src": "../img/devpost/loops/rovo-repeat.gif",
+      "caption": "Asked what keeps breaking, the agent names three repeat problems and what is worth checking."
+    },
+    {
+      "src": "../img/devpost/loops/ask-office-map.gif",
+      "caption": "Ask Office Map what keeps breaking, and it answers from the requests."
+    },
+    {
+      "src": "../img/devpost/loops/automation-note.gif",
+      "caption": "Rovo in Automation leaves an internal note on a new request: nothing like this is open in Harbour."
+    },
+    {
+      "src": "../img/devpost/loops/confluence-guide.gif",
+      "caption": "The same office on a Confluence page, with room notes as known issues."
+    },
+    {
+      "src": "../img/devpost/loops/place-on-map.gif",
+      "caption": "A request with no location: Place on map, click the room, and the pin drops in."
+    },
+    {
+      "src": "../img/devpost/loops/repeat-list.gif",
+      "caption": "The repeat problems list names each room and its count, and a click goes there."
+    },
+    {
+      "src": "../img/devpost/loops/floor-plan-traced.gif",
+      "caption": "A floor plan picture, traced into rooms you check before saving."
+    },
+    {
+      "src": "../img/devpost/loops/floor-lift.gif",
+      "caption": "Level 2 lifts off Level 1 and the pins drop in as the walls rise."
+    },
+    {
+      "src": "../img/devpost/loops/jql.gif",
+      "caption": "A request's room is an indexed issue property, so Jira's own search finds it: officeMapRoom = \"l1-harbour\"."
+    },
+    {
+      "src": "../img/devpost/loops/try-it.gif",
+      "caption": "A new space starts empty, and one click loads 25 labelled sample requests."
+    },
+    {
+      "src": "../img/devpost/loops/create-space.gif",
+      "caption": "With no service space yet, one click makes a Facilities space."
+    },
+    {
+      "src": "../img/devpost/loops/tour.gif",
+      "caption": "A five-step tour: each click opens the thing it names and ticks itself off."
+    },
+    {
+      "src": "../img/devpost/loops/preview.gif",
+      "caption": "The public preview: sample data, no install, and a bar that says so."
+    }
+  ],
+  "license": "DRAFT: not chosen"
+}
