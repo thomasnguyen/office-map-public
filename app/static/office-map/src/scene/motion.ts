@@ -85,6 +85,23 @@ export const CAM_MS = 380
 /** ease-out, moving from the first frame: a quarter of the way after 26 ms, nine tenths after 166 ms */
 export const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 4)
 
+// ---------- the agent's moments (brief 44) ----------
+
+/**
+ * While the agent shows something on the map, the camera's moves are flights you can follow, not UI transitions:
+ * this long each (0: the usual CAM_MS), easing in a little and landing softly.
+ */
+export const flight = { ms: 0 }
+/** in gently, out softly: half the time is three quarters of the way */
+export function easeFlight(t: number): number {
+  const s = clamp01(t)
+  const k = s * s * (3 - 2 * s)
+  return 1 - (1 - k) * (1 - k)
+}
+/** the camera's own handles, set by the camera while it is mounted: where it is now, and going back there */
+export type Eye = { shot: unknown; dist: number }
+export const eye: { capture: (() => Eye) | null; restore: ((to: Eye, anim: boolean) => void) | null; grabbed: (() => void) | null } = { capture: null, restore: null, grabbed: null }
+
 // ---------- room hover: the room under the pointer rises a few centimetres ----------
 
 export const HOVER_LIFT = 0.05

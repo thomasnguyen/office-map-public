@@ -83,3 +83,10 @@ test('home reads, opens a space or creates one; the Apps page URL comes from the
   assert.equal(homeUrl('http://localhost:5238/?home=empty'), 'http://localhost:5238/?home=empty')
   assert.equal(homeUrl('http://localhost:5238/?standin'), 'http://localhost:5238/?home')
 })
+
+test('cue: plays an agent cue on the map (brief 44): a landing or a tour, nothing else', () => {
+  assert.deepEqual(parseAction('cue:land:l2-bath'), { name: 'cue', spec: 'land:l2-bath' })
+  assert.deepEqual(parseAction('cue:land:l2-bath:FAC-135:once'), { name: 'cue', spec: 'land:l2-bath:FAC-135:once' })
+  assert.deepEqual(parseAction('cue:tour:l1-harbour,l2-bath,l1-kitchen'), { name: 'cue', spec: 'tour:l1-harbour,l2-bath,l1-kitchen' })
+  for (const bad of ['cue', 'cue:', 'cue:fly:l1-harbour', 'cue:tour:']) assert.throws(() => parseAction(bad))
+})

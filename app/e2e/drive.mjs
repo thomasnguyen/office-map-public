@@ -4,7 +4,8 @@
 //
 //   node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--gpu] [--timeout ms] [--width px] [--url page] [--restore] [--force] [--keep-note] <action> ...
 // --url with the local preview (http://localhost:5191/?standin) dry-runs a chain on the stand-in, off the site;
-// --width 1040 makes that page as narrow as the app's frame in Jira.
+// --width 1040 makes that page as narrow as the app's frame in Jira. --reduced-motion opens the page as a browser
+// set to reduce motion does (the map then cuts where it would fly).
 //
 // Actions (run left to right):
 //   queue                   open the JSM queue page and wait for the 3D office
@@ -72,6 +73,9 @@
 //                           stepped 30 ms at a time and each frame is shot, while the actions after it run. Every frame is
 //                           drawn, so the take is smooth however slow the machine is. Frames go to <dir>; e2e/loops.mjs
 //                           (npm run loops) makes the AVIF and the GIF. Ends when ms of the page's time have passed
+//   cue:<land:roomId|tour:a,b,c> queue page: play an agent cue on the map (brief 44) the way the agent's chat does:
+//                           cue:land:l2-bath (the room's newest open request lands again; add :once for no glass view),
+//                           cue:tour:l1-harbour,l2-bath,l1-kitchen. The page only: nothing is written anywhere
 //   beat:<ms>               while loop: records, wait that long in the page's time (a plain wait otherwise)
 //   orbit:<px>@<ms>         drag the map sideways by px over ms of the page's time, eased (a slow turn of the camera)
 //   scroll:<px>@<ms>        scroll the page that holds the Office Map frame down by px over ms of the page's time, eased
@@ -193,6 +197,7 @@ export function parseCli(argv) {
     const a = argv[i]
     if (a === '--headed') flags.headed = true
     else if (a === '--gpu') flags.gpu = true
+    else if (a === '--reduced-motion') flags.reducedMotion = true
     else if (a === '--chrome') flags.chrome = true
     else if (a === '--restore') flags.restore = true
     else if (a === '--keep-note') flags.keepNote = true
@@ -298,6 +303,9 @@ export function parseAction(s) {
       if (!m) throw new Error(`loop:<dir>@<ms>[#<testid>], got ${s}`)
       return { name, dir: resolve(m[1]), ms: Number(m[2]), ...(m[3] ? { testid: m[3] } : {}) }
     }
+    case 'cue':
+      if (!/^(land:[\w-]+(:[\w-]+)*|tour:[\w-]+(,[\w-]+)*)$/.test(arg)) throw new Error(`cue:land:<roomId>[:<KEY>][:repeat|:once] or cue:tour:<a>,<b>, got ${s}`)
+      return { name, spec: arg }
     case 'beat':
       if (!/^\d+$/.test(arg)) throw new Error(`beat:<ms>, got ${s}`)
       return { name, ms: Number(arg) }
@@ -353,7 +361,7 @@ async function main() {
     : flags.gpu
     ? { headless: !flags.headed, channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }
     : { headless: !flags.headed, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
-  const context = await browser.newContext({ storageState: local && !existsSync(flags.auth) ? undefined : flags.auth, viewport: { width: Number(flags.width ?? 1440), height: Number(flags.height ?? 900) }, ...(flags.dpr ? { deviceScaleFactor: Number(flags.dpr) } : {}) })
+  const context = await browser.newContext({ storageState: local && !existsSync(flags.auth) ? undefined : flags.auth, viewport: { width: Number(flags.width ?? 1440), height: Number(flags.height ?? 900) }, ...(flags.dpr ? { deviceScaleFactor: Number(flags.dpr) } : {}), ...(flags.reducedMotion ? { reducedMotion: 'reduce' } : {}) })
   if (actions.some((a) => a.name === 'perf')) await context.addInitScript(PROBE) // counts draw calls and frames, in every frame
   await context.addInitScript(() => { window.__officeMapE2E = true }) // the map's screen probe, for room clicks
   const looping = actions.some((a) => a.name === 'loop')
@@ -1211,6 +1219,12 @@ async function main() {
         filming.catch(() => {})
         await beat(300) // a still third of a second first, so the loop shows the page before the change
         return `loop: recording ${a.ms} ms of the page's time, ${total} frames`
+      }
+      case 'cue': {
+        await needQueue()
+        const ok = await app.evaluate((spec) => window.__officeMapCue?.(spec), a.spec)
+        if (!ok) throw new Error(`cue: the map didn't take ${a.spec} (an unknown room, or a build without brief 44)`)
+        return `cue: ${a.spec}`
       }
       case 'beat':
         await beat(a.ms)

@@ -30,6 +30,7 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `note:remove` | **yes** | Deletes the note this session's `note:make` saved, by id. Also runs by itself if the chain fails |
 | `guide` | no | Opens the Confluence office guide page (`app/proof/10-page-url.txt`) and waits for the macro |
 | `repeat` / `repeat:<n>` | no | Queue page: opens "Repeat problems"; with n, picks the nth one (a stacked pair opens Both floors) |
+| `cue:land:<roomId>` / `cue:tour:<a>,<b>,<c>` | no | Queue page: plays an agent cue on the map (brief 44) the way the agent's chat does. `cue:land:l2-bath` lands the room's newest open request again (add `:<KEY>` for one request, `:once` for no glass view, `:repeat` to force it). The page only: nothing is written anywhere |
 | `kind:<category>` | no | Picks a category chip and waits for the duplicate check |
 | `addme` | **yes** | After `kind:`: clicks "Add me to FAC-n" on the duplicate (sample requests only), checks the participant with the REST API |
 | `automation` | no | Opens FAC's Automation list, finds "Office Map agent: note on new requests", prints draft / enabled / disabled |
@@ -455,6 +456,36 @@ One agent, "Office Map agent" (`rovo:agent` key `office-map-agent`), with ten `a
 - With no sample office loaded, the demo's FAC has no pinned repeat problems, so both answers come back as "nothing" (true, but empty).
 - Forge function keys max out at 23 characters and can't reuse an action's key, so the functions are `fn-<action>` (two are shortened).
 - Adding the Confluence scopes made a major version: deploy with `--approve MAJOR_VERSION_RULE`, then `forge install --upgrade`.
+
+## The map shows what the agent did (brief 44)
+
+**Purpose:** when the agent places a request, the 3D office makes it a moment; when it answers about rooms, the camera visits them.
+
+**The contract** (`store.ts`, lanes 43 and 45 call it; the scene plays the cue and clears it):
+
+```ts
+export type AgentCue =
+  | { kind: 'land'; key: string; roomId: string; floor: FloorId; repeat: boolean }
+  | { kind: 'tour'; stops: string[] }
+agentCue: AgentCue | null
+playAgentCue(cue: AgentCue): void   // the scene clears it when done
+```
+
+**Land:** the map goes to the room's floor, the camera flies to the room (900 ms), a blue plumb line comes down on the spot with a survey mark on the floor, the pin falls along it, one ring spreads, and the label "FAC-n · Placed by Office Map agent" sits over the pin for about 2.6 s. The ticket with `key` should already be in the store (its pin is the one that drops); with no such ticket the mark lands in the middle of the room. With `repeat` and a room above or below, the office then turns to glass for 3 s (Both floors, the pipe with a bead of light, the count) and settles back to the room; the label returns for a last second. The whole cue is about 4 s, or 7.6 s with the glass view.
+
+**Calling it:** add the request to the store first (`addTicket`, or a quiet `loadRequests`), then `playAgentCue`, and change nothing else after it: selecting the request, a room or a floor counts as somebody taking over and stops the cue. A request that reaches the store up to a second after the cue is still picked up, and the line comes down on its own spot.
+
+**Tour:** each stop (a room id) for 1.5 s with a violet frame round the room, or 2.6 s on the glass view when the room is half of a stacked repeat problem; then the floor, the panel and the camera go back to exactly where they were. A line along the top of the map says "Office Map agent is showing Level 1 Harbour · 1 of 3".
+
+**Taking over:** a drag or the wheel on the map, a floor tab, a room or a repeat problem stops the cue where it is. **Reduced motion:** no flight and no fall; the camera cuts to the room with the pin and the label already there, and the glass view and the tour's stops are cuts.
+
+**Dev hook (the preview and vite, never inside Jira):** `?cue=land:<roomId>[:<KEY>][:repeat|:once]` and `?cue=tour:<a>,<b>,<c>` play 2.4 s after the requests are in, e.g. https://officemap-1pt.pages.dev/preview/?cue=land:l2-bath once the preview is rebuilt.
+
+**drive:** `node app/e2e/drive.mjs --gpu --url http://localhost:5191/ queue wait:2500 loop:/tmp/land@7600#om-queue-stage cue:land:l2-bath beat:7600` films it frame by frame; `--reduced-motion` opens the page as a browser set to reduce motion.
+
+**Selectors:** the label `[data-testid="om-agent-placed"]` (in the map's label layer; `visibility: hidden` until it shows), the tour's line `[data-testid="om-agent-tour"]`. Script hook: `window.__officeMapCue('land:l2-bath')` when `__officeMapE2E` was set before load.
+
+**Code:** `scene/AgentCue.tsx` (the player, the landing, the tour's frame and line), `scene/cuePlan.ts` (the timing and the hook's syntax, tested in `test/agent-cue.test.mjs`), `scene/cueRooms.ts` (which rooms and which stacked pair). Nothing of it is mounted, and no frame is drawn, when no cue plays. Proof: `app/proof/44-REPORT.md`.
 
 ## Rovo in Automation: note on new requests (brief 09)
 

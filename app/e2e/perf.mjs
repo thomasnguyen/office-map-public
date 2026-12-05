@@ -410,7 +410,8 @@ async function main() {
   const [width, height] = String(args.size ?? '1440x900').split('x').map(Number)
   const dpr = Number(args.dpr ?? 2)
   const server = args.dist ? await serve(resolve(args.dist)) : null
-  const url = args.url ?? `${server.url}?standin`
+  // --query <a=b>: more of the address after ?standin (brief 44: cue=land:l2-bath plays an agent cue once the sample office is in)
+  const url = args.url ?? `${server.url}?standin${args.query ? `&${args.query}` : ''}`
   const browser = await chromium.launch({ channel: 'chrome', headless: !args.headed, args: [...GPU_ARGS, ...(args.uncapped ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : [])] })
   const out = { label: args.label ?? '', url: args.dist ? `${args.dist} ?standin` : url, at: new Date().toISOString(), chrome: browser.version(), viewport: `${width}x${height}@${dpr}x`, uncapped: !!args.uncapped }
   if (args.dist) out.bundle = bundle(resolve(args.dist))

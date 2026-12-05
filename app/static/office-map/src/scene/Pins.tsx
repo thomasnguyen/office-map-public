@@ -15,8 +15,8 @@ const toCam = new THREE.Vector3()
 // The pin is a map marker: a round head that tapers to a point on the floor, with a dot in the middle.
 // One shape, turned on a lathe, shared by every pin.
 /** head radius and the height of its centre, in metres */
-const R = 0.2
-const H = 0.45
+export const R = 0.2
+export const H = 0.45
 /** the marker's shape, turned on a lathe: a head of radius r centred h up, tapering to a point at y0 */
 function marker(r: number, h: number, y0 = 0): THREE.LatheGeometry {
   const a = Math.asin(r / (h - y0)) // where the straight side meets the head
@@ -86,10 +86,10 @@ function faceDot(dot: THREE.Mesh | null, group: THREE.Object3D, camera: THREE.Ca
 }
 
 /** how wide a pin's head is drawn, in CSS pixels: the same from far off and close up, as on any map */
-const HEAD_PX = 24
+export const HEAD_PX = 24
 const tanHalf = Math.tan((FOV * Math.PI) / 360)
 /** the scale that makes a pin at p that many pixels across, within reason */
-function screenScale(camera: THREE.Camera, p: THREE.Vector3, viewH: number, px = HEAD_PX) {
+export function screenScale(camera: THREE.Camera, p: THREE.Vector3, viewH: number, px = HEAD_PX) {
   const k = (px * camera.position.distanceTo(p) * 2 * tanHalf) / (viewH * 2 * R)
   return Math.min(2.6, Math.max(0.45, k))
 }
