@@ -32,6 +32,9 @@
 //   addme                   WRITES: portal, after kind: click "Add me to <KEY>" on the duplicate (sample requests only),
 //                           wait for "You're now a request participant", check with the REST API. sample:remove
 //                           deletes the request, and the participant with it.
+//   agent:place             WRITES (brief 43): raise "Sample: the sink upstairs is leaking again" with no map spot, wait for
+//                           the agent to pin it (placedBy agent), print the time and its internal note, delete it by key.
+//                           REST only, no page. Load the sample office first for the repeat-problem note
 //   automation              open the space's Automation list, find "Office Map agent: note on new requests", print its state
 //   office:open             queue page: open "Set up your office" (the room builder), read-only until you save
 //   office:setup            WRITES: draw the test office in the builder (one floor, 16 m x 10 m, five rooms, three
@@ -95,6 +98,7 @@ import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { queuePageUrl, DEFAULT_AUTH, readLocation, restoreLocation, LOCATION_PROP, privateText } from './lib.mjs'
 import { GPU_ARGS, PROBE, measure } from './perf.mjs'
+import { runAgentPlaces } from './agent-places-path.mjs'
 
 const CATEGORY_LABELS = { hvac: 'Heating & cooling', plumbing: 'Plumbing', electrical: 'Electrical', cleaning: 'Cleaning', av: 'AV & screens', furniture: 'Furniture', other: 'Other' }
 /**
@@ -221,6 +225,9 @@ export function parseAction(s) {
   const name = i === -1 ? s : s.slice(0, i)
   const arg = i === -1 ? '' : s.slice(i + 1)
   switch (name) {
+    case 'agent':
+      if (arg !== 'place') throw new Error(`agent:place, got ${s}`)
+      return { name }
     case 'queue': case 'portal': case 'list': case 'automation': case 'nav': case 'top': case 'addme': return { name }
     case 'floor':
       if (!(arg in FLOOR_TABS)) throw new Error(`floor:<1|2|both>, got ${s}`)
@@ -742,6 +749,11 @@ async function main() {
         await app.locator('[data-testid="portal-joined"]').scrollIntoViewIfNeeded()
         await sleep(800)
         return `WROTE addme: ${(await app.locator('[data-testid="portal-joined"] .dup-h').textContent()).trim()} (checked: Jira lists you among ${parts.values.length} participant(s))`
+      }
+      case 'agent': {
+        const r = await runAgentPlaces({ origin, authFile: flags.auth, project: flags.project, log: () => {} })
+        if (r.location?.placedBy !== 'agent') throw new Error(`agent:place: ${r.key} wasn't placed by the agent in time${r.deleted ? ' (deleted)' : ''}`)
+        return `WROTE agent:place: ${r.key} pinned to ${r.location.roomId} after ${r.seconds} s (${r.location.reason})${r.comments?.[0] ? `; note${r.comments[0].internal ? ' (internal)' : ''}: ${r.comments[0].text}` : '; no note'}; ${r.deleted ? 'deleted' : 'NOT deleted'}`
       }
       case 'automation': {
         await page.goto(`${origin}/jira/servicedesk/projects/${flags.project}/settings/automate#/rule-list?systemLabelId=project&sortKey=name&sortOrder=ASC`, { waitUntil: 'domcontentloaded', timeout })
