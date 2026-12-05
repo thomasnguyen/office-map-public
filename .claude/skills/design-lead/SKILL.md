@@ -78,7 +78,8 @@ Classify it, then do only what its tier needs.
 | Queue page | 1440 window, Jira's sidebar takes about 240 | `queue=standin+sample#1440x900` |
 | Confluence guide macro | page column, about 1200 | `guide=guide#1200x1100` |
 
-Some states can't be reached locally yet (the help center's "already reported" card needs a problem type picked).
+Give designers every main state (`--shot` repeats). Shoot one `local-shot.mjs` spec per state: combining a room click
+with `+sample` in one spec times out. Some states can't be reached locally yet (the help center's "already reported" card needs a problem type picked).
 Shoot what you can, and add the missing step to `local-shot.mjs` rather than skipping the state.
 
 **Clear faults skip all this:** clipped text, broken spacing, wrong tokens, janky motion. Fix, shoot, move on.
