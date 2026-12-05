@@ -53,20 +53,25 @@ function FloorBar() {
         <span className="history-label">Show resolved</span>
       </label>
       <HeatKey />
+      <PinKey />
     </div>
   )
 }
 
 const KINDS = (Object.keys(CATEGORIES) as Category[]).filter((c) => c !== 'other')
 
-/** What the pin colours mean. The same icons lead each row of the list. */
-function KindKey() {
+/**
+ * What the pin colours mean, in the map's own key beside the room shading (it used to be a row of labels in the
+ * app's bar). Icons only: each names its kind on hover, and the same icons lead each row of the list.
+ */
+function PinKey() {
   return (
-    <ul className="kind-key" aria-label="Kinds of request">
+    <ul className="pin-key" aria-label="Pin colour: the kind of request">
+      <li className="pin-key-t">Pins</li>
       {KINDS.map((c) => (
-        <li key={c} title={CATEGORIES[c].label}>
-          <CategoryIcon category={c} />
-          <span className="kind-label">{CATEGORIES[c].label}</span>
+        <li key={c} className="pin-kind">
+          <CategoryIcon category={c} size={14} />
+          <span className="vh">{CATEGORIES[c].label}</span>
         </li>
       ))}
     </ul>
@@ -197,7 +202,6 @@ export function App() {
           <b className="vh">Office Map</b>
           <SourceTag />
         </div>
-        {!building && <KindKey />}
         {!building && <SpaceLink />}
         {!building && <TourLink />}
         {!building && <SetupButton />}

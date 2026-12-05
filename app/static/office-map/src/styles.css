@@ -1936,6 +1936,70 @@ button {
   }
 }
 
+/* ---------- the queue page's app bar (design r3, lane C; sheet .design/sheets/queue-chrome/sheet.png) ----------
+   One hierarchy: where the requests come from leads on the left as the page's one title; which space Office Map
+   uses is quiet text on the right, and "Set up your office" is the one outlined control. The kinds of request left
+   the bar for the map's own key (ui/map-bar.css). `html` lifts these over forge.css and ui/queue-page.css. */
+html .app > .appbar {
+  gap: 6px;
+}
+html .appbar .appbar-name {
+  flex: 0 1 auto;
+  margin-right: auto;
+}
+html .appbar .appbar-name [data-testid='data-source'] {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+html .appbar .appbar-space,
+html .appbar .kind-key ~ .appbar-space {
+  flex: none;
+  margin-left: 10px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+html .appbar .appbar-space b {
+  font-weight: 600;
+  color: var(--ink);
+}
+html .appbar .appbar-setup {
+  flex: none;
+  height: 28px;
+  margin-left: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  transition:
+    background var(--dur-quick) var(--ease-glide),
+    border-color var(--dur-quick) var(--ease-glide),
+    transform var(--dur-instant) var(--ease-glide);
+}
+html .appbar .appbar-setup:hover {
+  background: var(--fill-soft);
+  border-color: #b3b9c4;
+}
+/* "Take the tour", once the tour is hidden: a quiet blue link beside the outlined control */
+html .appbar .appbar-setup.appbar-tour {
+  border-color: transparent;
+  background: transparent;
+  color: var(--blue-ink);
+}
+html .appbar .appbar-setup.appbar-tour:hover {
+  background: var(--blue-soft);
+  border-color: transparent;
+}
+@media (max-width: 720px) {
+  html .appbar .appbar-space {
+    display: none;
+  }
+}
+
 /* main.tsx: Forge didn't say where the app is running */
 .boot-error {
   margin: 16px;

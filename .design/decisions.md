@@ -103,3 +103,10 @@
 - **Skipped:** closing the last of the panel's foot with more padding. With two open and one resolved request about 90px stay free at the foot of the panel; filler would be the only other way to close it.
 - **Local preview:** the guide reads room notes only inside Forge, so the shots say "Room notes 0" while the map's Kitchen label shows the sample note icon. Not checked on the real site in this lane.
 - **Shots:** `.design/variants/round2/before/` and `.design/variants/round2/after/` (guide, guide-all, guide-760).
+
+## 2026-12-05 · queue-chrome
+- **Shipped:** B (single-critic: claude-fable-5-2→B)
+- **Deciding:** The tour strip and app bar above the Office Map queue page's 3D map, after step 1 was clicked. Owner wants: senior-designer polish, more eye-catching while professional, at home in Jira; map should start as high as possible. A = numbered steps on soft pills with a progress line; at 1040 (Jira's real frame) all step names stay and the helper sentence takes a second row. B = same as A but at 1040 only the steps in play keep their names so the strip stays ONE row. C = stations on one continuous drafting rail, no pills. Pick the one to ship; judge 1040 hardest, then 1440, then the phone.
+- **Why:** Ship B: it is the only variant that keeps one clean row and the highest map at Jira's 1040 frame. Borrow C's filled check and continuous rail for more presence.
+- **Sheet:** .design/sheets/queue-chrome/sheet.html
+- **Applied / skipped (lane C):** B shipped with C's solid blue check and an unbroken line between unnamed stations; names of stations 3-5 show on hover/focus; a name wipes open as its step comes into play. Skipped: cutting the helper to one line (two lines fit the 44px row; the copy is the tour's honest wording), and "clipped text" faults, which are the visually hidden labels. The ghost row behind the list footer is the queue lane's. The kind legend left the app bar for the map bar's key (icons, wide maps only).
