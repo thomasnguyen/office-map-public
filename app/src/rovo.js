@@ -7,7 +7,7 @@
 // Written against injected calls so test/rovo.test.mjs runs it on a fake Jira, Confluence and note store.
 import { APP_PROPERTY_KEY, LOCATION_PROPERTY, SAMPLE_PROPERTY, categoryOfIssue, parsePanelProperty } from '../shared/portal.js'
 import { CATEGORY_LABEL, CATEGORY_NOUN, FLOOR_NAMES, ROOMS, currentPlan, categoryOf, floorOf, roomById, roomCentre, roomName, roomsIn, stackedRooms } from '../shared/office.js'
-import { WINDOW_DAYS, computeInsights } from '../shared/insights.js'
+import { WINDOW_DAYS, computeInsights, repeatTotal } from '../shared/insights.js'
 import { extraFields, extraSummary, extraValues } from '../shared/requestForm.js'
 import { placeOnMap } from './placeOnMap.js'
 
@@ -142,7 +142,7 @@ export function officeAgent({ jira, confluence, notes, accountId, projectKey = D
   const insightOut = (i) => ({
     where: `${roomName(i.room)}${i.stacked ? ` and ${roomName(i.stacked.room)} directly ${i.stacked.room.floor < i.room.floor ? 'below' : 'above'}` : ''}`,
     kind: CATEGORY_LABEL[i.category],
-    requests: i.count + (i.stacked?.count ?? 0),
+    requests: repeatTotal(i),
     detail: i.meta,
     worthChecking: i.hint,
     id: i.id,

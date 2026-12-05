@@ -401,6 +401,30 @@
       "card": ["Preview", "Sample data, no install."],
       "caption": "The public preview: sample data, no install, and a bar that says so.",
       "size": "960x600"
+    },
+    {
+      "n": 40,
+      "name": "agent-land",
+      "loop": true,
+      "target": "site",
+      "steps": ["queue", "nav", "top", "tour:hide", "fold", "agent:hold", "floor:1", "floor:2", "wait:1800"],
+      "acts": ["cue:land:l2-bath:held:once", "beat:4400"],
+      "ms": 5000,
+      "size": "1100x720",
+      "card": ["Office Map agent", "A plain-text request lands on its room by itself."],
+      "caption": "\"The sink upstairs is leaking again\", from the help center: the agent pins it to Level 2 Bathrooms and it lands on the open queue."
+    },
+    {
+      "n": 41,
+      "name": "agent-tour",
+      "loop": true,
+      "target": "site",
+      "steps": ["queue", "nav", "top", "tour:hide", "fold", "floor:2", "wait:1800"],
+      "acts": ["cue:tour:l2-bath,l2-open", "beat:4600"],
+      "ms": 5000,
+      "size": "1100x720",
+      "card": ["Office Map agent", "Ask about a floor, and the map shows you the rooms."],
+      "caption": "Asked \"What's going on upstairs?\", the agent names rooms and the map visits each: the stacked bathrooms, then the open office."
     }
   ],
   "gallery": ["repeat-pipe", "queue-in-jira", "help-center", "room-note", "resolve-note", "rovo", "rovo-repeat", "ask-office-map", "automation-note", "confluence-guide", "place-on-map", "repeat-list", "floor-plan-traced", "floor-lift", "jql", "try-it", "create-space", "tour", "preview"]

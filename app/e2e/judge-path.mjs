@@ -30,7 +30,7 @@
 // Exits 0 with no shots if there's no saved login yet (run save-session.mjs first).
 //
 //   node app/e2e/judge-path.mjs --out <dir> [--site dev|demo] [--project FAC] [--url <page>]
-//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo] [--space] [--tour] [--home] [--agent-places] [--agent-live]
+//                               [--auth <file>] [--headed] [--strict] [--timeout <ms>] [--sample-office] [--portal] [--notes] [--rovo] [--space] [--tour] [--home] [--agent-places] [--agent-live] [--agent-beat]
 //
 // --strict also fails on console errors from Jira's own page, not only from the Office Map frame.
 import { chromium, request } from 'playwright'
@@ -44,7 +44,7 @@ import { runAgentPlaces } from './agent-places-path.mjs'
 import { runTour } from './tour-path.mjs'
 
 const args = parseArgs(process.argv.slice(2), {
-  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool', space: 'bool', tour: 'bool', home: 'bool', 'agent-places': 'bool', 'agent-live': 'bool',
+  out: 'str', site: 'str', project: 'str', url: 'str', auth: 'str', headed: 'bool', strict: 'bool', timeout: 'str', 'sample-office': 'bool', portal: 'bool', notes: 'bool', rovo: 'bool', space: 'bool', tour: 'bool', home: 'bool', 'agent-places': 'bool', 'agent-live': 'bool', 'agent-beat': 'bool',
 })
 if (!args.out) { console.error('usage: judge-path.mjs --out <dir> [--site dev|demo]'); process.exit(2) }
 const outDir = resolve(args.out)
@@ -150,7 +150,22 @@ async function findFrameWith(selector) {
   throw new Error(`nothing matching ${selector} in any frame after ${timeout} ms`)
 }
 
-if (args['agent-live']) {
+if (args['agent-beat']) {
+  // lane 46: the whole agent beat (drive.mjs agent:beat): the land on the open page, the note, "What's going on
+  // upstairs?" and its tour, all with the request still there, so the chat's count and the pipe's must be one number;
+  // then the request is deleted by key. Shots in <out>/46-beat/. e2e/agent-beat.mjs adds the lock and the census.
+  console.log(`Judge path, the agent beat: ${new URL(target).origin}`)
+  await step('agent-beat', async () => {
+    const { execFileSync } = await import('node:child_process')
+    const drive = new URL('./drive.mjs', import.meta.url).pathname
+    const dir = resolve(outDir, '46-beat')
+    const out = execFileSync(process.execPath, [drive, '--site', args.site ?? 'demo', '--project', args.project ?? 'FAC', '--auth', authFile, '--gpu', 'queue', 'wait:4000', `agent:beat:${dir}`], { encoding: 'utf8', timeout: 300_000 })
+    console.log(out.trim())
+    agentLive = JSON.parse(readFileSync(resolve(dir, 'live.json'), 'utf8'))
+    if (agentLive.landedAfter == null || !agentLive.deleted) throw new Error('the request did not land on the open page, or was not deleted')
+    if (agentLive.chatCount !== agentLive.pipeCount) throw new Error(`the chat says ${agentLive.chatCount}, the map ${agentLive.pipeCount}`)
+  })
+} else if (args['agent-live']) {
   // lane 45: the queue page already open, a plain-text Sample request lands on it with no reload, its card shows the
   // agent's note, and "What's going on upstairs?" tours the rooms. drive.mjs does the steps (agent:live, ask:), one
   // browser; the request is deleted by key. Load the sample office first for the repeat-problem note.

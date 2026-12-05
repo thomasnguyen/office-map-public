@@ -34,6 +34,9 @@ export const useAgentLive = create<Live>((set, get) => ({
   },
 }))
 
+/** the keys the last check saw, to notice one deleted since (lane 46) */
+let seen: string[] = []
+
 async function tick() {
   const s = useStore.getState()
   // not while something else is changing the list (placing a pin, a sample load) or before the first read
@@ -41,7 +44,8 @@ async function tick() {
   const recent = await fetchRecent(jiraFetch, s.projectKey)
   const placed = Object.fromEntries(recent.filter((r) => r.agent).map((r) => [r.key, r.agent!]))
   if (Object.keys(placed).length) useAgentLive.setState((l) => ({ placed: { ...l.placed, ...placed } }))
-  const { reload, lands } = arrivals(useStore.getState().tickets, recent)
+  const { reload, lands } = arrivals(useStore.getState().tickets, recent, seen)
+  seen = recent.map((r) => r.key)
   if (!reload) return
   // the request goes into the store first, then the cue, and nothing after it (lane 44's note)
   await useStore.getState().loadRequests(false, true)

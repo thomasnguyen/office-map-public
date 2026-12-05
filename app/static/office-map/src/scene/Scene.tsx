@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { FLOOR_GAP, FLOOR_NAMES, PLAN_D, PLAN_W, ROOMS, WALL_H, roomAt, toWorldX, toWorldZ, type Room } from '../data/office'
 import { CATEGORIES } from '../data/tickets'
-import { computeInsights, type Insight } from '../insights'
+import { computeInsights, repeatRequests, type Insight } from '../insights'
 import { noteFor, useStore } from '../store'
 import { RoomNote } from '../ui/Note'
 import { AgentCuePlayer, AgentLand, AgentStop, AgentTourChip } from './AgentCue'
@@ -685,9 +685,8 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
   const z = toWorldZ((Math.max(a.z0, b.z0) + Math.min(a.z1, b.z1)) / 2)
   const landings = useMemo(
     () =>
-      tickets
-        .filter((t) => (t.roomId === a.id || t.roomId === b.id) && t.category === insight.category && t.daysAgo <= 90)
-        .map((t) => (drops[t.key] ?? 0) + DROP_MS),
+      // the same requests the chat counts (shared/insights.js), so the pipe's number is the chat's number
+      repeatRequests(tickets, insight).map((t) => (drops[t.key] ?? 0) + DROP_MS),
     [tickets, drops, a.id, b.id, insight.category],
   )
   const progress = useRef(0)

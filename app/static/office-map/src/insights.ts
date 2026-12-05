@@ -4,9 +4,10 @@
 import { FLOOR_NAMES, ROOMS, roomById, stackedRooms, type Room } from './data/office'
 import { CATEGORIES, type Category, type Ticket } from './data/tickets'
 
-export const WINDOW_DAYS = 90
-/** this many tickets of one kind in one room within the window counts as a repeat problem */
-export const REPEAT_MIN = 3
+import { REPEAT_MIN, WINDOW_DAYS, repeatGroups, repeatRequests, repeatTotal } from '../../../shared/insights.js'
+
+/** three or more tickets of one kind in one room within WINDOW_DAYS counts as a repeat problem */
+export { REPEAT_MIN, WINDOW_DAYS, repeatRequests, repeatTotal }
 
 export interface Insight {
   id: string
@@ -38,35 +39,12 @@ export function roomHeat(tickets: Ticket[], roomId: string, history: boolean): n
 }
 
 export function computeInsights(tickets: Ticket[]): Insight[] {
-  const recent = tickets.filter((t) => t.daysAgo <= WINDOW_DAYS && t.roomId)
-  const out: Insight[] = []
-  for (const room of ROOMS) {
-    const byCat = new Map<Category, number>()
-    for (const t of recent) if (t.roomId === room.id) byCat.set(t.category, (byCat.get(t.category) ?? 0) + 1)
-    for (const [category, count] of byCat) {
-      // "Other" is whatever the colour guess couldn't place: not one kind of problem, so never a repeat
-      if (count < REPEAT_MIN || category === 'other') continue
-      let stacked: Insight['stacked'] = null
-      for (const other of stackedRooms(room)) {
-        const n = recent.filter((t) => t.roomId === other.id && t.category === category).length
-        if (n > 0 && (!stacked || n > stacked.count)) stacked = { room: other, count: n }
-      }
-      const short = `L${room.floor} ${room.name}`
-      let meta = `${count} ${CATEGORIES[category].noun} requests in ${WINDOW_DAYS} days`
-      if (stacked) meta += ` · ${stacked.count} more directly ${stacked.room.floor < room.floor ? 'below' : 'above'}`
-      out.push({
-        id: `${room.id}:${category}`,
-        room,
-        category,
-        count,
-        stacked,
-        title: short,
-        meta,
-        hint: (stacked && STACKED_HINT[category]) || HINT[category],
-      })
-    }
-  }
-  return out.sort((a, b) => b.count + (b.stacked?.count ?? 0) - (a.count + (a.stacked?.count ?? 0)))
+  // the rule and the count are shared/insights.js's (lane 46): the chat, Rovo and this map say the same number
+  return repeatGroups(tickets, ROOMS, stackedRooms).map(({ room, category, count, stacked }) => {
+    let meta = `${count} ${CATEGORIES[category].noun} requests in ${WINDOW_DAYS} days`
+    if (stacked) meta += ` · ${stacked.count} more directly ${stacked.room.floor < room.floor ? 'below' : 'above'}`
+    return { id: `${room.id}:${category}`, room, category, count, stacked, title: `L${room.floor} ${room.name}`, meta, hint: (stacked && STACKED_HINT[category]) || HINT[category] }
+  })
 }
 
 export function openDuplicate(tickets: Ticket[], roomId: string, category: Category): Ticket | undefined {

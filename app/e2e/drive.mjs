@@ -39,6 +39,14 @@
 //   agent:live:<dir>        WRITES (lane 45): the same raise, with the queue page already open: shoots the page every second
 //                           until the agent's pin lands on it with no reload, opens the request's card for the agent's
 //                           note (om-agent-note), shoots it, deletes the request by key. <dir>/live.json has the times
+//   agent:beat:<dir>        WRITES (lane 46): agent:live, then with the request still there, asks the chat "What's going on
+//                           upstairs?" and shoots the tour, checks the chat's repeat-problem count is the map's, then deletes
+//                           the request by key. Every shot passes snap:'s email check. <dir>/beat-*.png, live.json
+//                           (e2e/agent-beat.mjs runs it under the env lock with a census before and after)
+//   agent:hold              WRITES (lane 46): agent:live's raise on the open queue page, waits for the agent's pin to land on
+//                           it, and keeps the request until the chain ends (pass or fail), then deletes it by key. Its key
+//                           stands in for "held" in a later cue: (cue:land:l2-bath:held:once), so a Devpost loop replays a
+//                           landing the agent really made, on a Sample request
 //   automation              open the space's Automation list, find "Office Map agent: note on new requests", print its state
 //   office:open             queue page: open "Set up your office" (the room builder), read-only until you save
 //   office:setup            WRITES: draw the test office in the builder (one floor, 16 m x 10 m, five rooms, three
@@ -107,6 +115,7 @@ import { queuePageUrl, DEFAULT_AUTH, readLocation, restoreLocation, LOCATION_PRO
 import { GPU_ARGS, PROBE, measure } from './perf.mjs'
 import { runAgentPlaces } from './agent-places-path.mjs'
 
+const BEAT_QUESTION = "What's going on upstairs?"
 const CATEGORY_LABELS = { hvac: 'Heating & cooling', plumbing: 'Plumbing', electrical: 'Electrical', cleaning: 'Cleaning', av: 'AV & screens', furniture: 'Furniture', other: 'Other' }
 /**
  * loop: draws its own pointer, because a headless page has none. Every frame passes mouse moves and presses up to the
@@ -235,7 +244,9 @@ export function parseAction(s) {
   switch (name) {
     case 'agent':
       if (arg.startsWith('live:') && arg.length > 5) return { name, live: resolve(arg.slice(5)) }
-      if (arg !== 'place') throw new Error(`agent:place or agent:live:<dir>, got ${s}`)
+      if (arg.startsWith('beat:') && arg.length > 5) return { name, live: resolve(arg.slice(5)), beat: true }
+      if (arg === 'hold') return { name, hold: true }
+      if (arg !== 'place') throw new Error(`agent:place, agent:live:<dir> or agent:beat:<dir>, got ${s}`)
       return { name }
     case 'queue': case 'portal': case 'list': case 'automation': case 'nav': case 'top': case 'addme': return { name }
     case 'floor':
@@ -432,9 +443,15 @@ async function main() {
    * every second until the agent's pin has landed with no reload; then open its card for the agent's note, shoot
    * it, and delete the request by key. Writes <dir>/live-<s>s.png (seconds from the raise), note.png, live.json.
    */
-  async function agentLive(dir) {
+  async function agentLive(dir, question = null) {
     await needQueue()
     mkdirSync(dir, { recursive: true })
+    // agent:beat: every picture passes snap:'s check (no email, no site name), and is named for its step
+    const shoot = async (name) => {
+      if (question) await privacyCheck()
+      await page.screenshot({ path: resolve(dir, name) })
+    }
+    if (question) await shoot('beat-0-queue.png')
     const list = app.locator('[data-testid="om-queue-list"]')
     const before = await list.getAttribute('data-live-last')
     let t0 = null
@@ -443,8 +460,8 @@ async function main() {
     const shooter = (async () => {
       while (!stop) {
         if (t0) {
-          const name = `live-${((Date.now() - t0) / 1000).toFixed(1).padStart(4, '0')}s.png`
-          await page.screenshot({ path: resolve(dir, name) })
+          const name = `${question ? 'beat-1-' : ''}live-${((Date.now() - t0) / 1000).toFixed(1).padStart(4, '0')}s.png`
+          await shoot(name)
           shots.push(name)
         }
         await page.waitForTimeout(t0 ? 1000 : 100)
@@ -478,18 +495,107 @@ async function main() {
         await app.locator(`.queue li[data-key="${res.key}"]`).click()
         await app.locator('[data-testid="om-agent-note"]').waitFor({ timeout: 15_000 })
         await page.waitForTimeout(600)
-        await page.screenshot({ path: resolve(dir, 'note-typing.png') })
+        await shoot(question ? 'beat-2-note-typing.png' : 'note-typing.png')
         await app.locator('[data-testid="om-agent-note"][data-typing="no"]').waitFor({ timeout: 15_000 }).catch(() => {})
         await page.waitForTimeout(400)
-        await page.screenshot({ path: resolve(dir, 'note.png') })
+        await shoot(question ? 'beat-2-note.png' : 'note.png')
         out.note = (await app.locator('[data-testid="om-agent-note"]').innerText()).replace(/\s+/g, ' ').trim()
+        if (question) await beatTour(dir, question, out, shoot)
       },
     })
     Object.assign(out, { location: r.location, comments: r.comments, deleted: r.deleted, url: page.url() })
     writeFileSync(resolve(dir, 'live.json'), JSON.stringify(out, null, 2))
     if (!r.deleted) throw new Error(`agent:live: ${r.key} was NOT deleted`)
     if (out.landedAfter == null) throw new Error('agent:live: no landing on the open page')
+    if (question) return `WROTE agent:beat: ${r.key} pinned after ${r.seconds} s, landed ${out.landedAfter} s after the raise; note: "${(out.note ?? '').slice(0, 80)}"; asked "${question}": ${out.tourStops} tour stops, the chat says ${out.chatCount} and the pipe ${out.pipeCount}; deleted`
     return `WROTE agent:live: ${r.key} pinned after ${r.seconds} s, landed on the open page ${out.landedAfter} s after the raise (no reload), ${shots.length} shots; note card: "${(out.note ?? '').slice(0, 100)}"; deleted`
+  }
+  /** agent:hold: the raise runs on in the background; the chain's end lets it go on to the delete */
+  let held = null
+  async function agentHold() {
+    await needQueue()
+    const list = app.locator('[data-testid="om-queue-list"]')
+    let release
+    const gate = new Promise((go) => (release = go))
+    let landed
+    const ready = new Promise((go, no) => (landed = { go, no }))
+    held = { key: null, release, done: null }
+    held.done = runAgentPlaces({
+      origin,
+      authFile: flags.auth,
+      project: flags.project,
+      log: () => {},
+      onRaised: (key) => (held.key = key),
+      whilePlaced: async (res) => {
+        try {
+          const until = Date.now() + 30_000
+          while (Date.now() < until && !((await list.getAttribute('data-live-last')) ?? '').startsWith(`${res.key}@`)) await page.waitForTimeout(250)
+          if (!((await list.getAttribute('data-live-last')) ?? '').startsWith(`${res.key}@`)) throw new Error(`agent:hold: the open page never landed ${res.key}`)
+          await page.waitForTimeout(9000) // the live landing plays out (with the glass view, about 8.3 s)
+          landed.go(res)
+        } catch (e) {
+          landed.no(e)
+        }
+        await gate
+      },
+    }).catch((e) => (landed.no(e), { error: e }))
+    const res = await ready
+    return `WROTE agent:hold: ${res.key} pinned to ${res.location?.roomId} by the agent after ${res.seconds} s, landed on the open page; held until the chain ends`
+  }
+  /** Ask Office Map's chat a question on the queue page and wait for the answer; returns the answer's first paragraph. */
+  async function askChat(text) {
+    await needQueue()
+    if (!(await app.locator('[data-testid="agent-panel"]').count())) {
+      await app.locator('[data-testid="agent-open"]').click()
+      await app.locator('[data-testid="agent-panel"]').waitFor({ timeout: 10_000 })
+      await beat(400)
+    }
+    const input = app.locator('[data-testid="agent-input"]')
+    await input.click()
+    await input.pressSequentially(text, { delay: 45 })
+    await beat(250)
+    await input.press('Enter')
+    await app.locator('[data-testid="agent-panel"][data-busy="no"] [data-testid="agent-reply"]').first().waitFor({ timeout: 90_000 })
+    return (await app.locator('[data-testid="agent-reply"]').last().locator('p').first().textContent()).trim()
+  }
+  /**
+   * Lane 46, the rest of the beat, while the agent's request is still on the site: ask the chat, shoot the answer and
+   * every tour stop, and read the chat's count and the pipe's count on the glass view (they must be one number).
+   */
+  async function beatTour(dir, question, out, shoot) {
+    await app.locator('[data-testid="room-panel"] button.close').click().catch(() => {})
+    await sleep(700)
+    const answer = await askChat(question)
+    out.question = question
+    out.answer = answer
+    const chatCount = answer.match(/Worth a look: (\d+) /)?.[1]
+    await shoot('beat-3-answer.png')
+    const tour = app.locator('[data-testid="om-agent-tour"]')
+    const stops = []
+    let pipe = null
+    const until = Date.now() + 25_000
+    let seenTour = false
+    while (Date.now() < until) {
+      const text = (await tour.isVisible().catch(() => false)) ? (await tour.innerText().catch(() => '')).replace(/\s+/g, ' ').trim() : ''
+      if (text) seenTour = true
+      else if (seenTour) break
+      const n = Number(await app.locator('.pipe-count').first().textContent({ timeout: 300 }).catch(() => NaN))
+      if (Number.isFinite(n) && n > 0) pipe = Math.max(pipe ?? 0, n)
+      const stop = text.match(/ (\d+) of (\d+)/)?.[1]
+      if (stop && !stops.includes(stop)) {
+        stops.push(stop)
+        await sleep(stops.length === 1 ? 1600 : 700) // the glass view's pipe counts up on the first stop
+        const n2 = Number(await app.locator('.pipe-count').first().textContent({ timeout: 300 }).catch(() => NaN))
+        if (Number.isFinite(n2) && n2 > 0) pipe = Math.max(pipe ?? 0, n2)
+        await shoot(`beat-4-tour-${stop}.png`)
+      }
+      await sleep(150)
+    }
+    await sleep(1200)
+    await shoot('beat-5-after.png')
+    Object.assign(out, { tourStops: stops.length, chatCount: chatCount ? Number(chatCount) : null, pipeCount: pipe })
+    if (!seenTour) throw new Error('agent:beat: the chat answered but the map did not tour')
+    if (out.chatCount != null && pipe != null && out.chatCount !== pipe) throw new Error(`agent:beat: the chat says ${out.chatCount} requests, the map's pipe says ${pipe}`)
   }
   async function clickRoom(room, banner) {
     const canvas = app.locator('canvas').first()
@@ -827,7 +933,8 @@ async function main() {
         return `WROTE addme: ${(await app.locator('[data-testid="portal-joined"] .dup-h').textContent()).trim()} (checked: Jira lists you among ${parts.values.length} participant(s))`
       }
       case 'agent': {
-        if (a.live) return agentLive(a.live)
+        if (a.live) return agentLive(a.live, a.beat ? BEAT_QUESTION : null)
+        if (a.hold) return agentHold()
         const r = await runAgentPlaces({ origin, authFile: flags.auth, project: flags.project, log: () => {} })
         if (r.location?.placedBy !== 'agent') throw new Error(`agent:place: ${r.key} wasn't placed by the agent in time${r.deleted ? ' (deleted)' : ''}`)
         return `WROTE agent:place: ${r.key} pinned to ${r.location.roomId} after ${r.seconds} s (${r.location.reason})${r.comments?.[0] ? `; note${r.comments[0].internal ? ' (internal)' : ''}: ${r.comments[0].text}` : '; no note'}; ${r.deleted ? 'deleted' : 'NOT deleted'}`
@@ -1303,7 +1410,9 @@ async function main() {
       }
       case 'cue': {
         await needQueue()
-        const ok = await app.evaluate((spec) => window.__officeMapCue?.(spec), a.spec)
+        if (/(^|:)held(:|$)/.test(a.spec) && !held?.key) throw new Error('cue: "held" needs agent:hold earlier in the chain')
+        const spec = a.spec.replace(/(^|:)held(?=:|$)/, `$1${held?.key}`)
+        const ok = await app.evaluate((spec) => window.__officeMapCue?.(spec), spec)
         if (!ok) throw new Error(`cue: the map didn't take ${a.spec} (an unknown room, or a build without brief 44)`)
         return `cue: ${a.spec}`
       }
@@ -1355,21 +1464,8 @@ async function main() {
         } else for (let i = 1; i <= n; i++) { await step(i); await sleep(30) }
         return `scroll: ${a.px} px over ${a.ms} ms`
       }
-      case 'ask': {
-        await needQueue()
-        if (!(await app.locator('[data-testid="agent-panel"]').count())) {
-          await app.locator('[data-testid="agent-open"]').click()
-          await app.locator('[data-testid="agent-panel"]').waitFor({ timeout: 10_000 })
-          await beat(400)
-        }
-        const input = app.locator('[data-testid="agent-input"]')
-        await input.click()
-        await input.pressSequentially(a.text, { delay: 45 })
-        await beat(250)
-        await input.press('Enter')
-        await app.locator('[data-testid="agent-panel"][data-busy="no"] [data-testid="agent-reply"]').first().waitFor({ timeout: 90_000 })
-        return `ask: "${a.text}"; it answered: "${(await app.locator('[data-testid="agent-reply"] p').first().textContent()).trim().slice(0, 120)}"`
-      }
+      case 'ask':
+        return `ask: "${a.text}"; it answered: "${(await askChat(a.text)).slice(0, 120)}"`
       case 'bare':
         await needQueue()
         await app.addStyleTag({ content: '[data-testid="repeat-problems"],[data-testid="agent-open"],[data-testid="om-floor-tabs"],.floorbar,.queue{visibility:hidden!important}' })
@@ -1457,6 +1553,16 @@ async function main() {
   if (rec) {
     try { const f = filming; filming = null; const said = await f; if (code === 0) console.log(`ok   ${said}`) } catch (e) { console.error(`FAIL loop: ${e.message.split('\n')[0]}`); code = 1 }
     rec = null
+  }
+  // agent:hold's request goes, by key, whatever stopped the chain
+  if (held) {
+    held.release()
+    const r = await held.done
+    if (r?.deleted) console.log(`ok   deleted the held request ${r.key}`)
+    else {
+      console.error(`FAIL agent:hold: ${held.key ?? 'the request'} was NOT deleted${r?.error ? ` (${r.error.message})` : ''}; delete it by key`)
+      code = 1
+    }
   }
   // put back what place: changed under --restore, last first, even after a failed action
   for (const [key, saved] of toRestore.reverse()) {

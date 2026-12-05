@@ -1,0 +1,5 @@
+Judge path, the agent beat: https://one-atlas-mxlo.atlassian.net
+ok   queue page: Facilities requests from Jira · 25 sample
+ok   waited 4000 ms
+ok   WROTE agent:beat: FAC-1686 pinned after 8.5 s, landed 11.9 s after the raise; note: "Office Map agent INTERNAL NOTE 7th plumbing request in Level 2 Bathrooms in 90 d"; asked "What's going on upstairs?": 4 tour stops, the chat says 9 and the pipe 9; deleted
+PASS: 0 screenshots in factory/state/lanes/46-agent-shoot/app/proof/46-judge-path, 0 failed steps, 0 failing console errors
