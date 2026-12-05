@@ -89,7 +89,6 @@
   margin-top: 8px;
   padding: 8px 10px 9px;
   border: 1px solid var(--line);
-  border-left: 3px solid #8270db;
   border-radius: 6px;
   background: #faf9ff;
   font-size: 12.5px;
@@ -138,3 +137,219 @@
   cursor: pointer;
 }
 .ag-tour:hover { background: #ece8ff; }
+
+/* ===== design pass (sheet: .design/sheets/agent-overlays/sheet.png): the agent as a colleague in Jira's squared language.
+   The spark sits in a lilac disc, starters are chips that hug their text, cards are white with a hairline,
+   and the tour button is the agent's own colour. Motion is transform and opacity only.
+   The queue page restyles the chat from ui/queue-page.css with `.body .ag-*`; these rules are doubled
+   (.ag-panel.ag-panel) so the pass holds there too. The launcher, the panel's surface, the close button and
+   the composer stay with the page. ===== */
+.ag-panel button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+@keyframes agc-rise {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* header: the spark in a lilac disc, a confident title */
+.ag-panel.ag-panel .ag-head { gap: 10px; padding: 12px 10px 12px 14px; }
+.ag-panel.ag-panel .ag-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f3f0ff;
+  color: #6e5dc6;
+}
+.ag-panel.ag-panel .ag-title { line-height: 1.3; min-width: 0; }
+.ag-panel.ag-panel .ag-title b { font-size: 15px; font-weight: 650; letter-spacing: -0.005em; color: var(--ink); }
+.ag-panel.ag-panel .ag-title small { font-size: 11.5px; color: var(--ink-3); }
+/* ---------- body ---------- */
+.ag-panel.ag-panel .ag-body { padding: 14px; gap: 14px; }
+
+/* empty state: an opening line, then starter prompts as chips that hug their text and wrap */
+.ag-panel.ag-panel .ag-empty { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 7px 6px; }
+.ag-panel.ag-panel .ag-empty p {
+  flex: 0 0 100%;
+  margin: 2px 0 7px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.ag-panel.ag-panel .ag-chip {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid #dcd6f7;
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  line-height: 1.3;
+  text-align: left;
+  transition: transform var(--dur-instant) var(--ease-glide);
+}
+.ag-panel.ag-panel .ag-chip:hover { background: #f3f0ff; border-color: #8f7ee7; color: #5e4db2; }
+.ag-panel.ag-panel .ag-chip:active { transform: scale(0.97); }
+.ag-panel.ag-panel .ag-empty .ag-chip {
+  animation: agc-rise var(--dur-base) var(--ease-glide) backwards;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.ag-panel.ag-panel .ag-empty .ag-chip:nth-child(2) { --i: 1; }
+.ag-panel.ag-panel .ag-empty .ag-chip:nth-child(3) { --i: 2; }
+.ag-panel.ag-panel .ag-empty .ag-chip:nth-child(4) { --i: 3; }
+.ag-panel.ag-panel .ag-empty .ag-chip:nth-child(5) { --i: 4; }
+.ag-panel.ag-panel .ag-empty .ag-chip:nth-child(6) { --i: 5; }
+.ag-panel.ag-panel .ag-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* the conversation */
+.ag-panel.ag-panel .ag-user {
+  max-width: 82%;
+  padding: 8px 12px;
+  border-radius: 8px 8px 2px 8px;
+  background: var(--blue-soft);
+  color: var(--ink);
+  line-height: 1.4;
+  animation: agc-rise var(--dur-arrive) var(--ease-pop) backwards;
+}
+.ag-panel.ag-panel .ag-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: agc-rise var(--dur-arrive) var(--ease-pop) backwards;
+}
+.ag-panel.ag-panel .ag-agent p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+
+/* what it called, with the verb: reads are soft lilac, writes are outlined */
+.ag-panel.ag-panel .ag-actions { gap: 5px; }
+.ag-panel.ag-panel .ag-action {
+  padding: 4px 8px;
+  border-radius: 3px;
+  font-size: 10.5px;
+  background: #f3f0ff;
+  color: #5e4db2;
+}
+.ag-panel.ag-panel .ag-action i { opacity: 0.72; font-weight: 600; }
+.ag-panel.ag-panel .ag-action.write {
+  background: var(--panel);
+  color: #5e4db2;
+  box-shadow: inset 0 0 0 1px #b8acf0;
+}
+.ag-panel.ag-panel .ag-action.write i { opacity: 1; font-weight: 700; }
+
+/* show it on the map again: the agent's lilac with a purple hairline. A tour of four rooms wraps to four lines,
+   so it is a tinted row and not a solid block. */
+.ag-panel.ag-panel .ag-tour {
+  align-self: flex-start;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 0;
+  padding: 6px 11px 6px 9px;
+  border: 1px solid #dcd6f7;
+  border-radius: 4px;
+  background: #f6f4ff;
+  color: #5e4db2;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.45;
+  transition: transform var(--dur-instant) var(--ease-glide);
+}
+.ag-panel.ag-panel .ag-tour:hover { background: #ece8ff; border-color: #b8acf0; }
+.ag-panel.ag-panel .ag-tour:active { transform: scale(0.98); }
+.ag-panel.ag-panel .ag-tour svg { flex: none; margin-top: 3px; }
+
+/* lists */
+.ag-panel.ag-panel .ag-list { gap: 6px; }
+.ag-panel.ag-panel .ag-item {
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  gap: 3px;
+  line-height: 1.4;
+  transition: transform var(--dur-instant) var(--ease-glide);
+}
+.ag-panel.ag-panel .ag-item b { font-weight: 600; font-size: 13px; }
+.ag-panel.ag-panel .ag-item small { font-size: 12px; color: var(--ink-3); }
+.ag-panel.ag-panel .ag-item .ag-hint { color: var(--ink-2); }
+.ag-panel.ag-panel .ag-item:hover { border-color: var(--blue); background: var(--blue-soft); }
+.ag-panel.ag-panel .ag-item:active { transform: scale(0.985); }
+
+/* room memory: white card, green-grey border, tinted header row */
+.ag-panel.ag-panel .ag-note {
+  padding: 0 11px 9px;
+  gap: 0;
+  border: 1px solid var(--memory-line);
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+  line-height: 1.45;
+}
+.ag-panel.ag-panel .ag-note small {
+  display: block;
+  margin: 0 -11px 7px;
+  padding: 5px 11px;
+  background: var(--memory-head);
+  border-bottom: 1px solid var(--memory-line);
+  color: var(--memory);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.ag-panel.ag-panel .ag-brief { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 10px 12px 12px; }
+.ag-panel.ag-panel .ag-brief b { font-weight: 650; }
+.ag-panel.ag-panel .ag-brief pre { margin: 6px 0 10px; color: var(--ink-2); }
+
+/* confirm: the agent asking for an OK */
+.ag-panel.ag-panel .ag-confirm { border: 1px solid #d6cdfb; background: #faf8ff; border-radius: 8px; padding: 10px 12px 12px; }
+.ag-panel.ag-panel .ag-confirm-h { font-weight: 650; line-height: 1.4; }
+.ag-panel.ag-panel .ag-verb {
+  display: inline-block;
+  padding: 3px 7px;
+  margin-right: 5px;
+  border-radius: 3px;
+  background: var(--panel);
+  color: #5e4db2;
+  box-shadow: inset 0 0 0 1px #b8acf0;
+  vertical-align: 1px;
+}
+.ag-panel.ag-panel .ag-confirm-d { margin-top: 5px; color: var(--ink-2); line-height: 1.45; }
+.ag-panel.ag-panel .ag-confirm-b { gap: 8px; margin-top: 10px; }
+.ag-panel.ag-panel .ag-state { margin-top: 8px; color: var(--ink-3); font-weight: 600; }
+
+.ag-panel.ag-panel .ag-busy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+/* ---------- the agent's note in the room panel: a full hairline, no side stripe ---------- */
+.ag-notecard {
+  padding: 9px 11px 10px;
+  border: 1px solid #dcd6f7;
+  border-radius: 8px;
+  background: #faf9ff;
+}
+.ag-notecard .ag-notecard-h { gap: 7px; margin-bottom: 5px; }
+.ag-notecard .ag-notecard-h b { font-weight: 650; }
+.ag-notecard .ag-lozenge {
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: #f3f0ff;
+  color: #5e4db2;
+  box-shadow: inset 0 0 0 1px #dcd6f7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-panel.ag-panel .ag-user,
+  .ag-panel.ag-panel .ag-agent,
+  .ag-panel.ag-panel .ag-empty .ag-chip { animation: none; }
+  .ag-panel.ag-panel .ag-chip,
+  .ag-panel.ag-panel .ag-item,
+  .ag-panel.ag-panel .ag-tour { transition: none; }
+}
