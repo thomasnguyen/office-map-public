@@ -666,8 +666,8 @@ export function Builder() {
           <BuildingFields />
           <RoomList />
         </aside>
-        <main className="b-main">
-          <div className="b-toolbar">
+        <main className="b-main" data-testid="om-builder-canvas">
+          <div className="b-toolbar" data-testid="om-builder-toolbar">
             {plan.floors.length > 1 && (
               <div className="seg b-seg" role="tablist" aria-label="Floor">
                 {plan.floors.map((f) => (

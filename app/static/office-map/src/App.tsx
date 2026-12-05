@@ -40,7 +40,7 @@ function FloorBar() {
   const setHistory = useStore((s) => s.setHistory)
   return (
     <div className="floorbar">
-      <div className="seg" role="tablist" hidden={FLOORS.length < 2}>
+      <div className="seg" role="tablist" hidden={FLOORS.length < 2} data-testid="om-floor-tabs">
         {views().map((v) => (
           <button key={String(v.id)} role="tab" aria-selected={view === v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
             {v.label}
@@ -183,8 +183,8 @@ export function App() {
   // re-render when the office changes, so the data tags and floor tabs follow it
   useOfficeRev()
   return (
-    <div className="app" data-chrome="37.1" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
-      <header className="appbar">
+    <div className="app" data-testid="om-app-root" data-chrome="37.1" data-office={OFFICE_SOURCE} data-office-rooms={ROOMS.length}>
+      <header className="appbar" data-testid="om-app-bar">
         <AppIcon size={28} />
         <div className="appbar-name">
           {/* Jira prints the page's name right above the frame, so the bar leads with where the requests come from */}
@@ -205,7 +205,7 @@ export function App() {
       ) : (
         <div className="body">
           <Queue />
-          <main className="stage">
+          <main className="stage" data-testid="om-queue-stage">
             <Scene />
             <Insights />
             <PlaceBanner />

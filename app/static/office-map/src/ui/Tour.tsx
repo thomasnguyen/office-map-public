@@ -214,6 +214,7 @@ function Steps({ loading }: { loading: boolean }) {
             <button
               type="button"
               className="tour-step"
+              data-testid={`om-tour-step-${s.id}`}
               data-tour-step={s.id}
               data-done={ticked ? 'yes' : 'no'}
               data-next={next === s.id ? 'yes' : undefined}
