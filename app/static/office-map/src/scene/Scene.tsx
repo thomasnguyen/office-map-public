@@ -8,9 +8,11 @@ import { CATEGORIES } from '../data/tickets'
 import { computeInsights, type Insight } from '../insights'
 import { noteFor, useStore } from '../store'
 import { RoomNote } from '../ui/Note'
+import { AgentCuePlayer, AgentLand, AgentStop, AgentTourChip } from './AgentCue'
+import { useCueStage } from './cueStage'
 import { FloorModel } from './FloorModel'
 import { BOARD, Ground, RULER_FRONT } from './Ground'
-import { CAM_K, CAM_MS, DROP_MS, FOV, cast, clamp01, easeGlide, easeOut, lift, lively, pace, perf, presence, reducedMotion, roomsMoving, ruler, setLiftTarget, setPresence, shellMoving, stepLift, stepPresence, stepRooms, stepXray, stir, touched, wake, xray } from './motion'
+import { CAM_K, CAM_MS, DROP_MS, FOV, GLASS_WAIT_MS, cast, clamp01, easeFlight, easeGlide, easeOut, eye, flight, lift, lively, pace, perf, presence, reducedMotion, roomsMoving, ruler, setLiftTarget, setPresence, shellMoving, stepLift, stepPresence, stepRooms, stepXray, stir, touched, wake, xray } from './motion'
 import { NoteMarks } from './Notes'
 import { DraftPin, Pins } from './Pins'
 import { LabelLayer, useLabelLayer } from './labels'
@@ -68,6 +70,10 @@ function fitBox(box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, w: n
   return { D: hi, cx: (e.x0 + e.x1) / 2, cy: (e.y0 + e.y1) / 2, perPx: (2 * hi * T) / canvasH }
 }
 
+/** the agent's cues (brief 44): how much of the floor round a landing is in the picture, and where its views look from */
+const LAND_AROUND = 3.1
+const CUE_DIR = new THREE.Vector3(-0.2, 0.95, 0.74)
+
 /** room between the model and whatever it sits next to: a panel, a control, the map's edge */
 const INSET = 26
 
@@ -91,7 +97,7 @@ function CameraDirector() {
   // The app's own camera moves (a floor tab, a room, a panel opening) are timed here, not left to the controls'
   // spring: that spring is still creeping a second after the click, which is what read as lag on a floor switch.
   // A move takes CAM_MS, eases out from the first frame, and lands exactly. Dragging and the wheel stay the controls'.
-  const move = useRef<{ t0: number; from: Shot; to: Shot; a: THREE.Spherical; b: THREE.Spherical } | null>(null)
+  const move = useRef<{ t0: number; ms: number; soft: boolean; from: Shot; to: Shot; a: THREE.Spherical; b: THREE.Spherical } | null>(null)
   const here = (): Shot => {
     const c = ref.current!
     return { p: c.getPosition(new THREE.Vector3(), false), t: c.getTarget(new THREE.Vector3(), false), o: c.getFocalOffset(new THREE.Vector3(), false) }
@@ -112,7 +118,8 @@ function CameraDirector() {
       const b = new THREE.Spherical().setFromVector3(to.p.clone().sub(to.t))
       // turn the short way round
       b.theta = a.theta + ((((b.theta - a.theta + Math.PI) % TAU) + TAU) % TAU) - Math.PI
-      move.current = { t0: performance.now(), from, to, a, b }
+      // (while the agent shows something, a move is a flight: longer, and it eases in as well as out)
+      move.current = { t0: performance.now(), ms: flight.ms || CAM_MS, soft: flight.ms > 0, from, to, a, b }
     }
     wake()
   }
@@ -120,12 +127,12 @@ function CameraDirector() {
   useFrame(() => {
     const m = move.current
     if (!m || !ref.current) return
-    const t = (performance.now() - m.t0) / CAM_MS
+    const t = (performance.now() - m.t0) / m.ms
     if (t >= 1) {
       move.current = null
       put(m.to)
     } else {
-      const e = easeOut(t)
+      const e = m.soft ? easeFlight(t) : easeOut(t)
       sph.set(m.a.radius + (m.b.radius - m.a.radius) * e, m.a.phi + (m.b.phi - m.a.phi) * e, m.a.theta + (m.b.theta - m.a.theta) * e)
       mid.t.lerpVectors(m.from.t, m.to.t, e)
       mid.p.setFromSpherical(sph).add(mid.t)
@@ -138,12 +145,26 @@ function CameraDirector() {
   useEffect(() => {
     const c = ref.current
     if (!c) return
-    const stop = () => void (move.current = null)
+    const stop = () => {
+      move.current = null
+      // (and from whatever the agent was showing: brief 44)
+      eye.grabbed?.()
+    }
+    // the agent's tour goes back to where the camera was, a view turned by hand included
+    eye.capture = () => {
+      const at = move.current?.to ?? here()
+      return { shot: { p: at.p.clone(), t: at.t.clone(), o: at.o.clone() }, dist: dist.current }
+    }
+    eye.restore = (to, anim) => {
+      dist.current = to.dist
+      go(to.shot as Shot, anim)
+    }
     c.addEventListener('controlstart', stop)
     c.addEventListener('control', stop)
     return () => {
       c.removeEventListener('controlstart', stop)
       c.removeEventListener('control', stop)
+      eye.capture = eye.restore = null
     }
   }, [])
 
@@ -228,7 +249,9 @@ function CameraDirector() {
     const room = focus && !focus.side ? roomAt(floor, focus.x + PLAN_W / 2, focus.z + PLAN_D / 2) : undefined
     if (focus && room && aspect >= 1) {
       // one request comes a little closer than its whole room
-      const around = roomView ? 4.6 : 4.4
+      // (a stop on the agent's tour comes closer: the room is what is being shown)
+      const cue = useCueStage.getState()
+      const around = cue.stop ? 2.3 : roomView ? 4.6 : 4.4
       // the strip stops a little way past the outside walls: a corner room is framed with the rooms beside it and
       // a margin of mat, so it sits inside the picture and not jammed into its corner
       const edge = 0.9
@@ -237,7 +260,16 @@ function CameraDirector() {
         new THREE.Vector3(Math.min(PLAN_W / 2 + edge, toWorldX(room.x1) + around), focus.y + WALL_H + 0.9, Math.min(PLAN_D / 2 + edge, toWorldZ(room.z1) + around)),
       )
       const mid = new THREE.Vector3(toWorldX((room.x0 + room.x1) / 2), focus.y, toWorldZ((room.z0 + room.z1) / 2))
-      overview(box, mid, new THREE.Vector3(0.35, 0.95, 0.75), anim)
+      if (cue.land) {
+        // a request the agent just placed: a few metres round the spot itself, so the line, the pin and its label are the picture
+        const x = toWorldX(cue.land.x)
+        const z = toWorldZ(cue.land.z)
+        box.min.set(Math.max(-PLAN_W / 2 - edge, x - LAND_AROUND), focus.y - 0.2, Math.max(-PLAN_D / 2 - edge, z - LAND_AROUND))
+        box.max.set(Math.min(PLAN_W / 2 + edge, x + LAND_AROUND), focus.y + WALL_H + 0.9, Math.min(PLAN_D / 2 + edge, z + LAND_AROUND))
+        mid.set(x, focus.y, z)
+      }
+      // (the agent's views look in from the same side as the two-floor view, so going to glass and back is a short turn)
+      overview(box, mid, cue.land || cue.stop ? CUE_DIR : new THREE.Vector3(0.35, 0.95, 0.75), anim)
     } else if (focus) {
       const set = (px: number, py: number, pz: number, tx: number, ty: number, tz: number) => {
         dist.current = Math.hypot(px - tx, py - ty, pz - tz)
@@ -331,8 +363,10 @@ function Drivers({ columnOn, sun }: { columnOn: boolean; sun: RefObject<THREE.Di
     const on1 = view === 1 || view === 'all'
     const on2 = view === 2 || view === 'all'
     // one floor replacing the other in the same place: the new one waits for the old one to sink
-    setPresence(1, on1, presence[2].to === 1 && !on2)
-    setPresence(2, on2, presence[1].to === 1 && !on1)
+    // (a floor joining a stacked pair that is turning to glass comes in once the glass is there)
+    const late = columnOn ? GLASS_WAIT_MS : 0
+    setPresence(1, on1, presence[2].to === 1 && !on2, late)
+    setPresence(2, on2, presence[1].to === 1 && !on1, late)
     wake()
   }, [view])
   useEffect(() => {
@@ -627,7 +661,7 @@ function RoomFrame({ room, y, grow }: { room: Room; y: () => number; grow: () =>
 const roomOf = (id: string, a: Room, b: Room) => (a.id === id ? a : b)
 
 /** the payoff: a pipe draws itself from the room below to the room above, and counts the tickets as they land */
-function XrayPipe({ insight }: { insight: Insight }) {
+function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean }) {
   const labels = useLabelLayer()
   const pipe = useRef<THREE.Mesh>(null)
   const collarTop = useRef<THREE.Mesh>(null)
@@ -639,7 +673,10 @@ function XrayPipe({ insight }: { insight: Insight }) {
   const drops = useStore((s) => s.drops)
   const tickets = useStore((s) => s.tickets)
   const notes = useStore((s) => s.notes)
-  const t0 = useMemo(() => performance.now() + 700, [insight.id])
+  // (shown by the agent, the pair is only on stage for a few seconds: the pipe starts as soon as Level 2 has lifted)
+  const t0 = useMemo(() => performance.now() + (cue ? 420 : 700), [insight.id])
+  const halo = useRef<THREE.Mesh>(null)
+  const bead = useRef<THREE.Mesh>(null)
   const a = insight.room
   const b = insight.stacked!.room
   const upper = a.floor === 2 ? a : b
@@ -680,6 +717,19 @@ function XrayPipe({ insight }: { insight: Insight }) {
     }
     const on = p > 0.6 ? '1' : '0'
     for (const el of [label.current, tagA.current, tagB.current]) if (el) el.style.opacity = on
+    // the agent's cue: the drawn pipe glows, a soft sleeve of light that swells once, and a bead runs its length twice
+    if (cue && halo.current && bead.current) {
+      const q = reducedMotion ? 1 : clamp01((now - t0 - 380) / 1900)
+      const glow = p >= 1 ? 0.2 + 0.2 * Math.sin(Math.PI * Math.min(1, q * 1.6)) * (1 - q * 0.4) : 0.2 * p
+      halo.current.scale.y = h
+      halo.current.position.y = lift.y - h / 2
+      ;(halo.current.material as THREE.MeshBasicMaterial).opacity = glow
+      const run = (q * 2) % 1
+      bead.current.visible = !reducedMotion && q > 0 && q < 1
+      bead.current.position.y = lift.y * easeGlide(run)
+      ;(bead.current.material as THREE.MeshBasicMaterial).opacity = Math.sin(Math.PI * run)
+      if (q < 1) stir()
+    }
     // until the pipe is drawn and every counted pin has landed
     if (p < 1 || n < landings.length) stir()
   })
@@ -700,6 +750,18 @@ function XrayPipe({ insight }: { insight: Insight }) {
           <cylinderGeometry args={[0.055, 0.055, 1, 24]} />
           <meshBasicMaterial color={TEAL} depthTest={false} transparent opacity={0.96} />
         </mesh>
+        {cue && (
+          <>
+            <mesh ref={halo} renderOrder={9}>
+              <cylinderGeometry args={[0.2, 0.2, 1, 24, 1, true]} />
+              <meshBasicMaterial color="#19c2c2" depthTest={false} depthWrite={false} transparent opacity={0} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh ref={bead} renderOrder={12} visible={false}>
+              <sphereGeometry args={[0.13, 20, 14]} />
+              <meshBasicMaterial color="#d9fbfb" depthTest={false} depthWrite={false} transparent opacity={0} />
+            </mesh>
+          </>
+        )}
         <mesh ref={collarBase} position={[0, 0.03, 0]} renderOrder={11}>
           <cylinderGeometry args={[0.12, 0.12, 0.06, 32]} />
           <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
@@ -709,8 +771,9 @@ function XrayPipe({ insight }: { insight: Insight }) {
           <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
         </mesh>
         <Html portal={labels} position={[cardX, FLOOR_GAP * 0.5 + WALL_H * 0.5, cardZ]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
+          {/* (it and the two tags start hidden: they belong to the drawn pipe, and the frame loop brings them in with it) */}
           {/* the count is set straight on the mat: no card, so it reads as part of the picture and not as a widget beside it */}
-          <div ref={label} className="pipe-tag" data-testid="om-pipe-tag" style={{ marginLeft: 24, background: 'transparent', boxShadow: 'none', padding: 0, filter: 'drop-shadow(0 0 10px rgb(226 236 247)) drop-shadow(0 0 3px rgb(226 236 247))' }}>
+          <div ref={label} className="pipe-tag" data-testid="om-pipe-tag" style={{ opacity: 0, marginLeft: 24, background: 'transparent', boxShadow: 'none', padding: 0, filter: 'drop-shadow(0 0 10px rgb(226 236 247)) drop-shadow(0 0 3px rgb(226 236 247))' }}>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
               <span ref={count} className="pipe-count">
                 0
@@ -733,12 +796,12 @@ function XrayPipe({ insight }: { insight: Insight }) {
         )}
       </group>
       <Html portal={labels} position={[side, FLOOR_GAP + WALL_H * 0.5, front - 0.4]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
-        <div ref={tagA} className="stack-tag">
+        <div ref={tagA} className="stack-tag" style={{ opacity: 0 }}>
           {FLOOR_NAMES[upper.floor]} {upper.name} <b>{n(upper)}</b>
         </div>
       </Html>
       <Html portal={labels} position={[side, WALL_H * 0.5, front - 0.4]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
-        <div ref={tagB} className="stack-tag">
+        <div ref={tagB} className="stack-tag" style={{ opacity: 0 }}>
           {FLOOR_NAMES[lower.floor]} {lower.name} <b>{n(lower)}</b>
         </div>
       </Html>
@@ -762,6 +825,8 @@ function useLabelTidy(layer: RefObject<HTMLDivElement | null>) {
       const stage = el?.closest('.stage')
       if (!el || !stage) return
       const panels = [...stage.querySelectorAll(':scope > .insights, :scope > .room-panel, :scope > .dialog, :scope > .ag-panel')].map((p) => p.getBoundingClientRect()).filter((r) => r.width > 0)
+      // (the agent's "Placed by" label, while it shows, has the same right of way: brief 44)
+      for (const p of el.querySelectorAll<HTMLElement>('.agent-placed')) if (Number(p.style.opacity) > 0.3) panels.push(p.getBoundingClientRect())
       const map = el.getBoundingClientRect()
       for (const l of el.querySelectorAll<HTMLElement>('.room-label, .floor-tag')) {
         const r = l.getBoundingClientRect()
@@ -783,10 +848,13 @@ export function Scene() {
   const draft = useStore((s) => s.draft)
   const tickets = useStore((s) => s.tickets)
   const activeInsight = useStore((s) => s.activeInsight)
+  // the agent's cue can put a stacked pair on stage by itself, for a few seconds (brief 44)
+  const cuePair = useCueStage((s) => s.column)
   const insight = useMemo(() => {
+    if (cuePair && view === 'all') return cuePair
     const i = computeInsights(tickets).find((x) => x.id === activeInsight)
     return i && i.stacked && view === 'all' ? i : null
-  }, [tickets, activeInsight, view])
+  }, [tickets, activeInsight, view, cuePair])
   const column = useMemo(() => (insight ? new Set([insight.room.id, insight.stacked!.room.id]) : null), [insight])
   const showL1 = view === 1 || view === 'all'
   const showL2 = view === 2 || view === 'all'
@@ -848,7 +916,10 @@ export function Scene() {
           <Pins column={column} counted={insight?.category ?? null} />
           <NoteMarks column={column} />
           <DraftPin />
-          {insight && <XrayPipe key={insight.id} insight={insight} />}
+          {insight && <XrayPipe key={insight === cuePair ? `cue:${insight.id}` : insight.id} insight={insight} cue={insight === cuePair} />}
+          <AgentCuePlayer />
+          <AgentLand />
+          <AgentStop />
           <CameraDirector />
           <ScreenProbe />
           {quality !== 'low' && (
@@ -859,6 +930,7 @@ export function Scene() {
         </Canvas>
       </LabelLayer.Provider>
       <div ref={layer} className="label-layer" />
+      <AgentTourChip />
     </div>
   )
 }

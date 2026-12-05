@@ -85,6 +85,23 @@ export const CAM_MS = 380
 /** ease-out, moving from the first frame: a quarter of the way after 26 ms, nine tenths after 166 ms */
 export const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 4)
 
+// ---------- the agent's moments (brief 44) ----------
+
+/**
+ * While the agent shows something on the map, the camera's moves are flights you can follow, not UI transitions:
+ * this long each (0: the usual CAM_MS), easing in a little and landing softly.
+ */
+export const flight = { ms: 0 }
+/** in gently, out softly: half the time is three quarters of the way */
+export function easeFlight(t: number): number {
+  const s = clamp01(t)
+  const k = s * s * (3 - 2 * s)
+  return 1 - (1 - k) * (1 - k)
+}
+/** the camera's own handles, set by the camera while it is mounted: where it is now, and going back there */
+export type Eye = { shot: unknown; dist: number }
+export const eye: { capture: (() => Eye) | null; restore: ((to: Eye, anim: boolean) => void) | null; grabbed: (() => void) | null } = { capture: null, restore: null, grabbed: null }
+
 // ---------- room hover: the room under the pointer rises a few centimetres ----------
 
 export const HOVER_LIFT = 0.05
@@ -118,14 +135,23 @@ let risen = false
 type Presence = { v: number; from: number; to: number; t0: number }
 export const presence: Record<number, Presence> = { 1: { v: 0, from: 0, to: 0, t0: 0 }, 2: { v: 0, from: 0, to: 0, t0: 0 } }
 
-/** wait: start after the other floor has sunk, so two floors never stand in the same place */
-export function setPresence(floor: number, on: boolean, wait: boolean) {
+/**
+ * A floor that joins the two-floor glass view waits this long before it stands up: by then the office is glass
+ * (the x-ray is five sixths of the way), so the new floor never shows as a solid plate across the picture.
+ */
+export const GLASS_WAIT_MS = 320
+
+/**
+ * wait: start after the other floor has sunk, so two floors never stand in the same place.
+ * after: and this much later still (see GLASS_WAIT_MS).
+ */
+export function setPresence(floor: number, on: boolean, wait: boolean, after = 0) {
   const p = presence[floor]
   const to = on ? 1 : 0
   if (p.to === to) return
   p.from = p.v
   p.to = to
-  p.t0 = performance.now() + (on && wait ? WAIT_MS : 0)
+  p.t0 = performance.now() + (on && wait ? WAIT_MS : 0) + (on ? after : 0)
 }
 
 /**

@@ -84,3 +84,112 @@
 .portal .label-layer .floor-tag {
   display: none;
 }
+
+/* ---------- the agent's moments (brief 44) ---------- */
+
+/* "Placed by Office Map agent": a small white tag above the pin that just landed, with the agent's own mark.
+   The scene moves it (opacity and transform, every frame), so nothing here transitions. */
+.label-layer .agent-placed {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 560;
+  line-height: 18px;
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.97);
+  padding: 4px 11px 4px 7px;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px rgb(110 93 198 / 0.34),
+    0 6px 16px -4px rgb(54 40 130 / 0.3),
+    0 1px 2px rgb(9 30 66 / 0.12);
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+.agent-placed b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.agent-placed-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #fff;
+  background: #6e5dc6;
+}
+.agent-placed-mark svg {
+  width: 12px;
+  height: 12px;
+}
+.agent-placed-sample {
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  background: #f3f0ff;
+  color: #5e4db2;
+}
+
+/* where the agent's tour is: one quiet line along the top of the map */
+.agent-tour {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 14px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--ink-2);
+  background: rgb(255 255 255 / 0.97);
+  padding: 5px 6px 5px 8px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-float);
+  pointer-events: none;
+  animation: agent-tour-in var(--dur-arrive) var(--ease-glide) both;
+}
+.agent-tour b {
+  display: inline-block;
+  font-weight: 650;
+  color: var(--ink);
+  animation: agent-tour-name var(--dur-base) var(--ease-glide) both;
+}
+.agent-tour-n {
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #5e4db2;
+  background: #f3f0ff;
+}
+@keyframes agent-tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes agent-tour-name {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-tour,
+  .agent-tour b {
+    animation: none;
+  }
+}

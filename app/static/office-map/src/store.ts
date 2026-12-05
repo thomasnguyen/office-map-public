@@ -59,7 +59,19 @@ export interface Merge {
   t0: number
 }
 
+/**
+ * What the agent just did, for the map to show (brief 44). 'land': the agent placed a request; the camera goes to
+ * the room and the pin drops in, and `repeat` adds the two-floor glass view for a few seconds. 'tour': the agent
+ * answered about rooms; the camera visits each (room ids, in order) and comes back. The scene plays it and clears it.
+ */
+export type AgentCue =
+  | { kind: 'land'; key: string; roomId: string; floor: FloorId; repeat: boolean }
+  | { kind: 'tour'; stops: string[] }
+
 interface State {
+  agentCue: AgentCue | null
+  /** play it on the map; a cue still playing is replaced. The scene clears it when done */
+  playAgentCue: (cue: AgentCue) => void
   tickets: Ticket[]
   source: Source
   /** the JSM project the requests come from (inside Jira) */
@@ -272,6 +284,9 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 export const useStore = create<State>((set, get) => ({
+  agentCue: null,
+  // (a copy, so the same cue played twice is still a new one to the scene)
+  playAgentCue: (cue) => set({ agentCue: { ...cue } }),
   tickets: initial,
   source: forge ? 'loading' : 'sample',
   projectKey: null,
