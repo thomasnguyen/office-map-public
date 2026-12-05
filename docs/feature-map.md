@@ -31,6 +31,7 @@ node app/e2e/drive.mjs [--site demo|dev] [--project FAC] [--headed] [--timeout m
 | `guide` | no | Opens the Confluence office guide page (`app/proof/10-page-url.txt`) and waits for the macro |
 | `repeat` / `repeat:<n>` | no | Queue page: opens "Repeat problems"; with n, picks the nth one (a stacked pair opens Both floors) |
 | `cue:land:<roomId>` / `cue:tour:<a>,<b>,<c>` | no | Queue page: plays an agent cue on the map (brief 44) the way the agent's chat does. `cue:land:l2-bath` lands the room's newest open request again (add `:<KEY>` for one request, `:once` for no glass view, `:repeat` to force it). The page only: nothing is written anywhere |
+| `agent:beat:<dir>` / `agent:hold` | **yes** | Lane 46. `agent:beat`: the whole agent beat on the open queue page (raise the Sample sink request, the land, the note, "What's going on upstairs?" and its tour), checks the chat's repeat-problem count equals the pipe's, deletes the request by key; shots `beat-*.png` pass snap:'s email check. `agent:hold`: raise and land, keep the request until the chain ends, then delete it; `held` in a later `cue:` stands for its key (`cue:land:l2-bath:held:once`) |
 | `kind:<category>` | no | Picks a category chip and waits for the duplicate check |
 | `addme` | **yes** | After `kind:`: clicks "Add me to FAC-n" on the duplicate (sample requests only), checks the participant with the REST API |
 | `automation` | no | Opens FAC's Automation list, finds "Office Map agent: note on new requests", prints draft / enabled / disabled |
@@ -517,6 +518,20 @@ playAgentCue(cue: AgentCue): void   // the scene clears it when done
 **Drive:** `node app/e2e/drive.mjs --site demo --gpu queue wait:4000 agent:live:<dir> "ask:What's_going_on_upstairs?" shot:<file>` (writes `<dir>/live-*.png`, `note.png`, `live.json`; deletes the request by key).
 **Prove it:** `node app/e2e/judge-path.mjs --site demo --agent-live --out <dir>`. Load the sample office first for the note.
 **Code:** `agent/live.ts`, `agent/rules.ts` (tested in `test/agent-wiring.test.mjs`), `agent/AgentNote.tsx`, `ui/AgentChat.tsx`, `src/portal.js` (`copySpot`). Proof: `app/proof/45-REPORT.md`.
+
+## The agent beat from one command (lane 46)
+
+**Purpose:** the demo's agent moment, shot the same way every time: an employee writes "Sample: the sink upstairs is leaking again" in the help center as plain text, the pin lands on the open queue page, the request's card shows the agent's note, and "What's going on upstairs?" tours the rooms.
+
+**Run it:** `node app/e2e/agent-beat.mjs --site demo [--out app/proof/46-takes/run-<n>] [--lane <id>]`. It takes the env lock itself (waits), runs the census, `drive.mjs queue wait:4000 agent:beat:<out>`, the census again (exit 1 unless the same keys), and releases the lock, pass or fail. About 50 s under the lock. Load the sample office first for the repeat problem; it never loads or removes it. Writes `<out>/beat-0-queue.png`, `beat-1-live-<s>s.png` (seconds since the raise), `beat-2-note*.png`, `beat-3-answer.png`, `beat-4-tour-<n>.png`, `beat-5-after.png` (1440x900), `live.json` (times, note, `chatCount`, `pipeCount`), `summary.json`, both censuses.
+
+**One count:** the repeat-problem rule lives once, in `shared/insights.js` (`repeatGroups`, `repeatRequests`, `repeatTotal`). The page's `insights.ts`, the scene's pipe count and the Rovo actions (the chat's "Worth a look: N plumbing requests") all count with it. The live check (`agent/live.ts`, `arrivals` in `agent/rules.ts`) also reloads when a request it saw is gone from Jira, so a deleted request leaves the map's count within 3 s. Before this, 45's tour showed the chat at 8 and the map at 9: the run had deleted its request before asking. Tested in `test/repeat-count.test.mjs`.
+
+**Devpost loops:** `agent-land` and `agent-tour` in `app/e2e/shots.json`. Film them on the demo site under the lock: `node app/e2e/loops.mjs --site demo --only agent-land,agent-tour`. `agent-land` raises one Sample request (`agent:hold`), replays its real landing, and deletes it when the take ends; run a census around it. `agent-tour` only reads.
+
+**Judge path:** `node app/e2e/judge-path.mjs --site demo --agent-beat --out <dir>` (fails if the chat's count and the pipe's differ).
+
+**Code:** `app/e2e/agent-beat.mjs`, `drive.mjs` (`agentLive`, `beatTour`, `agentHold`, `askChat`). Proof: `app/proof/46-REPORT.md`.
 
 ## Rovo in Automation: note on new requests (brief 09)
 

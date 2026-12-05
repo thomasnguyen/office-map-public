@@ -9,11 +9,14 @@ type InsightLike = { id: string; room: { id: string }; category: string; stacked
 
 /**
  * Compares the live check's recent requests with what the page shows. `reload` when any key is new or any
- * spot moved; `lands` are the ones the agent has just pinned (new to the page, or newly in a room), newest first.
+ * spot moved, or (lane 46) when a key the last check saw is gone from Jira but still on the map: a deleted
+ * request must leave the page's count, or the map says 9 where the chat, reading Jira, says 8.
+ * `lands` are the ones the agent has just pinned (new to the page, or newly in a room), newest first.
  */
-export function arrivals(shown: Pick<Ticket, 'key' | 'roomId'>[], recent: RecentRequest[]): { reload: boolean; lands: RecentRequest[] } {
+export function arrivals(shown: Pick<Ticket, 'key' | 'roomId'>[], recent: RecentRequest[], before: string[] = []): { reload: boolean; lands: RecentRequest[] } {
   const now = new Map(shown.map((t) => [t.key, t.roomId]))
-  let reload = false
+  const still = new Set(recent.map((r) => r.key))
+  let reload = before.some((k) => !still.has(k) && now.has(k))
   const lands: RecentRequest[] = []
   for (const r of recent) {
     const was = now.get(r.key)
