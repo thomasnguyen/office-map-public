@@ -45,4 +45,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 39-preview | done | ui | A no-install preview of the 3D office |
 | 40-shot-script | doing | | Every Devpost screenshot from one command |
 | 41-devpost-sim | queued | ui docs | Draft the whole Devpost in a simulator tab, PartySim style, all loops |
-| 42-impact-research | doing | docs | Potential impact, with sources |
+| 42-impact-research | done | docs | Potential impact, with sources |
