@@ -72,8 +72,9 @@ const shot = async (page, name) => {
   const { context, page } = await open('home=empty&fail')
   await page.getByRole('button', { name: 'Create a Facilities space for me', exact: true }).click()
   const err = page.locator('[data-testid="home-error"]')
-  await err.waitFor({ timeout: 10_000 })
-  check(/Jira didn't create the space .*Spaces › \+, then the Facilities template\./.test(await err.textContent()), `a failed create says why and what to do: "${(await err.textContent()).trim()}"`)
+  // a refusal shows at once (the create call itself takes 1.6 s here), not after the minute a dropped call gets
+  await err.waitFor({ timeout: 5_000 })
+  check(/^Jira didn't create the space .*Spaces › \+, then the Facilities template\.$/.test((await err.textContent()).trim()), `a failed create says why and what to do: "${(await err.textContent()).trim()}"`)
   check(await page.getByRole('button', { name: 'Create a Facilities space for me', exact: true }).isEnabled(), 'and the button works again')
   await shot(page, '06-create-failed')
   await context.close()

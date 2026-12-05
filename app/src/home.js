@@ -14,6 +14,8 @@ export const FACILITIES_TEMPLATE = 'com.atlassian.servicedesk:simplified-facilit
 export const SPACE_NAME = 'Facilities'
 /** the key a Facilities space gets, then what's tried when it's taken */
 export const KEY_CANDIDATES = ['FAC', 'FACS', 'FAC2', 'FAC3', 'FAC4', 'FAC5', 'FAC6', 'FAC7', 'FAC8', 'FAC9']
+/** tried in turn when Jira says the name is taken */
+export const NAME_FALLBACKS = ['Facilities 2', 'Facilities 3', 'Facilities 4', 'Facilities 5']
 export const BY_HAND = 'To make one by hand: Spaces › +, then the Facilities template.'
 
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,49}$/
@@ -23,13 +25,8 @@ const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '')
 const get = (jira, path) => jira(path, { headers: { Accept: 'application/json' } })
 
 /** Jira's own words for a refused call: its error messages, then its per-field errors */
-async function jiraWords(res) {
-  try {
-    const b = await res.json()
-    return [...(Array.isArray(b?.errorMessages) ? b.errorMessages : []), ...Object.values(b?.errors ?? {})].filter((w) => typeof w === 'string' && w).join(' ').slice(0, 300)
-  } catch {
-    return ''
-  }
+function jiraWords(b) {
+  return [...(Array.isArray(b?.errorMessages) ? b.errorMessages : []), ...Object.values(b?.errors ?? {})].filter((w) => typeof w === 'string' && w).join(' ').slice(0, 300)
 }
 
 export function homeStore(kvs, jiraAsUser) {
@@ -64,11 +61,15 @@ export function homeStore(kvs, jiraAsUser) {
     throw new Error(`The keys ${KEY_CANDIDATES[0]} to ${KEY_CANDIDATES.at(-1)} are all taken on this site. ${BY_HAND}`)
   }
 
-  /** "Facilities", or what Jira offers when a space already has that name ("Facilities 2") */
+  /**
+   * "Facilities", or what Jira offers when a space already has that name. Jira answers with the bare name, not JSON
+   * ("Facilities 1" on the fresh site, where reading it as JSON failed and the create was refused: brief 38).
+   */
   const freeName = async () => {
     const res = await get(jiraAsUser, `/rest/api/3/projectvalidate/validProjectName?name=${encodeURIComponent(SPACE_NAME)}`).catch(() => null)
-    const name = res?.ok ? await res.json().catch(() => '') : ''
-    return typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : SPACE_NAME
+    const raw = res?.ok ? await res.text().catch(() => '') : ''
+    const name = String(raw ?? '').trim().replace(/^"|"$/g, '').trim()
+    return name ? name.slice(0, 80) : SPACE_NAME
   }
 
   return {
@@ -94,21 +95,32 @@ export function homeStore(kvs, jiraAsUser) {
       const lead = req.context?.accountId
       if (typeof lead !== 'string' || !ACCOUNT_ID.test(lead)) throw new Error("Office Map couldn't tell who you are, so it didn't create anything. Reload the page and try again.")
       const key = await freeKey()
-      const name = await freeName()
-      const res = await jiraAsUser('/rest/api/3/project', {
-        method: 'POST',
-        headers: JSON_HEADERS,
-        body: JSON.stringify({
-          key,
-          name,
-          projectTypeKey: 'service_desk',
-          projectTemplateKey: FACILITIES_TEMPLATE,
-          leadAccountId: lead,
-          description: "Created by Office Map from Atlassian's Facilities template.",
-        }),
-      })
+      // the name Jira offered, then plain numbered ones: a taken name is refused quickly (HTTP 400), so trying the
+      // next costs little, and the checks above can be wrong (a space in the trash, a race)
+      const names = [...new Set([await freeName(), ...NAME_FALLBACKS])]
+      let name = names[0]
+      let res
+      let refused = null // Jira's answer to a refused create, read once
+      for (name of names) {
+        res = await jiraAsUser('/rest/api/3/project', {
+          method: 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify({
+            key,
+            name,
+            projectTypeKey: 'service_desk',
+            projectTemplateKey: FACILITIES_TEMPLATE,
+            leadAccountId: lead,
+            description: "Created by Office Map from Atlassian's Facilities template.",
+          }),
+        })
+        if (res.ok) break
+        refused = await res.json().catch(() => null)
+        const nameTaken = res.status === 400 && (typeof refused?.errors?.projectName === 'string' || /name already exists/i.test(jiraWords(refused)))
+        if (!nameTaken) break
+      }
       if (!res.ok) {
-        const why = await jiraWords(res)
+        const why = jiraWords(refused)
         const hint = res.status === 401 || res.status === 403 ? " If Office Map was just updated, a Jira admin may need to accept its new permission under Apps › Manage apps." : ''
         throw new Error(`Jira didn't create the space (HTTP ${res.status})${why ? `: ${why}` : '.'}${hint} ${BY_HAND}`)
       }

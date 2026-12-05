@@ -20,7 +20,11 @@ function fakeJira({ admin = true, desks = [], takenKeys = [], takenName = false,
     if (path.startsWith('/rest/servicedeskapi/servicedesk?')) return res(200, { values: desks, isLastPage: true })
     let m = path.match(/^\/rest\/api\/3\/projectvalidate\/key\?key=(\w+)$/)
     if (m) return res(200, takenKeys.includes(m[1]) ? { errorMessages: [], errors: { projectKey: `Project 'X' uses this project key.` } } : { errorMessages: [], errors: {} })
-    if (path.startsWith('/rest/api/3/projectvalidate/validProjectName?name=Facilities')) return res(200, takenName ? 'Facilities 2' : 'Facilities')
+    // Jira answers this one with the bare name, not JSON (seen on the fresh site: `Facilities 1`)
+    if (path.startsWith('/rest/api/3/projectvalidate/validProjectName?name=Facilities')) {
+      const name = takenName ? 'Facilities 1' : 'Facilities'
+      return { ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token F') }, text: async () => name }
+    }
     if (path === '/rest/api/3/project' && init.method === 'POST') return create ? create(JSON.parse(init.body)) : res(201, { id: 10042, key: JSON.parse(init.body).key, self: 'x' })
     return res(404, {})
   }
@@ -67,7 +71,7 @@ test('create: FAC, the Facilities template, a service space, the caller as lead;
 
 test('create picks a free key (FAC, else FACS, FAC2…) and the name Jira offers when Facilities is taken', async () => {
   let site = fakeJira({ takenKeys: ['FAC'], takenName: true })
-  assert.deepEqual(await homeStore(memKvs(), site.jira).createFacilitiesSpace(req), { key: 'FACS', name: 'Facilities 2' })
+  assert.deepEqual(await homeStore(memKvs(), site.jira).createFacilitiesSpace(req), { key: 'FACS', name: 'Facilities 1' })
   site = fakeJira({ takenKeys: ['FAC', 'FACS'] })
   assert.equal((await homeStore(memKvs(), site.jira).createFacilitiesSpace(req)).key, 'FAC2')
   site = fakeJira({ takenKeys: KEY_CANDIDATES })
@@ -90,4 +94,24 @@ test('no account id, no create', async () => {
   const site = fakeJira()
   await assert.rejects(homeStore(memKvs(), site.jira).createFacilitiesSpace({ context: {} }), /couldn't tell who you are/)
   assert.equal(site.posts().length, 0)
+})
+
+test('Jira says the name is taken anyway (a space in the trash, a race): the next name is tried, and only for that reason', async () => {
+  const tried = []
+  const site = fakeJira({
+    create: (b) => {
+      tried.push(b.name)
+      return b.name === 'Facilities' || b.name === 'Facilities 2' ? res(400, { errorMessages: [], errors: { projectName: 'A project with that name already exists.' } }) : res(201, { id: 1, key: b.key })
+    },
+  })
+  assert.deepEqual(await homeStore(memKvs(), site.jira).createFacilitiesSpace(req), { key: 'FAC', name: 'Facilities 3' })
+  assert.deepEqual(tried, ['Facilities', 'Facilities 2', 'Facilities 3'])
+  // another refusal isn't retried
+  const once = fakeJira({ create: () => res(400, { errorMessages: ['No.'], errors: {} }) })
+  await assert.rejects(homeStore(memKvs(), once.jira).createFacilitiesSpace(req), /HTTP 400\): No\./)
+  assert.equal(once.posts().length, 1)
+  // every name taken: Jira's words, after five tries
+  const all = fakeJira({ create: () => res(400, { errorMessages: [], errors: { projectName: 'A project with that name already exists.' } }) })
+  await assert.rejects(homeStore(memKvs(), all.jira).createFacilitiesSpace(req), /A project with that name already exists/)
+  assert.equal(all.posts().length, 5)
 })

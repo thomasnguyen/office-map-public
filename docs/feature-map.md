@@ -131,6 +131,7 @@ You should see `ok home: Apps › Office Map, list; 11 service spaces: Facilitie
 - A project in Jira's trash still holds its key and name, so a second create can come out as FACS / "Facilities 2".
 - **The create takes Jira about 20 seconds, and the browser's call can end first.** On the fresh site the invoke failed with "Failed to fetch" about 8 s after the click while the resolver finished (and logged the new space) about 18 s after it. So when the call ends with anything but one of our own refusals (`createRefused` in `data/home.ts`), the page keeps saying "Jira is building the space" and reads the list every 3 s for up to 75 s until a new space shows (`newSpace`), then goes on as usual. `?home=empty&slow` on the local preview plays this.
 - **Room notes belong to rooms, not spaces.** A second space's sample office on the same site used to put a second identical "Sample note" on Harbour; the load now skips the note when the room already has an approved sample one (`seedNote` in `data/sample.ts`). Removing the first space's sample office then takes the shared note with it.
+- **Jira answers `validProjectName` with the bare name, not JSON** (`Facilities 1`). Read it as text. And a refusal reaches the page with the bridge's own words in front ("There was an error invoking the function - …"): `refusalText` in `data/home.ts` finds ours anywhere in the message.
 - `room:<roomId>` on the queue page now prints the room's notes with their ids, for `note:remove:<id>@<room>`.
 
 ## One-click start and the tour (brief 36)

@@ -34,13 +34,18 @@ export function mainSpace(info: HomeInfo): string | null {
 }
 
 /**
- * Did Jira (or our own check) refuse the create, in words we wrote? Anything else is the call itself ending early:
- * on the fresh site the browser's request failed with "Failed to fetch" about 8 s in, while Jira finished making
- * the space about 18 s in. Then the page looks for the new space instead of saying it failed.
+ * Jira's (or our own check's) refusal of the create, in the words src/home.js wrote, or null when the failure is
+ * something else. Forge's bridge puts its own words in front ("There was an error invoking the function - …"), so
+ * ours are looked for anywhere in the message: on the fresh site the first version only looked at the start,
+ * took a plain refusal for a dropped call, and waited a minute before saying anything.
+ * Anything else is the call itself ending early (the same site: "Failed to fetch" about 8 s in, while Jira finished
+ * making the space about 18 s in); then the page looks for the new space instead of saying it failed.
  */
-export function createRefused(message: string): boolean {
-  return /^(Jira didn't create the space|Only a Jira admin can create a space|The keys [A-Z0-9]+ to [A-Z0-9]+ are all taken|Office Map couldn't tell who you are)/.test(message.trim())
+const REFUSALS = /(Jira didn't create the space|Only a Jira admin can create a space|The keys [A-Z0-9]+ to [A-Z0-9]+ are all taken|Office Map couldn't tell who you are)[\s\S]*$/
+export function refusalText(message: string): string | null {
+  return message.match(REFUSALS)?.[0].trim() ?? null
 }
+export const createRefused = (message: string): boolean => refusalText(message) !== null
 
 /** The space that is in the list now and wasn't before the click: a Facilities one first, if there are several. */
 export function newSpace(before: HomeSpace[], after: HomeSpace[]): HomeSpace | null {

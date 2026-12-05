@@ -1,0 +1,7 @@
+ok   queue page: Workplace requests from Jira · 25 sample
+ok   space: link: "Office Map uses Workplace · Change" (space WOR, request type 3)
+ok   home: Apps › Office Map, list; 2 service spaces: Workplace (WOR) [Office Map uses this space], Facilities (FAC); "Create a Facilities space for me" offered
+ok   shot: factory/state/lanes/38-create-space/app/proof/38-site-fresh/20-apps-page-before.png
+FAIL home: the app says: Jira hasn't shown a new space after a minute. Reload this page before trying again: it may still be on its way.
+     page at the failure: /var/folders/cx/6qm51v7d30n25l7rgvgncbwc0000gn/T/drive-fail-home.png
+ERROR   2026-12-05T01:06:10.455Z 79538e78-120f-4cac-a14e-e5b3939c0397 Error: Jira didn't create the space (HTTP 400): A project with that name already exists. To make one by hand: Spaces › +, then the Facilities template.

@@ -5,7 +5,7 @@
 // Same shell as the queue page: the app's bar, a white column, and the model on its mat (both floors, no requests).
 import { useEffect, useState } from 'react'
 import { Scene } from '../scene/Scene'
-import { createRefused, mainSpace, newSpace, type HomeInfo, type HomeSpace } from '../data/home'
+import { mainSpace, newSpace, refusalText, type HomeInfo, type HomeSpace } from '../data/home'
 import { homeApi } from '../forge'
 import { useOfficeRev } from '../builder/Preview'
 import { useStore } from '../store'
@@ -57,7 +57,8 @@ export function Home() {
       } catch (e) {
         // Jira's refusals come back in our words and are shown as they are. Anything else is the call ending before
         // Jira did (it takes about 20 s to build a space): look for the new space for a while before calling it failed
-        if (createRefused(message(e))) throw e
+        const refusal = refusalText(message(e))
+        if (refusal) throw new Error(refusal)
         console.warn('[office-map] the create call ended early; looking for the new space:', e)
         for (let i = 0; i < 25 && !space; i++) {
           await new Promise((r) => setTimeout(r, 3000))

@@ -78,7 +78,12 @@ test("a space's queue page comes from the Apps page's own Forge id; a bad key go
 })
 
 test("a create call that ends early isn't a refusal: the page looks for the new space (seen on the fresh site)", async () => {
-  const { createRefused, newSpace } = await import('../static/office-map/src/data/home.ts')
+  const { createRefused, newSpace, refusalText } = await import('../static/office-map/src/data/home.ts')
+  // the bridge puts its own words in front of ours: the refusal is found anyway, and shown without them
+  const bridged = "There was an error invoking the function - Jira didn't create the space (HTTP 400): A project with that name already exists. To make one by hand: Spaces › +, then the Facilities template."
+  assert.equal(createRefused(bridged), true)
+  assert.equal(refusalText(bridged), "Jira didn't create the space (HTTP 400): A project with that name already exists. To make one by hand: Spaces › +, then the Facilities template.")
+  assert.equal(refusalText('Failed to fetch'), null)
   assert.equal(createRefused('Failed to fetch'), false)
   assert.equal(createRefused('There was an error invoking the function - Function timed out'), false)
   assert.equal(createRefused("Jira didn't create the space (HTTP 400): The project type service_desk is not licensed."), true)
