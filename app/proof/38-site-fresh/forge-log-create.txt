@@ -1,0 +1,1 @@
+INFO    2026-12-04T23:59:18.896Z e36c03d1-0803-40a0-b809-f9438b2ab20d [office-map] home: created service space FAC ("Facilities") from com.atlassian.servicedesk:simplified-facilities-service-desk

@@ -79,6 +79,19 @@ const shot = async (page, name) => {
   await context.close()
 }
 
+// 3b. the call ends before Jira does (the fresh site: "Failed to fetch" 8 s in, the space made 18 s in): the page waits for the space
+{
+  const { context, page } = await open('home=empty&slow')
+  await page.getByRole('button', { name: 'Create a Facilities space for me', exact: true }).click()
+  await page.waitForTimeout(2500)
+  check((await page.locator('[data-testid="office-map-home"]').getAttribute('data-create')) === 'busy' && (await page.locator('[data-testid="home-error"]').count()) === 0, 'the call ended early: still "Jira is building the space", no error')
+  await page.locator('[data-testid="office-map-home"][data-create="made"]').waitFor({ timeout: 20_000 })
+  check(/Facilities \(FAC\) is ready\./.test(await page.locator('[data-testid="home-status"]').textContent()), 'the space turned up: "Facilities (FAC) is ready"')
+  await page.locator('[data-testid="tour-start"]').waitFor({ timeout: 30_000 })
+  check(true, 'and it still lands on the queue page with Try it ready')
+  await context.close()
+}
+
 // 4. someone who isn't a Jira admin: one plain line
 {
   const { context, page, home } = await open('home&viewer')

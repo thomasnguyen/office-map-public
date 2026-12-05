@@ -5,7 +5,7 @@
 // Same shell as the queue page: the app's bar, a white column, and the model on its mat (both floors, no requests).
 import { useEffect, useState } from 'react'
 import { Scene } from '../scene/Scene'
-import { mainSpace, type HomeInfo, type HomeSpace } from '../data/home'
+import { createRefused, mainSpace, newSpace, type HomeInfo, type HomeSpace } from '../data/home'
 import { homeApi } from '../forge'
 import { useOfficeRev } from '../builder/Preview'
 import { useStore } from '../store'
@@ -49,12 +49,27 @@ export function Home() {
     if (create.state === 'busy') return
     setCreate({ state: 'busy' })
     setError(null)
+    const before = info?.spaces ?? []
     try {
-      const space = await homeApi.create()
+      let space: HomeSpace | null = null
+      try {
+        space = await homeApi.create()
+      } catch (e) {
+        // Jira's refusals come back in our words and are shown as they are. Anything else is the call ending before
+        // Jira did (it takes about 20 s to build a space): look for the new space for a while before calling it failed
+        if (createRefused(message(e))) throw e
+        console.warn('[office-map] the create call ended early; looking for the new space:', e)
+        for (let i = 0; i < 25 && !space; i++) {
+          await new Promise((r) => setTimeout(r, 3000))
+          space = newSpace(before, (await homeApi.get().catch(() => null))?.spaces ?? before)
+        }
+        if (!space) throw new Error("Jira hasn't shown a new space after a minute. Reload this page before trying again: it may still be on its way.")
+      }
       setCreate({ state: 'made', space })
-      setInfo((i) => (i ? { ...i, spaces: [...i.spaces.filter((s) => s.key !== space.key), space].sort((a, b) => a.name.localeCompare(b.name)) } : i))
+      const made = space
+      setInfo((i) => (i ? { ...i, spaces: [...i.spaces.filter((s) => s.key !== made.key), made].sort((a, b) => a.name.localeCompare(b.name)) } : i))
       // a beat to read "is ready", then its queue page, where "Try it with sample data" is the next click
-      setTimeout(() => void open(space.key), 1200)
+      setTimeout(() => void open(made.key), 1200)
     } catch (e) {
       console.error('[office-map] could not create the Facilities space:', e)
       setCreate({ state: 'failed', why: message(e) })
@@ -138,7 +153,7 @@ export function Home() {
 
           {busy && (
             <p className="home-status" role="status" data-testid="home-status">
-              <span className="spinner" aria-hidden /> Jira is building the space from its Facilities template. This can take a little while.
+              <span className="spinner" aria-hidden /> Jira is building the space from its Facilities template. This takes about 20 seconds.
             </p>
           )}
           {made && (

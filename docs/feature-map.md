@@ -117,18 +117,21 @@ node app/e2e/drive.mjs --url <queue page of a site where a new space is allowed>
 ```
 You should see `ok home: Apps › Office Map, list; 11 service spaces: Facilities (FAC) [Office Map uses this space], …; "Create a Facilities space for me" offered` and `ok home:open:FAC: landed on /jira/servicedesk/projects/FAC/queues/apps/…/…: Facilities requests from Jira`. Read-only as a test: `node app/e2e/judge-path.mjs --site demo --home --out <dir>`.
 
-**Local, no site:** `npx vite --config static/office-map/vite.config.ts --port 5238 --strictPort` in `app/`, then `node app/proof/38-local.mjs <outDir>` (17 checks: no space and the create, the list, a failed create, someone who isn't an admin, the start on a new empty space). The preview's page is `?home`, `?home=empty`, `&viewer`, `&fail`.
+**Local, no site:** `npx vite --config static/office-map/vite.config.ts --port 5238 --strictPort` in `app/`, then `node app/proof/38-local.mjs <outDir>` (20 checks: no space and the create, the list, a failed create, someone who isn't an admin, the start on a new empty space). The preview's page is `?home`, `?home=empty`, `&viewer`, `&fail`.
 
 **Selectors (inside the app frame):** `[data-testid="office-map-home"]` with `data-state="loading|none|list|viewer|error"`, `data-spaces`, `data-chosen`, `data-create="idle|busy|made|failed"`; rows `.home-spaces li[data-space="<KEY>"][data-chosen="yes|no"]`, each with the button "Open Office Map"; `[data-testid="home-create"]`; `[data-testid="home-status"]`, `[data-testid="home-error"]`, `[data-testid="home-viewer"]`, `[data-testid="home-found"]` (the bar's count). Code: `ui/Home.tsx`, `ui/home.css`, `data/home.ts`, `src/home.js`; tests `test/home.test.mjs`.
 
 **Preconditions:** the list and the create are for Jira admins. The create needs the site's install to have accepted `manage:jira-configuration` (a new scope: `forge install --upgrade`, and on production the admin sees the updated permissions).
 
-**Evidence:** `app/proof/38-REPORT.md`, `app/proof/38-site/` (the list on the demo site), `app/proof/38-local/`.
+**Evidence:** `app/proof/38-REPORT.md`, `app/proof/38-site/` (the list on the demo site), `app/proof/38-site-fresh/` (the real create on the fresh site), `app/proof/38-local/`.
 
 **Gotchas:**
 - Never run `home:create` on the demo site. `drive.mjs` refuses before it opens a page.
 - Jira prints the page's name above the frame, so the app's bar shows the count of service spaces, not the name.
 - A project in Jira's trash still holds its key and name, so a second create can come out as FACS / "Facilities 2".
+- **The create takes Jira about 20 seconds, and the browser's call can end first.** On the fresh site the invoke failed with "Failed to fetch" about 8 s after the click while the resolver finished (and logged the new space) about 18 s after it. So when the call ends with anything but one of our own refusals (`createRefused` in `data/home.ts`), the page keeps saying "Jira is building the space" and reads the list every 3 s for up to 75 s until a new space shows (`newSpace`), then goes on as usual. `?home=empty&slow` on the local preview plays this.
+- **Room notes belong to rooms, not spaces.** A second space's sample office on the same site used to put a second identical "Sample note" on Harbour; the load now skips the note when the room already has an approved sample one (`seedNote` in `data/sample.ts`). Removing the first space's sample office then takes the shared note with it.
+- `room:<roomId>` on the queue page now prints the room's notes with their ids, for `note:remove:<id>@<room>`.
 
 ## One-click start and the tour (brief 36)
 

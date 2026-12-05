@@ -76,3 +76,17 @@ test("a space's queue page comes from the Apps page's own Forge id; a bad key go
   assert.equal(mainSpace({ admin: true, spaces, chosen: 'GONE' }), null)
   assert.equal(mainSpace({ admin: true, spaces: spaces.slice(0, 1), chosen: null }), 'FAC')
 })
+
+test("a create call that ends early isn't a refusal: the page looks for the new space (seen on the fresh site)", async () => {
+  const { createRefused, newSpace } = await import('../static/office-map/src/data/home.ts')
+  assert.equal(createRefused('Failed to fetch'), false)
+  assert.equal(createRefused('There was an error invoking the function - Function timed out'), false)
+  assert.equal(createRefused("Jira didn't create the space (HTTP 400): The project type service_desk is not licensed."), true)
+  assert.equal(createRefused('Only a Jira admin can create a space. To make one by hand: Spaces › +, then the Facilities template.'), true)
+  assert.equal(createRefused('The keys FAC to FAC9 are all taken on this site.'), true)
+  const wor = { key: 'WOR', name: 'Workplace' }
+  assert.equal(newSpace([wor], [wor]), null)
+  assert.deepEqual(newSpace([wor], [wor, { key: 'FAC', name: 'Facilities' }]), { key: 'FAC', name: 'Facilities' })
+  assert.deepEqual(newSpace([wor], [{ key: 'ITS', name: 'IT Support' }, { key: 'FACS', name: 'Facilities 2' }, wor]), { key: 'FACS', name: 'Facilities 2' })
+  assert.deepEqual(newSpace([], [{ key: 'ITS', name: 'IT Support' }]), { key: 'ITS', name: 'IT Support' })
+})

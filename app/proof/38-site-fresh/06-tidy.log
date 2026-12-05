@@ -1,0 +1,11 @@
+ok   queue page: Facilities requests from Jira · 25 sample
+ok   WROTE note:remove: deleted room note note-mx9ngwo0-fui061 from l1-harbour ((an earlier run) stays resolved until sample:remove)
+ok   queue page: Facilities requests from Jira · 25 sample
+ok   room: Harbour panel open; 1 note: note-mx9l90e1-8hemf1 (approved; From WOR-110 · approved by Sam W. (sample) · today)
+ok   shot: factory/state/lanes/38-create-space/app/proof/38-site-fresh/11-harbour-one-note.png
+ok   queue page: Workplace requests from Jira · 25 sample
+ok   space: link: "Office Map uses Facilities · Change" (space FAC, request type 8)
+ok   WROTE space:choose: "Report a maintenance issue"; link: "Office Map uses Workplace · Change" (space WOR, request type 3)
+ok   space: link: "Office Map uses Workplace · Change" (space WOR, request type 3)
+ok   home: Apps › Office Map, list; 2 service spaces: Workplace (WOR) [Office Map uses this space], Facilities (FAC); "Create a Facilities space for me" offered
+ok   shot: factory/state/lanes/38-create-space/app/proof/38-site-fresh/12-apps-page-as-left.png

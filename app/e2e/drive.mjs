@@ -490,7 +490,9 @@ async function main() {
           const panel = app.locator(`[data-testid="room-panel"][data-room="${a.room}"]`)
           await clickRoom(a.room, async () => (await panel.count()) > 0)
           await sleep(1800) // the camera move
-          return `room: ${(await panel.locator('h2').textContent()).trim()} panel open`
+          // the room's notes with their ids, so one can be removed with note:remove:<id>@<room>
+          const cards = await panel.locator('[data-testid="room-note"]').evaluateAll((els) => els.map((el) => `${el.getAttribute('data-note')} (${el.getAttribute('data-approved') === 'yes' ? 'approved' : 'draft'}; ${el.querySelector('.rnote-m')?.textContent.replace(/\s+/g, ' ').replace(/Delete|Approve/g, '').trim() ?? ''})`))
+          return `room: ${(await panel.locator('h2').textContent()).trim()} panel open${cards.length ? `; ${cards.length} note${cards.length === 1 ? '' : 's'}: ${cards.join('; ')}` : '; no notes'}`
         }
         if (where !== 'portal') await run({ name: 'portal' })
         const whereEl = app.locator('[data-testid="portal-where"]')

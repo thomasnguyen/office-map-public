@@ -292,6 +292,11 @@ const localHome: HomeApi = {
     await new Promise((r) => setTimeout(r, 1600))
     if (new URLSearchParams(location.search).has('fail')) throw new Error("Jira didn't create the space (HTTP 400): The project type service_desk is not licensed on this site. To make one by hand: Spaces › +, then the Facilities template.")
     const made = localSpaces.some((s) => s.key === 'FAC') ? { key: 'FAC2', name: 'Facilities 2' } : { key: 'FAC', name: 'Facilities' }
+    if (new URLSearchParams(location.search).has('slow')) {
+      // what the fresh site did: the call ends early, the space turns up a little later
+      setTimeout(() => localSpaces.push(made), 4000)
+      throw new TypeError('Failed to fetch')
+    }
     localSpaces.push(made)
     return made
   },

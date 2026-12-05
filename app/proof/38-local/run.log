@@ -15,6 +15,9 @@ shot 05-list.png
 ok   a failed create says why and what to do: "Jira didn't create the space (HTTP 400): The project type service_desk is not licensed on this site. To make one by hand: Spaces › +, then the Facilities template."
 ok   and the button works again
 shot 06-create-failed.png
+ok   the call ended early: still "Jira is building the space", no error
+ok   the space turned up: "Facilities (FAC) is ready"
+ok   and it still lands on the queue page with Try it ready
 ok   not an admin: a plain line, no buttons
 ok   it says a Jira admin sets Office Map up
 shot 07-not-admin.png
