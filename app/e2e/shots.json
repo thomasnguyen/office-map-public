@@ -424,7 +424,7 @@
       "ms": 5000,
       "size": "1100x720",
       "card": ["Office Map agent", "Ask about a floor, and the map shows you the rooms."],
-      "caption": "Asked \"What's going on upstairs?\", the agent names rooms and the map visits each: the stacked bathrooms, then the open office."
+      "caption": "When the agent names rooms in an answer, the map visits each one: the stacked bathrooms, then the open office."
     }
   ],
   "gallery": ["repeat-pipe", "queue-in-jira", "help-center", "room-note", "resolve-note", "rovo", "rovo-repeat", "ask-office-map", "automation-note", "confluence-guide", "place-on-map", "repeat-list", "floor-plan-traced", "floor-lift", "jql", "try-it", "create-space", "tour", "preview"]
