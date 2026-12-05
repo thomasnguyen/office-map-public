@@ -3,6 +3,8 @@
 //   node e2e/local-shot.mjs <outDir> [name=query[@room][+repeat][+insight][#WxH]] ...
 // +sample (with the standin query) loads the sample office into the local stand-in project.
 // +chat opens the agent's chat panel (before the room click's panel is shot, after it is opened).
+// +kind:<category> (help center panel) picks a problem type after the room click, e.g. portal@l1-kitchen+kind:plumbing
+// shows the "already reported" card; +addme then clicks "Add me" (the joined card).
 // +repeat opens the Repeat problems list; +insight then picks the first one (the both-floors view).
 // e.g. node e2e/local-shot.mjs /tmp/shots queue= room=@l1-harbour portal=portal@l1-kitchen guide=guide#1200x1100
 // SHOT_BASE=http://localhost:<port>/ for a dev server on another port (parallel lanes: npm run dev -- --port <port>).
@@ -19,7 +21,7 @@ if (!outDir || !specs.length) {
 mkdirSync(outDir, { recursive: true })
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
 for (const spec of specs) {
-  const [, name, query = '', room, steps = '', size] = spec.match(/^([\w-]+)=([^@#+]*)(?:@([\w-]+))?((?:\+\w+)*)(?:#(\d+x\d+))?$/) ?? []
+  const [, name, query = '', room, steps = '', size] = spec.match(/^([\w-]+)=([^@#+]*)(?:@([\w-]+))?((?:\+[\w:]+)*)(?:#(\d+x\d+))?$/) ?? []
   if (!name) throw new Error(`bad spec ${spec}`)
   const [width, height] = (size ?? '1440x900').split('x').map(Number)
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
@@ -40,6 +42,22 @@ for (const spec of specs) {
       await page.waitForTimeout(1800)
       if (await page.locator('[data-testid="room-panel"], [data-testid="portal-where"][data-room]:not([data-room=""])').count()) break
     }
+  }
+  const kind = steps.match(/\+kind:(\w+)/)?.[1]
+  if (kind) {
+    // the chips are in CATEGORIES order (data/tickets.ts); the page tells us which index the category is
+    const chips = page.locator('[data-testid="om-portal-kinds"] [role="radio"]')
+    const i = await page.evaluate(async (k) => Object.keys((await import('/src/data/tickets.ts')).CATEGORIES).indexOf(k), kind)
+    if (i < 0) throw new Error(`no category ${kind}`)
+    await chips.nth(i).click()
+    await page.locator('[data-testid="portal-panel"]:not([data-check="checking"])').waitFor({ timeout: 10_000 })
+    await page.waitForTimeout(800)
+  }
+  if (steps.includes('+addme')) {
+    // after +kind: join the open request (the local preview adds nobody and says so)
+    await page.locator('[data-testid="om-portal-addme"]').click()
+    await page.locator('[data-testid="portal-joined"]').waitFor({ timeout: 10_000 })
+    await page.waitForTimeout(600)
   }
   if (steps.includes('+sample')) {
     // with ?standin: load the sample office into the stand-in project

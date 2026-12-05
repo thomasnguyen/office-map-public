@@ -21,11 +21,25 @@
 }
 
 /* ---------- the map, and what facilities already know beside it ---------- */
-.g-top {
+/* two columns that each run their own length: the map and today's list; and a rail with what facilities know, the
+   directory and the newcomer's lines. Nothing waits beside an empty gap for the other column to finish. */
+.g-body {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  gap: var(--g-gap);
+  /* the side panel docks close to the map */
+  gap: 12px;
   align-items: start;
+}
+/* under the panel, the rail's text sits on the panel's inner edge */
+.g-where {
+  padding-inline: 17px;
+}
+.g-main,
+.g-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g-gap);
+  min-width: 0;
 }
 /* the one framed object on the page: the model and its caption share a frame, like a model on a desk */
 .g-map {
@@ -124,11 +138,61 @@
   gap: 12px;
   margin-top: 12px;
 }
-.g-cols {
+/* a small heading inside the picked room's card, the weight of a JSM field label */
+.g-sub {
+  margin: 18px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+.g-sub + .g-note {
+  margin-top: 6px;
+}
+
+/* the picked room's numbers: four cells on one ruled line, the open count in the colour its badge has on the map */
+.g-stats {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  gap: var(--g-gap);
-  margin-top: var(--g-gap);
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  /* a band across the panel, in the caption strip's tint, ruled into cells like a drawing's title block */
+  margin: 14px -16px 0;
+  padding: 0 16px;
+  border-block: 1px solid var(--line);
+  background: var(--bg);
+}
+.g-stats > div {
+  min-width: 0;
+  padding: 14px 0 14px 12px;
+  border-left: 1px solid var(--line);
+}
+.g-stats > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.g-stats dt {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.g-stats dd {
+  margin: 3px 0 0;
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.g-stats [data-heat='1'] dd {
+  color: #a87700;
+}
+.g-stats [data-heat='2'] dd {
+  color: #d1601a;
+}
+.g-stats [data-heat='3'] dd {
+  color: #c9372c;
 }
 
 /* a room and what's wrong in it: the same row in "Known issues" and "Not working right now" */
@@ -184,6 +248,22 @@
   font-size: 14px;
   color: var(--ink);
 }
+/* the request's key and how long ago it was raised, under the summary */
+.g-row-age {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+/* resolved before: the same row, a step quieter */
+.g-past .g-row-text > .g-row-sum:first-child {
+  color: var(--ink-2);
+}
+.g-past .category-icon {
+  opacity: 0.6;
+}
 /* JSM's status names, drawn as its lozenges (the colours of .pill in styles.css, in sentence case) */
 .g-status {
   padding: 0 6px;
@@ -228,34 +308,50 @@
   background: #e0453a;
 }
 
-/* one room picked on the map: the column becomes that room's card, drawn with the map's own blue line */
-.g-known[data-picked] {
-  padding: 14px 16px 8px;
-  border: 1px solid var(--blue);
+/* Known issues is the map's side panel: the same material as the map's frame (hairline, radius, soft shadow), docked
+   a narrow gutter away and at least as tall, so the two read as one object and nothing is left empty beside the map. */
+.g-known {
+  /* the 520px stage, its caption strip and the frame's two hairlines */
+  min-height: 557px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);
+  box-shadow:
+    0 1px 1px rgb(9 30 66 / 0.05),
+    0 10px 24px -14px rgb(9 30 66 / 0.22);
+  transition:
+    border-color var(--dur-arrive) var(--ease-glide),
+    box-shadow var(--dur-arrive) var(--ease-glide);
 }
-.g-known[data-picked] .g-note {
-  margin-top: 6px;
-}
-.g-known[data-picked] .g-rows {
+.g-known .g-rows {
   margin-top: 12px;
   border-top: 1px solid var(--g-rule);
 }
-.g-known[data-picked] .g-row:first-child {
-  padding-top: 10px;
+.g-known .g-row,
+.g-known .g-row:first-child {
+  padding-block: 12px;
 }
-.g-known[data-picked] > .g-note:last-child,
-.g-known[data-picked] > .g-notes:last-child {
-  margin-bottom: 8px;
+/* one room picked on the map: the panel takes the blue line the room wears on the map */
+.g-known[data-picked] {
+  border-color: var(--blue);
+  box-shadow:
+    0 0 0 1px var(--blue),
+    0 10px 24px -14px rgb(9 30 66 / 0.22);
+}
+.g-known[data-picked] .g-note {
+  margin-top: 14px;
+}
+.g-known[data-picked] .g-rows {
+  margin-top: 6px;
 }
 @starting-style {
   .g-known[data-picked] {
     border-color: var(--line);
+    box-shadow:
+      0 0 0 1px transparent,
+      0 10px 24px -14px rgb(9 30 66 / 0.22);
   }
-}
-.g-known {
-  transition: border-color var(--dur-arrive) var(--ease-glide);
 }
 
 /* links as Confluence draws them: blue, underlined on hover */
@@ -320,17 +416,32 @@
   font-weight: 500;
   text-align: left;
 }
-.g-places .g-floor {
+/* the room picked on the map is the one marked in the directory */
+.g-places .g-link[aria-current] {
+  font-weight: 650;
+  color: var(--ink);
+}
+.g-places li:has([aria-current]) {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 4px;
+  background: var(--blue-soft);
+}
+/* a room with open requests wears its map badge at the end of the leader */
+.g-places .g-here {
   order: 2;
+  flex: none;
+  align-self: center;
+  margin-right: 8px;
+}
+.g-places .g-floor {
+  order: 3;
   flex: none;
   font-size: 13px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.g-new {
-  margin-top: var(--g-gap);
-}
 .g-new p {
   max-width: 78ch;
   margin: 6px 0 0;
@@ -353,9 +464,41 @@
   .guide {
     --g-gap: 28px;
   }
-  .g-top,
-  .g-cols {
-    grid-template-columns: minmax(0, 1fr);
+  /* the columns dissolve; what facilities know follows the map, then today's list, the directory, the newcomer */
+  .g-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .g-main,
+  .g-rail {
+    display: contents;
+  }
+  .g-body {
+    gap: var(--g-gap);
+  }
+  /* the panel docks under the map, as tall as what it holds */
+  .g-known {
+    order: 1;
+    min-height: 0;
+    margin-top: -16px;
+  }
+  .g-where {
+    padding-inline: 0;
+  }
+  .g-places li:has([aria-current]) {
+    margin-right: 0;
+    padding-right: 0;
+    border-radius: 4px 0 0 4px;
+  }
+  .g-now {
+    order: 2;
+  }
+  .g-where {
+    order: 3;
+  }
+  .g-new {
+    order: 4;
   }
   .guide .g-stage {
     height: 420px;
