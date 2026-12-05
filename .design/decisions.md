@@ -34,3 +34,13 @@
 - **Why:** C is the only variant where the 2D plan and 3D model share one mat. Ship it with the plan back at full size and the mat a notch quieter; A is the fallback if the full-bleed blue feels un-Jira.
 - **Sheet:** .design/sheets/builder/sheet.html
 - **Applied:** C in `builder/builder.css`, with the fixes: side panels and gutters trimmed at 1040 so the plan is back to about 500 px, the traced note on one line, the mat a step quieter (`#e6ecf5`), and B's status tag stolen for unsaved work (white, amber ink). Skipped: the fade where the room list meets the panel edge (bottom padding instead; no gradients). Markup: the preview heading moved under the model. Shots: `.design/variants/builder/{before,after-1040,after}/`; states shot with `.design/variants/builder/shoot.mjs` (local-shot.mjs cannot open the builder).
+
+## 2026-12-05 · agent-overlays
+- **Shipped:** B (single-critic: claude-fable-5-2→B)
+- **Deciding:** Office Map inside Jira Service Management: the HTML overlays on the 3D office (room name tags with open-request counts, the floor tag, top of each image) and the 'Ask Office Map' agent chat panel (bottom of each image, panel on the right). A is today. Which variant makes the labels most legible and at home on the white card model, and the chat panel the most credible agent inside Jira, without toy-like or generic chrome?
+- **Why:** B's square count-capped plates are the only labels that look like Jira and hold an edge on the white model; borrow C's chat panel and it ships.
+- **Sheet:** .design/sheets/agent-overlays/sheet.html
+- **Applied:** B's map lettering (scene.css) with C's chat (agent.css), chips squared to 4px as the critic asked. "Level 1" is one solid navy plate (double outline dropped).
+- **Skipped fix:** a grey end cap on rooms with no open requests. An empty cap reads as a count with nothing in it; a tag without a tab is the quiet state.
+- **By eye:** the "On the map" button is the agent's lilac with a hairline, not C's solid purple: a four-room tour wraps to four lines and a solid block shouted. The composer, close button, launcher and panel surface stay as the queue page sets them (ui/queue-page.css), so the chat rules are doubled (.ag-panel.ag-panel) to hold over its `.body .ag-*`.
+- **Not shot:** the confirm card's whole height, the brief card, the agent's note in the room panel and "Placed by Office Map agent" (needs the real site's agent beat). Styled from the markup.

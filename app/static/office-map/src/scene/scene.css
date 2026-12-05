@@ -193,3 +193,121 @@
     animation: none;
   }
 }
+
+/* ===== design pass (sheet: .design/sheets/agent-overlays/sheet.png): lettering on the plan.
+   Opaque squared tags outlined in the wall-top grey, the open count as a heat tab that is the tag's right end.
+   Nothing here moves: the scene drives every label's transform and opacity. ===== */
+/* room tag: opaque white, squared, outlined in the wall-top line colour */
+.label-layer .room-label {
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 16px;
+  letter-spacing: -0.003em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: #fff;
+  padding: 2px 7px;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px #8a97ab,
+    0 2px 3px -1px rgb(9 30 66 / 0.28);
+}
+.label-layer .room-label .label-note {
+  margin-right: -1px;
+  color: var(--memory);
+}
+/* the open count: a squared heat tab that is the tag's right end, covering the outline there */
+.label-layer .room-label .label-open {
+  align-self: center;
+  min-width: 19px;
+  height: 22px;
+  margin: -3px -8px -3px 1px;
+  padding: 0 5px;
+  border-radius: 0 3px 3px 0;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #fff;
+}
+
+/* floor tag: the drawing's title block, one solid navy plate */
+.label-layer .floor-tag {
+  font-size: 10.5px;
+  font-weight: 750;
+  line-height: 16px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #2f456b;
+  padding: 3px 8px 3px 9px;
+  border-radius: 2px;
+  box-shadow: 0 2px 5px -1px rgb(9 30 66 / 0.3);
+}
+
+/* agent's placed tag: a squared callout with a purple hairline; no transition, the scene drives it */
+.label-layer .agent-placed {
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 18px;
+  color: var(--ink);
+  background: #fff;
+  padding: 3px 9px 3px 3px;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px #6e5dc6,
+    0 3px 8px -2px rgb(9 30 66 / 0.3);
+}
+.label-layer .agent-placed b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.label-layer .agent-placed .agent-placed-mark {
+  width: 18px;
+  height: 18px;
+  border-radius: 2px;
+  background: #6e5dc6;
+  color: #fff;
+}
+.label-layer .agent-placed .agent-placed-sample {
+  padding: 0 5px;
+  border-radius: 2px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 16px;
+  background: #f3f0ff;
+  color: #5e4db2;
+}
+
+/* agent tour line: same squared annotation, the counter as a tab at its end */
+.scene-wrap .agent-tour,
+.agent-tour {
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--ink-2);
+  background: #fff;
+  padding: 4px 4px 4px 10px;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px #8a97ab,
+    0 3px 8px -2px rgb(9 30 66 / 0.26);
+}
+.agent-tour b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.agent-tour .agent-tour-n {
+  padding: 0 7px;
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: #5e4db2;
+  background: #f3f0ff;
+}
+
