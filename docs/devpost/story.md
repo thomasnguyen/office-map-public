@@ -38,8 +38,6 @@ I haven't run a facilities desk. I started from what facilities teams and the pe
 
 The numbers behind it:
 
-- **70,000 customers.** Atlassian's Service Collection, which includes Jira Service Management, had passed that by November 2026 ([earnings call](https://s206.q4cdn.com/270053503/files/doc_financials/2027/q1/Atlassian-First-Quarter-Fiscal-Year-2027-Earnings_Transcript.pdf)).
-- **Over 60% of Service Collection customers use it outside IT,** Atlassian said in April 2026 ([shareholder letter](https://www.atlassian.com/blog/company-news/shareholder-letter-q3fy26)).
 - **71.7% name HVAC repair as their top reactive work order** in JLL's 2024 survey of facilities managers ([JLL](https://res.cloudinary.com/jll-am-cdn/images/v1725988433/WPCOE/www.jllt.com/The-State-of-Facilities-Management-Technology-2024-Report/The-State-of-Facilities-Management-Technology-2024-Report.pdf?_i=AA), which sells facilities software). "Too cold" is a complaint about a place.
 - **19% of repair work orders come within 30 days of the last repair,** in one facilities company's own data ([Vixxo](https://www.vixxo.com/facilities-management-news/the-first-trip-fix-crisis?hs_amp=true), which serves shops and restaurants, not offices).
 
@@ -203,38 +201,30 @@ Office Map should look like it came with Jira. Calm, professional, nothing toy-l
 
 **Who it's for.** The office manager or workplace team at a 50 to 2,000-person company that already runs facilities requests in Jira Service Management.
 
-**The problem.** A request says what broke, not where. The same fault gets reported three times. And the room that keeps breaking looks like a list of unrelated tickets.
+**The problem.** A request says what broke, not where. The same fault gets reported more than once. And the room that keeps breaking looks like a list of unrelated tickets.
 
 **What the loops show.** The room clicked on the help center form, the request pinned in the queue, the repeat counted across two floors, the fix kept on the room, and the agent answering from all of it.
 
 ![One request, start to finish: help center, Jira issue, the queue, room note, Rovo.](https://officemap-1pt.pages.dev/media/still-request-path.png)
 
-**The people are already here.** Atlassian ships a free [Facilities service management template](https://www.atlassian.com/software/jira/templates/facilities-service-management) with JSM: "Manage requests for maintenance, moving, and event planning." Its letter to shareholders tells of MillerKnoll, where "service requests for marketing, finance, ops and facilities were scattered across inboxes" before a JSM-first intake ([Atlassian, Apr 2026](https://www.atlassian.com/blog/company-news/shareholder-letter-q3fy26)).
+**The teams are already on the platform.** Atlassian's Service Collection, which includes JSM, had passed 70,000 customers by November 2026 ([earnings call](https://s206.q4cdn.com/270053503/files/doc_financials/2027/q1/Atlassian-First-Quarter-Fiscal-Year-2027-Earnings_Transcript.pdf)). In April 2026, Atlassian said over 60% of Service Collection customers use it outside IT ([shareholder letter](https://www.atlassian.com/blog/company-news/shareholder-letter-q3fy26)). It doesn't publish a count for facilities.
 
-**The history exists, and people still ask.** In Limble's 2026 survey of 686 US maintenance professionals, 71% said someone on their team had asked for information their maintenance system already contained ([Manufacturing Dive](https://www.manufacturingdive.com/news/maintenance-teams-downtime-AI-limble/832416); Limble sells maintenance software). A room note puts that history on the room.
+**Atlassian already points facilities at JSM.** JSM ships a free [Facilities service management template](https://www.atlassian.com/software/jira/templates/facilities-service-management): "Manage requests for maintenance, moving, and event planning." The same shareholder letter tells of MillerKnoll, where "service requests for marketing, finance, ops and facilities were scattered across inboxes" before a JSM-first intake.
 
-**Employees want to see follow-through.** In a 2026 survey of 750 US office workers, almost 40% said they want a system where they can report issues and see follow-through ([Facilities Dive](https://www.facilitiesdive.com/news/air-quality-more-important-than-high-end-amenities-worker-survey/816834); run by GPS Air, which sells air-quality equipment).
+**What JSM doesn't have is the floor.** Assets can hold buildings and rooms, but nothing draws them. When an admin asked the Community for a visual building plan, the accepted answer was the Assets schema graph, a node diagram ([thread](https://community.atlassian.com/forums/Jira-Service-Management/Is-it-possible-to-create-a-building-plan-visually-in-Jira/qaa-p/3150284)).
 
-**Planned work is cheaper than fixing things as they break.** The US Department of Energy's maintenance guide puts the saving at "12% to 18% on average" over a purely reactive programme ([PNNL](https://www.pnnl.gov/projects/om-best-practices/maintenance-approaches)). That figure is about building and plant equipment. Office Map doesn't schedule maintenance. It shows the room that keeps breaking, which is where planning starts.
+**The other way is a second tool.** A team on JSM Standard pays [$21.50 per agent a month](https://www.atlassian.com/software/jira/service-management/pricing), and people reporting are free. A maintenance system such as [UpKeep starts at $24 per user a month](https://www.upkeep.com/pricing), on top, with its own place to file. Office Map keeps the requests, statuses and participants already in JSM. There's no second system and nothing to migrate.
 
-**The other way is a second paid tool.**
+**The history exists, and people still ask.** In Limble's 2026 survey of 686 US maintenance professionals, 71% said someone on their team had asked for information their maintenance system already contained ([Manufacturing Dive](https://www.manufacturingdive.com/news/maintenance-teams-downtime-AI-limble/832416); Limble sells maintenance software). A room note puts that history on the room, where the next reporter sees it.
 
-| Tool | What it adds |
-|---|---|
-| JSM, already paid for | Nothing new. [$21.50 per agent a month](https://www.atlassian.com/software/jira/service-management/pricing) on Standard, and people reporting are free |
-| UpKeep or Limble | A second place to file. About [$24](https://www.upkeep.com/pricing) to [$69](https://rfp.wiki/specialty-industries/facility-management-software/maintainx/limble) per user a month |
-| ServiceNow Workplace | Fulfiller licences, "the priciest seats ServiceNow sells", and a floor plan from AutoCAD ([Elia](https://www.elia.io/blog/servicenow-workplace-service-delivery-overview)) |
-| ServiceChannel | A separate platform, charged per location ([Facilio](https://facilio.com/blog/servicechannel-pricing)) |
+**Pricing is planned, not live:** per JSM agent, not per Jira user, which Atlassian allows for apps that only use JSM ([Atlassian Developer docs](https://developer.atlassian.com/platform/marketplace/setting-the-price-for-jsm-only-apps)). A company with 500 Jira users and 3 JSM agents would pay for 3.
 
-Prices are from the day I looked. Office Map asks for none of that: no new system, no CAD export, nothing to migrate. The requests, statuses and request participants are the ones already in JSM.
-
-**Pricing is planned, not live:** per JSM agent, not per Jira user, which Atlassian allows for apps that only use JSM ([Atlassian Developer docs](https://developer.atlassian.com/platform/marketplace/setting-the-price-for-jsm-only-apps)). A company with 500 Jira users and 3 JSM agents would pay for 3. The price isn't set.
-
-**What would prove it.** Office Map has no customers and no usage data yet. With the first teams that install it, I would measure:
+**What would prove it.** Office Map has no customers yet. With the first teams that install it, I would measure:
 
 - **Follow-ups for location:** how often an agent has to ask "where exactly?", before and after reporters can click a room.
+- **Time to first useful reply:** on requests with a room versus without, at the same site.
 - **Repeats caught:** how many requests the repeat flag puts together, and how many of those an agent agrees are one problem. If agents dismiss most flags, the feature is noise.
-- **Room notes read:** how often a reporter sees a note and then doesn't file.
+- **Room notes read:** how often a reporter sees a note on the help center and then doesn't file.
 - **Whether the team still opens the map** after the first month.
 
 ## Challenges we ran into
