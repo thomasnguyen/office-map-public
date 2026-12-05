@@ -491,11 +491,11 @@ agentCue: AgentCue | null
 playAgentCue(cue: AgentCue): void   // the scene clears it when done
 ```
 
-**Land:** the map goes to the room's floor, the camera flies to the room (900 ms), a blue plumb line comes down on the spot with a survey mark on the floor, the pin falls along it, one ring spreads, and the label "FAC-n · Placed by Office Map agent" sits over the pin for about 2.6 s. The ticket with `key` should already be in the store (its pin is the one that drops); with no such ticket the mark lands in the middle of the room. With `repeat` and a room above or below, the office then turns to glass for 3 s (Both floors, the pipe with a bead of light, the count) and settles back to the room; the label returns for a last second. The whole cue is about 4 s, or 7.6 s with the glass view.
+**Land:** the map goes to the room's floor, the camera flies in 900 ms to a few metres round the spot, a blue plumb line comes down on it with a survey mark on the floor, the pin falls along it, one ring spreads, and the label "FAC-n · Placed by Office Map agent" sits over the pin for about 2.6 s. The ticket with `key` should already be in the store (its pin is the one that drops); with no such ticket the mark lands in the middle of the room. With `repeat`, the office then turns to glass for 3 s (Both floors, the pipe with a bead of light, the count) and settles back to the room; the label returns for a last second. The glass view needs a real pair: a repeat problem "Repeat problems" lists across two floors, or at least one request of the same kind in the room above or below within 90 days. With none there the cue is the landing alone. The whole cue is about 4.4 s, or 8.3 s with the glass view.
 
 **Calling it:** add the request to the store first (`addTicket`, or a quiet `loadRequests`), then `playAgentCue`, and change nothing else after it: selecting the request, a room or a floor counts as somebody taking over and stops the cue. A request that reaches the store up to a second after the cue is still picked up, and the line comes down on its own spot.
 
-**Tour:** each stop (a room id) for 1.5 s with a violet frame round the room, or 2.6 s on the glass view when the room is half of a stacked repeat problem; then the floor, the panel and the camera go back to exactly where they were. A line along the top of the map says "Office Map agent is showing Level 1 Harbour · 1 of 3".
+**Tour:** each stop (a room id) for 1.5 s, close in, with a violet frame round the room, or 2.6 s on the glass view when the room is half of a stacked repeat problem; then the floor, the panel and the camera go back to exactly where they were. A line along the top of the map says "Office Map agent is showing Level 1 Harbour · 1 of 3".
 
 **Taking over:** a drag or the wheel on the map, a floor tab, a room or a repeat problem stops the cue where it is. **Reduced motion:** no flight and no fall; the camera cuts to the room with the pin and the label already there, and the glass view and the tour's stops are cuts.
 
@@ -505,7 +505,7 @@ playAgentCue(cue: AgentCue): void   // the scene clears it when done
 
 **Selectors:** the label `[data-testid="om-agent-placed"]` (in the map's label layer; `visibility: hidden` until it shows), the tour's line `[data-testid="om-agent-tour"]`. Script hook: `window.__officeMapCue('land:l2-bath')` when `__officeMapE2E` was set before load.
 
-**Code:** `scene/AgentCue.tsx` (the player, the landing, the tour's frame and line), `scene/cuePlan.ts` (the timing and the hook's syntax, tested in `test/agent-cue.test.mjs`), `scene/cueRooms.ts` (which rooms and which stacked pair). Nothing of it is mounted, and no frame is drawn, when no cue plays. Proof: `app/proof/44-REPORT.md`.
+**Code:** `scene/AgentCue.tsx` (the player, the landing, the tour's frame and line), `scene/cuePlan.ts` (the timing and the hook's syntax, tested in `test/agent-cue.test.mjs`), `scene/cueRooms.ts` (which rooms and which stacked pair). `scene/cueStage.ts` is what is on stage right now (the camera and the pins read it). A floor that joins a pair turning to glass waits `GLASS_WAIT_MS` (320 ms) before it stands up, in the agent's cue and in "Repeat problems" alike, so it never shows as a solid plate; the pipe's count and tags start hidden and come in with the drawn pipe. Nothing of it is mounted, and no frame is drawn, when no cue plays. Proof: `app/proof/44-REPORT.md`.
 
 ## Rovo in Automation: note on new requests (brief 09)
 

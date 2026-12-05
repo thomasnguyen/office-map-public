@@ -5,47 +5,21 @@ import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { create } from 'zustand'
-import { FLOOR_NAMES, WALL_H, findRoom, toWorldX, toWorldZ, type FloorId, type Room } from '../data/office'
+import { FLOOR_NAMES, WALL_H, findRoom, toWorldX, toWorldZ, type Room } from '../data/office'
 import { inForge } from '../forge'
-import type { Insight } from '../insights'
 import { pinSpot, useStore, type View } from '../store'
 import { SparkleIcon } from '../ui/icons'
-import { FLIGHT_MS, HOP_MS, landPlan, tourPlan } from './cuePlan'
+import { BACK_MS, FLIGHT_MS, HOP_MS, landPlan, tourPlan } from './cuePlan'
 import { pairFocus, pairFor, parseCue, roomFocus } from './cueRooms'
+import { stage, useCueStage, type Landing } from './cueStage'
 import { useLabelLayer } from './labels'
-import { clamp01, damp, easeGlide, eye, flight, lift, reducedMotion, stir, wake, type Eye } from './motion'
-import { H, R, screenScale } from './Pins'
+import { clamp01, damp, easeGlide, eye, flight, lift, reducedMotion, stir, wake, xray, type Eye } from './motion'
+import { H, LANDED, R, screenScale } from './Pins'
+
+export { useCueStage }
 
 /** the agent's own colour, the one its chat panel wears */
 const AGENT = '#6e5dc6'
-
-/** one landing: where, and when each beat happens (performance.now) */
-export interface Landing {
-  key: string
-  floor: FloorId
-  x: number
-  z: number
-  t0: number
-  beam: number
-  impact: number
-  label: number
-  labelOff: number
-  /** the label steps out while the office is glass (the pins fan apart there), and comes back after */
-  hush: [number, number] | null
-}
-export interface Stop {
-  room: Room
-  n: number
-  of: number
-  glass: boolean
-}
-/** what the scene draws for the cue right now */
-export const useCueStage = create<{ land: Landing | null; column: Insight | null; stop: Stop | null }>(() => ({ land: null, column: null, stop: null }))
-const stage = (patch: Partial<{ land: Landing | null; column: Insight | null; stop: Stop | null }>) => {
-  useCueStage.setState(patch)
-  wake(300)
-}
 
 // ---------- the player ----------
 
@@ -130,7 +104,7 @@ export function AgentCuePlayer() {
           focusN: st.focusN + 1,
         }))
         stage({
-          land: { key: cue.key, floor: room.floor, x: spot.x, z: spot.z, t0: now, beam: now + plan.beam, impact: now + plan.impact, label: now + plan.label, labelOff: now + plan.labelOff, hush: pair ? [now + plan.glass! - 160, now + plan.back! + (reducedMotion ? 0 : FLIGHT_MS * 0.7)] : null },
+          land: { key: cue.key, floor: room.floor, x: spot.x, z: spot.z, t0: now, beam: now + plan.beam, drop: now + plan.drop, impact: now + plan.impact, label: now + plan.label, labelOff: now + plan.labelOff, hush: pair ? [now + plan.glass! - 160, now + plan.back! + (reducedMotion ? 0 : BACK_MS * 0.8)] : null },
           column: null,
           stop: null,
         })
@@ -144,7 +118,7 @@ export function AgentCuePlayer() {
             const drop = Math.max(performance.now() + 80, now + plan.drop)
             const spot = pinSpot(found)!
             set((st) => ({ drops: { ...st.drops, [found.key]: drop } }))
-            stage({ land: { ...land, x: spot.x, z: spot.z, beam: drop - 180, impact: drop + 320, label: drop + 380 } })
+            stage({ land: { ...land, x: spot.x, z: spot.z, beam: drop - (plan.drop - plan.beam), drop, impact: drop + 320, label: drop + 380 } })
           }
         if (pair) {
           at(plan.glass!, () => {
@@ -152,6 +126,8 @@ export function AgentCuePlayer() {
             fly({ view: 'all', history: true, focus: pairFocus(pair) })
           })
           at(plan.back!, () => {
+            // (back to the room is a short way: a quicker, quieter move than the flight in)
+            flight.ms = BACK_MS
             stage({ column: null })
             fly({ view: room.floor, history, focus: roomFocus(room) })
           })
@@ -235,11 +211,13 @@ export function AgentCuePlayer() {
 /** the app's blue: the same one the pin you are placing by hand wears */
 const LINE = '#1868db'
 /** in pin-sized units (the whole mark is scaled with the pin, so it is the same size on screen at any zoom) */
-const LINE_R = 0.034
-const LINE_H = 4.2
+const LINE_R = 0.024
+const LINE_H = 4.4
 const MARK_R = 0.92
 const TICK = 0.3
-const RING_MS = 860
+const RING_MS = 900
+/** the whole mark is drawn half as big again as a pin would have it: for these two seconds it is the picture */
+const BIG = 1.5
 
 /** the line is solid at the bob and thins out towards the top of the picture */
 function fade(): THREE.Texture {
@@ -306,18 +284,18 @@ function Land({ land }: { land: Landing }) {
     const now = performance.now()
     g.position.set(toWorldX(land.x), land.floor === 2 ? lift.y : 0, toWorldZ(land.z))
     const s = screenScale(camera, g.position, size.height)
-    fx.current?.scale.setScalar(s)
+    fx.current?.scale.setScalar(s * BIG)
     let moving = false
     const still = reducedMotion
     // the plumb line comes down from above and finds the spot; the pin falls along it; then the line is drawn up
-    const down = easeGlide(clamp01((now - land.beam) / 240))
-    const out = easeGlide(clamp01((now - land.impact) / 380))
+    const down = easeGlide(clamp01((now - land.beam) / 300))
+    const out = easeGlide(clamp01((now - land.impact - 80) / 460))
     const lineOn = !still && now >= land.beam && out < 1
     if (line.current && bob.current) {
       line.current.visible = bob.current.visible = lineOn
       if (lineOn) {
         // (its foot is the bob's top: the bob hangs a pin's height above the floor until the pin has passed)
-        const foot = LINE_H * (1 - down) + 0.34 + LINE_H * 0.5 * out
+        const foot = LINE_H * (1 - down) + 0.34 + LINE_H * 0.6 * out
         line.current.position.y = foot
         line.current.scale.y = Math.max(0.001, LINE_H * 1.15 - foot)
         bob.current.position.y = foot - 0.3
@@ -329,7 +307,7 @@ function Land({ land }: { land: Landing }) {
     // the survey mark is drawn as the line comes down (it closes in on the spot), and fades once the pin stands on it
     if (mark.current) {
       const q = clamp01((now - land.beam) / 300)
-      const gone = clamp01((now - land.impact - 700) / 600)
+      const gone = clamp01((now - land.impact - 800) / 600)
       const on = !still && q > 0 && gone < 1
       mark.current.visible = on
       if (on) {
@@ -357,7 +335,8 @@ function Land({ land }: { land: Landing }) {
       shown.current = damp(shown.current, want, want ? 16 : 11, dt)
       moving = true
     }
-    if (anchor.current) anchor.current.position.y = (H + R) * s * 1.06
+    // (the pin it names stands a size up while the label is over it, and at its own size in the glass view)
+    if (anchor.current) anchor.current.position.y = (H + R) * s * (1 + LANDED * (1 - xray.v)) * 1.06
     if (label.current) {
       const v = shown.current
       const pop = still ? 1 : easeGlide(clamp01((now - land.label) / 360))

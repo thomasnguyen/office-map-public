@@ -5,3 +5,4 @@
 - **Why:** C is the only landing that looks like it was drawn for a floor plan rather than borrowed from a generic AI glow, and it is also the one you can actually see.
 - **Sheet:** .design/sheets/agent-land/sheet.html
 - **Applied (brief 44):** the pick, with all four of the critic's fixes: a thicker line ending in a bob, the survey mark half as big again, drawn over walls, and the room's own label stepping aside under the agent's label. The label's mark stays the agent's violet (the chat panel's colour); the line and the mark are the app's blue, the same as the pin placed by hand. Proof: `app/proof/44-REPORT.md`.
+- **Round 2 (Fable review, brief 44):** the look stands. Fixed: the pipe's count and tags no longer flash at the glass turn, and a floor joining the pair comes in as glass. Polish: the camera frames the spot, the mark is half as big again, the line stays 1.3 s, the agent's views look in from the two-floor view's side so the turns are short.

@@ -25,15 +25,17 @@ export function pairFocus(insight: Insight): Focus {
 /**
  * The stacked pair a room belongs to, as the repeat problem the two-floor view counts: the one "Repeat problems"
  * lists when there is one (of `category`, if given). A landing the agent called a repeat still gets its pair when
- * the list has none yet: the room and the room above or below it, counted the same way.
+ * the list has none yet (`force`), but only a real one: the room above or below must have at least one request of
+ * that kind in the window too. With none there, there is no pair, no pipe and no "one spot, two floors".
  */
 export function pairFor(roomId: string, tickets: Ticket[], category?: Category, force = false): Insight | null {
   const listed = computeInsights(tickets).find((i) => i.stacked && (i.room.id === roomId || i.stacked.room.id === roomId) && (!category || i.category === category))
   if (listed || !force || !category) return listed ?? null
   const room = findRoom(roomId)
-  const other = room && stackedRooms(room)[0]
-  if (!room || !other) return null
+  if (!room) return null
   const n = (id: string) => tickets.filter((t) => t.roomId === id && t.category === category && t.daysAgo <= WINDOW_DAYS).length
+  const other = stackedRooms(room).sort((a, b) => n(b.id) - n(a.id))[0]
+  if (!other || n(other.id) < 1) return null
   return {
     id: `${room.id}:${category}`,
     room,

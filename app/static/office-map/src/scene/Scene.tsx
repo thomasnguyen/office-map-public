@@ -8,10 +8,11 @@ import { CATEGORIES } from '../data/tickets'
 import { computeInsights, type Insight } from '../insights'
 import { noteFor, useStore } from '../store'
 import { RoomNote } from '../ui/Note'
-import { AgentCuePlayer, AgentLand, AgentStop, AgentTourChip, useCueStage } from './AgentCue'
+import { AgentCuePlayer, AgentLand, AgentStop, AgentTourChip } from './AgentCue'
+import { useCueStage } from './cueStage'
 import { FloorModel } from './FloorModel'
 import { BOARD, Ground, RULER_FRONT } from './Ground'
-import { CAM_K, CAM_MS, DROP_MS, FOV, cast, clamp01, easeFlight, easeGlide, easeOut, eye, flight, lift, lively, pace, perf, presence, reducedMotion, roomsMoving, ruler, setLiftTarget, setPresence, shellMoving, stepLift, stepPresence, stepRooms, stepXray, stir, touched, wake, xray } from './motion'
+import { CAM_K, CAM_MS, DROP_MS, FOV, GLASS_WAIT_MS, cast, clamp01, easeFlight, easeGlide, easeOut, eye, flight, lift, lively, pace, perf, presence, reducedMotion, roomsMoving, ruler, setLiftTarget, setPresence, shellMoving, stepLift, stepPresence, stepRooms, stepXray, stir, touched, wake, xray } from './motion'
 import { NoteMarks } from './Notes'
 import { DraftPin, Pins } from './Pins'
 import { LabelLayer, useLabelLayer } from './labels'
@@ -68,6 +69,10 @@ function fitBox(box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, w: n
   const e = extent(hi)
   return { D: hi, cx: (e.x0 + e.x1) / 2, cy: (e.y0 + e.y1) / 2, perPx: (2 * hi * T) / canvasH }
 }
+
+/** the agent's cues (brief 44): how much of the floor round a landing is in the picture, and where its views look from */
+const LAND_AROUND = 3.1
+const CUE_DIR = new THREE.Vector3(-0.2, 0.95, 0.74)
 
 /** room between the model and whatever it sits next to: a panel, a control, the map's edge */
 const INSET = 26
@@ -244,8 +249,9 @@ function CameraDirector() {
     const room = focus && !focus.side ? roomAt(floor, focus.x + PLAN_W / 2, focus.z + PLAN_D / 2) : undefined
     if (focus && room && aspect >= 1) {
       // one request comes a little closer than its whole room
-      // (a request the agent just placed comes closer still: the pin and its light are the picture)
-      const around = useCueStage.getState().land ? 2.5 : roomView ? 4.6 : 4.4
+      // (a stop on the agent's tour comes closer: the room is what is being shown)
+      const cue = useCueStage.getState()
+      const around = cue.stop ? 2.3 : roomView ? 4.6 : 4.4
       // the strip stops a little way past the outside walls: a corner room is framed with the rooms beside it and
       // a margin of mat, so it sits inside the picture and not jammed into its corner
       const edge = 0.9
@@ -254,7 +260,16 @@ function CameraDirector() {
         new THREE.Vector3(Math.min(PLAN_W / 2 + edge, toWorldX(room.x1) + around), focus.y + WALL_H + 0.9, Math.min(PLAN_D / 2 + edge, toWorldZ(room.z1) + around)),
       )
       const mid = new THREE.Vector3(toWorldX((room.x0 + room.x1) / 2), focus.y, toWorldZ((room.z0 + room.z1) / 2))
-      overview(box, mid, new THREE.Vector3(0.35, 0.95, 0.75), anim)
+      if (cue.land) {
+        // a request the agent just placed: a few metres round the spot itself, so the line, the pin and its label are the picture
+        const x = toWorldX(cue.land.x)
+        const z = toWorldZ(cue.land.z)
+        box.min.set(Math.max(-PLAN_W / 2 - edge, x - LAND_AROUND), focus.y - 0.2, Math.max(-PLAN_D / 2 - edge, z - LAND_AROUND))
+        box.max.set(Math.min(PLAN_W / 2 + edge, x + LAND_AROUND), focus.y + WALL_H + 0.9, Math.min(PLAN_D / 2 + edge, z + LAND_AROUND))
+        mid.set(x, focus.y, z)
+      }
+      // (the agent's views look in from the same side as the two-floor view, so going to glass and back is a short turn)
+      overview(box, mid, cue.land || cue.stop ? CUE_DIR : new THREE.Vector3(0.35, 0.95, 0.75), anim)
     } else if (focus) {
       const set = (px: number, py: number, pz: number, tx: number, ty: number, tz: number) => {
         dist.current = Math.hypot(px - tx, py - ty, pz - tz)
@@ -348,8 +363,10 @@ function Drivers({ columnOn, sun }: { columnOn: boolean; sun: RefObject<THREE.Di
     const on1 = view === 1 || view === 'all'
     const on2 = view === 2 || view === 'all'
     // one floor replacing the other in the same place: the new one waits for the old one to sink
-    setPresence(1, on1, presence[2].to === 1 && !on2)
-    setPresence(2, on2, presence[1].to === 1 && !on1)
+    // (a floor joining a stacked pair that is turning to glass comes in once the glass is there)
+    const late = columnOn ? GLASS_WAIT_MS : 0
+    setPresence(1, on1, presence[2].to === 1 && !on2, late)
+    setPresence(2, on2, presence[1].to === 1 && !on1, late)
     wake()
   }, [view])
   useEffect(() => {
@@ -754,8 +771,9 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
           <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
         </mesh>
         <Html portal={labels} position={[cardX, FLOOR_GAP * 0.5 + WALL_H * 0.5, cardZ]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
+          {/* (it and the two tags start hidden: they belong to the drawn pipe, and the frame loop brings them in with it) */}
           {/* the count is set straight on the mat: no card, so it reads as part of the picture and not as a widget beside it */}
-          <div ref={label} className="pipe-tag" data-testid="om-pipe-tag" style={{ marginLeft: 24, background: 'transparent', boxShadow: 'none', padding: 0, filter: 'drop-shadow(0 0 10px rgb(226 236 247)) drop-shadow(0 0 3px rgb(226 236 247))' }}>
+          <div ref={label} className="pipe-tag" data-testid="om-pipe-tag" style={{ opacity: 0, marginLeft: 24, background: 'transparent', boxShadow: 'none', padding: 0, filter: 'drop-shadow(0 0 10px rgb(226 236 247)) drop-shadow(0 0 3px rgb(226 236 247))' }}>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
               <span ref={count} className="pipe-count">
                 0
@@ -778,12 +796,12 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
         )}
       </group>
       <Html portal={labels} position={[side, FLOOR_GAP + WALL_H * 0.5, front - 0.4]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
-        <div ref={tagA} className="stack-tag">
+        <div ref={tagA} className="stack-tag" style={{ opacity: 0 }}>
           {FLOOR_NAMES[upper.floor]} {upper.name} <b>{n(upper)}</b>
         </div>
       </Html>
       <Html portal={labels} position={[side, WALL_H * 0.5, front - 0.4]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
-        <div ref={tagB} className="stack-tag">
+        <div ref={tagB} className="stack-tag" style={{ opacity: 0 }}>
           {FLOOR_NAMES[lower.floor]} {lower.name} <b>{n(lower)}</b>
         </div>
       </Html>

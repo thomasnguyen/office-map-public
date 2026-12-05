@@ -135,14 +135,23 @@ let risen = false
 type Presence = { v: number; from: number; to: number; t0: number }
 export const presence: Record<number, Presence> = { 1: { v: 0, from: 0, to: 0, t0: 0 }, 2: { v: 0, from: 0, to: 0, t0: 0 } }
 
-/** wait: start after the other floor has sunk, so two floors never stand in the same place */
-export function setPresence(floor: number, on: boolean, wait: boolean) {
+/**
+ * A floor that joins the two-floor glass view waits this long before it stands up: by then the office is glass
+ * (the x-ray is five sixths of the way), so the new floor never shows as a solid plate across the picture.
+ */
+export const GLASS_WAIT_MS = 320
+
+/**
+ * wait: start after the other floor has sunk, so two floors never stand in the same place.
+ * after: and this much later still (see GLASS_WAIT_MS).
+ */
+export function setPresence(floor: number, on: boolean, wait: boolean, after = 0) {
   const p = presence[floor]
   const to = on ? 1 : 0
   if (p.to === to) return
   p.from = p.v
   p.to = to
-  p.t0 = performance.now() + (on && wait ? WAIT_MS : 0)
+  p.t0 = performance.now() + (on && wait ? WAIT_MS : 0) + (on ? after : 0)
 }
 
 /**

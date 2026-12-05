@@ -2,7 +2,7 @@
 // and of a tour happens.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FLIGHT_MS, HOP_MS, STOP_GLASS_MS, STOP_MS, landPlan, readCue, tourPlan } from '../static/office-map/src/scene/cuePlan.ts'
+import { BACK_MS, FLIGHT_MS, HOP_MS, STOP_GLASS_MS, STOP_MS, landPlan, readCue, tourPlan } from '../static/office-map/src/scene/cuePlan.ts'
 
 test('?cue=land:<room> with an optional request key, and :repeat or :once to say which', () => {
   assert.deepEqual(readCue('land:l2-bath'), { kind: 'land', roomId: 'l2-bath', key: null, repeat: null })
@@ -20,12 +20,14 @@ test('a landing: the line comes down before the pin, the label follows it, and a
   const once = landPlan(false)
   assert.ok(once.beam < once.drop && once.drop < once.impact && once.impact < once.label && once.label < once.labelOff && once.labelOff < once.end)
   assert.equal(once.glass, null)
-  // the pin is down just after the camera arrives
-  assert.ok(Math.abs(once.impact - FLIGHT_MS) <= 200)
+  // the line stands on the spot by itself for a moment, and the pin is down soon after the camera arrives
+  assert.ok(once.drop - once.beam >= 400)
+  assert.ok(once.impact > FLIGHT_MS && once.impact - FLIGHT_MS <= 500)
   const repeat = landPlan(true)
   assert.equal(repeat.back - repeat.glass, 3000)
   assert.ok(repeat.glass - repeat.label >= 1200, 'the label is up long enough to read before the office turns to glass')
-  assert.ok(repeat.end > repeat.back + FLIGHT_MS)
+  assert.ok(repeat.glass >= 3000, 'the first three seconds are the landing alone')
+  assert.ok(BACK_MS < FLIGHT_MS && repeat.end > repeat.back + BACK_MS)
 })
 
 test('reduced motion: the landing is there at once, no flight and no fall', () => {

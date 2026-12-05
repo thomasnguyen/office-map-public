@@ -187,7 +187,7 @@ function Standing({ room, inColumn, paired, along }: { room: Room; inColumn: boo
 }
 
 /** the floor plate: goes glassy under x-ray so the floor below shows through, and keeps a fine outline so each level still reads as a plate */
-function Slab({ glassy }: { glassy: boolean }) {
+function Slab({ glassy, floor }: { glassy: boolean; floor: FloorId }) {
   const mat = useRef<THREE.MeshStandardMaterial>(null)
   const mesh = useRef<THREE.Mesh>(null)
   const edge = useRef<THREE.LineBasicMaterial>(null)
@@ -195,7 +195,8 @@ function Slab({ glassy }: { glassy: boolean }) {
   useFrame(() => {
     const m = mat.current
     if (!m) return
-    const o = glassy ? 1 - 0.94 * xray.v : 1
+    // (a floor that joins the glass view late fades its plate in as it stands up, so the plate never pops)
+    const o = glassy ? (1 - 0.94 * xray.v) * Math.min(1, presence[floor].v * 1.25) : 1
     if (mesh.current) mesh.current.castShadow = o > 0.5
     m.opacity = o
     setTransparent(m, o < 0.995)
@@ -473,7 +474,7 @@ export function FloorModel({ floor, visible, showLabels, column }: { floor: Floo
 
   return (
     <group ref={group} visible={false}>
-      <Slab glassy={!!column} />
+      <Slab glassy={!!column} floor={floor} />
       {rooms.map((room) => (
         <RoomSlab key={room.id} room={room} visible={visible} inColumn={inCol(room.id)} />
       ))}

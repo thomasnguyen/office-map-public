@@ -6,7 +6,8 @@ import { roomById, toWorldX, toWorldZ } from '../data/office'
 import { CATEGORIES, type Category, type Ticket } from '../data/tickets'
 import { isVisible, pinSpot, useStore } from '../store'
 import { crisp, useLabelLayer } from './labels'
-import { DROP_MS, FOV, HOVER_LIFT, PIN_STEPS, PIN_STEP_MS, PIN_WAIT_MS, SETTLE_MS, SWITCH_DROP_MS, SWITCH_SETTLE_MS, ambient, cast, castSoon, clamp01, damp, easeGlide, lift, pace, reducedMotion, roomRise, setTransparent, stir, xray } from './motion'
+import { useCueStage } from './cueStage'
+import { DROP_MS, FOV, HOVER_LIFT, PIN_STEPS, PIN_STEP_MS, PIN_WAIT_MS, SETTLE_MS, SWITCH_DROP_MS, SWITCH_SETTLE_MS, ambient, cast, castSoon, clamp01, damp, easeGlide, lift, pace, presence, reducedMotion, roomRise, setTransparent, stir, xray } from './motion'
 
 const DONE = '#aab2bd'
 const tmp = new THREE.Vector3()
@@ -85,6 +86,9 @@ function faceDot(dot: THREE.Mesh | null, group: THREE.Object3D, camera: THREE.Ca
   dot.quaternion.copy(camera.quaternion)
 }
 
+/** how much bigger the pin the agent just placed stands, while its label is up */
+export const LANDED = 0.4
+
 /** how wide a pin's head is drawn, in CSS pixels: the same from far off and close up, as on any map */
 export const HEAD_PX = 24
 const tanHalf = Math.tan((FOV * Math.PI) / 360)
@@ -109,6 +113,8 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
   const shade0 = useRef({ on: false, x: 0, y: 0, z: 0, s: 1 })
   const labels = useLabelLayer()
   const dropAt = useStore((s) => s.drops[t.key])
+  /** the request the agent just placed: a size up while its label is over it (brief 44) */
+  const landed = useCueStage((s) => s.land?.key === t.key)
   const pulseAt = useStore((s) => s.pulses[t.key])
   const selected = useStore((s) => s.selectedTicket === t.key)
   const hovered = useStore((s) => s.hoverTicket === t.key)
@@ -134,7 +140,8 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
   const shownAt = useRef(0)
   const was = useRef(visible)
   useEffect(() => {
-    if (visible && !was.current) shownAt.current = performance.now() + PIN_WAIT_MS + Math.min(order, PIN_STEPS) * PIN_STEP_MS
+    // (a floor that joins the glass view late brings its pins late too: they never hang in the air waiting for it)
+    if (visible && !was.current) shownAt.current = Math.max(performance.now(), presence[floor].t0 - PIN_WAIT_MS) + PIN_WAIT_MS + Math.min(order, PIN_STEPS) * PIN_STEP_MS
     was.current = visible
   }, [visible, order])
 
@@ -182,7 +189,7 @@ function Pin({ t, visible, inColumn, counted, order, small, fan }: { t: Ticket; 
     tmp.set(g.position.x, g.position.y, g.position.z)
     // outside the two-floor view pins are a size down, so the floor's heat wash is not read as pin colour
     // a size up in the two-floor views, where the pins are what is being counted
-    let k = screenScale(camera, tmp, view.height, small ? HEAD_PX : 25) * (done && !counted ? 0.58 : 1) * (1 + (selected ? 0.34 : 0.2) * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v)
+    let k = screenScale(camera, tmp, view.height, small ? HEAD_PX : 25) * (done && !counted ? 0.58 : 1) * (1 + (selected ? 0.34 : 0.2) * rise.current) * (inColumn ? 1 : 1 - 0.4 * xray.v) * (landed ? 1 + LANDED * (1 - xray.v) : 1)
     if (pulseAt) {
       const q = clamp01((now - pulseAt) / 650)
       if (q > 0 && q < 1) k *= 1 + 0.2 * Math.sin(Math.PI * q)

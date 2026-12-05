@@ -6,22 +6,26 @@
 export const FLIGHT_MS = 900
 export const HOP_MS = 760
 
+/** the way back from the glass view to the room: a short turn, so a shorter and quieter move than the flight in */
+export const BACK_MS = 680
+
 /**
- * When each beat of a landing happens, in ms from the cue. The camera leaves at once; the light comes down while it
- * is still arriving, the pin falls through it, and the label follows the pin by a breath. With a repeat problem the
- * office then turns to glass for about three seconds and settles back, and the label returns for a last look.
+ * When each beat of a landing happens, in ms from the cue. The camera leaves at once; the plumb line comes down as
+ * it arrives and stands on the spot for a moment by itself, the pin falls along it, and the label follows the pin by
+ * a breath. With a repeat problem the office then turns to glass for about three seconds and settles back, and the
+ * label returns for a last look. The first three seconds are the landing alone (the proof loop is cut there).
  */
 export function landPlan(glass: boolean, still = false) {
   // reduced motion: no flight and no fall, so the end state is there at once: the room, the pin, the label
-  const beam = still ? 0 : 520
-  const drop = still ? 0 : 700
+  const beam = still ? 0 : 560
+  const drop = still ? 0 : 1000
   // (the pin's own fall is 320 ms: see DROP_MS)
   const impact = still ? 0 : drop + 320
   const label = still ? 0 : impact + 60
   if (!glass) return { beam, drop, impact, label, glass: null, back: null, labelOff: label + 2600, end: label + 3000 }
-  const turn = label + 1500
+  const turn = label + 1650
   const back = turn + 3000
-  const settle = still ? 0 : FLIGHT_MS
+  const settle = still ? 0 : BACK_MS
   return { beam, drop, impact, label, glass: turn, back, labelOff: back + settle + 1300, end: back + settle + 1700 }
 }
 
