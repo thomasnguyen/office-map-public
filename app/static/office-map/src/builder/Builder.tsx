@@ -711,11 +711,11 @@ export function Builder() {
         </main>
         <aside className="b-right">
           <section className="b-preview" aria-label="3D preview">
+            <Preview floor={floor} />
             <div className="b-preview-head">
               <b>Preview</b>
               <span>{plan.floors.find((f) => f.id === floor)?.name}</span>
             </div>
-            <Preview floor={floor} />
           </section>
           {room ? (
             <RoomFields room={room} />
