@@ -1,0 +1,1 @@
+var e=e=>async()=>{throw Error(`The preview has no Jira: ${e} only works in the real app.`)},t=e(`invoke`),n=e(`requestJira`),r={getContext:e(`view.getContext`),submit:e(`view.submit`)},i={open:e(`router.open`),navigate:e(`router.navigate`)},a={isEnabled:async()=>!1,open:e(`rovo.open`)};export{t as invoke,n as requestJira,i as router,a as rovo,r as view};

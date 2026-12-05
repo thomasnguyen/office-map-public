@@ -1,0 +1,90 @@
+
+## desktop (1440x900)
+the tour was ready 111 ms after the page was asked for, with no click
+ok   no "Try it with sample data" wait: the tour is the first thing there
+ok   a fresh visit: no step ticked
+ok   the preview bar is on the queue page
+ok   the bar says the brief's sentence, word for word
+ok   "Install it on your site" is the install link
+ok   "Setup guide" is the judges' guide
+ok   the install link is the filled one, the guide is quiet
+ok   the map has the 25 sample requests, every one labelled sample
+ok   the data tag never says "from Jira" ("25 sample requests · preview")
+shot desktop-0-open.png
+ok   step 1 opens Both floors: "Level 2 lifts off Level 1. A room's shading is how many requests are open there now."
+shot desktop-1-both-floors.png
+ok   step 2 opens the repeat problem: "One kind of problem, in one room and in the room directly above or below it. The panel on the map says what's worth checking."
+shot desktop-2-repeat-problem.png
+ok   step 3 opens Harbour with its sample room note: "Harbour's room note is what fixed it last time; whoever reports that there next sees it first. This one is a sample."
+shot desktop-3-room-note.png
+ok   step 4 opens the report form's map in a new tab, and says what the real app does: "The report form's map opened in a new tab: click the Kitchen, pick Plumbing. In the real app this is your help center's own form."
+ok   the preview bar is on the help center tab
+ok   "Add me" says what the real app does, with no dead button: "In the real app you're now a request participant on FAC-142 You'd get its updates, and a button here opens FAC-142 in your help center. This preview has no Jira, so nobody was added."
+ok   the help center tab says where this map lives in the real app
+shot desktop-4b-add-me.png
+shot desktop-4-help-center.png
+ok   step 4 ticked
+ok   step 5 asks the chat and gets an answer: "get-repeat-problems GET 3 repeat problems in the last 90 days (3 or more requests of one kind in one room). Th…"
+ok   all five steps ticked
+shot desktop-5-ask.png
+ok   the chat's write says: "In the real app this adds you as a request participant on FAC-20, so you get its updates. This preview has no Jira, so nothing changed."
+shot desktop-6-chat-write.png
+ok   Resolve FAC-20: the dialog says what the real app writes to Jira
+shot desktop-7-resolve.png
+ok   Resolve FAC-20 worked on the sample in this tab and drafted a room note
+ok   the preview bar is on the room builder
+shot desktop-8-builder.png
+ok   the preview bar is on the office guide view
+ok   41 requests, every one a file under /preview/
+ok   no console errors
+
+## phone (390x844)
+the tour was ready 138 ms after the page was asked for, with no click
+ok   no "Try it with sample data" wait: the tour is the first thing there
+ok   a fresh visit: no step ticked
+ok   the preview bar is on the queue page
+ok   the bar says the brief's sentence, word for word
+ok   "Install it on your site" is the install link
+ok   "Setup guide" is the judges' guide
+ok   the install link is the filled one, the guide is quiet
+ok   the map has the 25 sample requests, every one labelled sample
+ok   the data tag never says "from Jira" ("25 sample requests · preview")
+shot phone-0-open.png
+ok   step 1 opens Both floors: "Level 2 lifts off Level 1. A room's shading is how many requests are open there now."
+shot phone-1-both-floors.png
+ok   step 2 opens the repeat problem: "One kind of problem, in one room and in the room directly above or below it. The panel on the map says what's worth checking."
+shot phone-2-repeat-problem.png
+ok   step 3 opens Harbour with its sample room note: "Harbour's room note is what fixed it last time; whoever reports that there next sees it first. This one is a sample."
+shot phone-3-room-note.png
+ok   step 4 opens the report form's map in a new tab, and says what the real app does: "The report form's map opened in a new tab: click the Kitchen, pick Plumbing. In the real app this is your help center's own form."
+ok   the preview bar is on the help center tab
+ok   "Add me" says what the real app does, with no dead button: "In the real app you're now a request participant on FAC-142 You'd get its updates, and a button here opens FAC-142 in your help center. This preview has no Jira, so nobody was added."
+ok   the help center tab says where this map lives in the real app
+shot phone-4b-add-me.png
+shot phone-4-help-center.png
+ok   step 4 ticked
+ok   step 5 asks the chat and gets an answer: "get-repeat-problems GET 3 repeat problems in the last 90 days (3 or more requests of one kind in one room). Th…"
+ok   all five steps ticked
+shot phone-5-ask.png
+ok   the chat's write says: "In the real app this adds you as a request participant on FAC-20, so you get its updates. This preview has no Jira, so nothing changed."
+shot phone-6-chat-write.png
+ok   Resolve FAC-20: the dialog says what the real app writes to Jira
+shot phone-7-resolve.png
+ok   Resolve FAC-20 worked on the sample in this tab and drafted a room note
+skip the room builder: its button is not shown at this width
+ok   the preview bar is on the office guide view
+ok   41 requests, every one a file under /preview/
+ok   no console errors
+
+## The built files
+28 files, 4.0 MB; 16 of them text, read whole
+ok   read 5 private values (the owner's email and site names) from the factory's local config to look for
+ok   no email address in the built files
+ok   no Atlassian site name in the built files
+ok   no API token or key in the built files
+ok   no proxy Worker in the built files
+ok   no path on the owner's Mac in the built files
+ok   no private values in the built files
+ok   no @forge/bridge in the build (its stub is under 1 KB)
+
+ALL PASSED

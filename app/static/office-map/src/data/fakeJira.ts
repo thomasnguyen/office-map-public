@@ -117,7 +117,7 @@ export function fakeJira(state: FakeState = emptyState(), opt: FakeOptions = {},
     const method = init.method ?? 'GET'
     const body = init.body ? JSON.parse(init.body) : undefined
     calls.push({ method, path, body })
-    const u = new URL(path, 'https://fake.atlassian.net')
+    const u = new URL(path, 'https://jira.invalid')
     const p = u.pathname
     let m: RegExpMatchArray | null
 
@@ -165,7 +165,7 @@ export function fakeJira(state: FakeState = emptyState(), opt: FakeOptions = {},
         if (opt.extraRequired) return errors.push({ status: 400, failedElementNumber: n, elementErrors: { errors: { [opt.extraRequired]: `${opt.extraRequired} is required.` } } })
         const props = Object.fromEntries((u.properties ?? []).map((pp: any) => [pp.key, pp.value]))
         const i = addIssue(state, f.project.key, f.summary, { labels: f.labels ?? [], properties: props, reporter: 'You' })
-        issues.push({ id: i.id, key: i.key, self: `https://fake.atlassian.net/rest/api/3/issue/${i.id}` })
+        issues.push({ id: i.id, key: i.key, self: `https://jira.invalid/rest/api/3/issue/${i.id}` })
       })
       onChange(state)
       return res(issues.length ? 201 : 400, { issues, errors })

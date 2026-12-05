@@ -1,0 +1,141 @@
+/* The public preview's bar (brief 39): a calm information strip above the app, the way Jira prints a page-level
+   note. It is the only thing on the page that isn't the app, so it wears the soft blue and the app keeps white. */
+html.is-preview #root {
+  display: flex;
+  flex-direction: column;
+}
+/* inside Jira the frame is 684px tall; the preview is the whole tab */
+html.is-preview .app {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+.pvbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  min-height: 48px;
+  padding: 8px 16px;
+  background: var(--blue-soft);
+  border-bottom: 1px solid #cfe1fd;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pvbar-text {
+  flex: 1 1 300px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.pvbar-text b {
+  color: var(--ink);
+  font-weight: 650;
+}
+.pvbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.pvbar-guide {
+  color: var(--ink-2);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: rgb(68 84 111 / 0.4);
+  text-underline-offset: 3px;
+}
+.pvbar-guide:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+.pvbar-install {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--blue);
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background var(--dur-quick) var(--ease-glide),
+    transform var(--dur-instant) var(--ease-glide);
+}
+.pvbar-install:hover {
+  background: #1558bc;
+}
+.pvbar-install:active {
+  transform: scale(0.97);
+}
+
+/* a line in the app that says what the real app does where the preview can't */
+.pv-says {
+  color: var(--ink-3);
+}
+
+/* the help center tab: the panel is two fields of someone else's form, so the preview gives it a page to sit in */
+.pvform {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+}
+.pvform-crumb {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ink-3);
+}
+.pvform h1 {
+  margin: 4px 0 8px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.pvform-head p {
+  margin: 0 0 24px;
+  max-width: 68ch;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+@media (max-width: 560px) {
+  .pvform {
+    padding: 20px 14px 40px;
+  }
+  /* a phone has no room for the bar's admin links; the data tag is the one that has to stay */
+  html.is-preview .appbar-space,
+  html.is-preview .appbar-setup:not(.appbar-tour) {
+    display: none;
+  }
+  /* the floor tabs and "Show resolved" get the whole width */
+  html.is-preview .map-foot {
+    left: 10px;
+    right: 10px;
+  }
+  .pvbar {
+    padding: 10px 12px;
+  }
+  /* the install link is the widest thing to hit on a phone */
+  .pvbar-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+  .pvbar-install {
+    min-height: 40px;
+    padding: 0 16px;
+  }
+  .pvbar-guide {
+    padding: 10px 0;
+  }
+}

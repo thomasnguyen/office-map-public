@@ -9,6 +9,7 @@ import type { StoredNote } from './data/notes'
 import type { FloorId, OfficePlan } from './data/office'
 import type { Traced } from './builder/model'
 import { checkPlan } from '../../../shared/plan.js'
+import { PREVIEW, pace } from './preview'
 
 /** True inside a Forge Custom UI iframe. */
 export function inForge(): boolean {
@@ -21,6 +22,8 @@ export function inForge(): boolean {
  * The data tag says "local stand-in" so its screenshots can't pass for a real site.
  */
 export const STAND_IN = !inForge() && (() => {
+  // the public preview build (brief 39) is the stand-in, whatever the URL says
+  if (PREVIEW) return true
   try {
     return new URLSearchParams(globalThis.location?.search ?? '').get('standin') !== null
   } catch {
@@ -119,7 +122,7 @@ const localSpace: SpaceApi = {
     return { space: await localSpace.get(), here: DEFAULT_PROJECT_KEY, hereName: 'Facilities', canChoose: admin, requestTypes: admin ? LOCAL_TYPES : [] }
   },
   choose: async (requestTypeId) => {
-    await new Promise((r) => setTimeout(r, 300))
+    if (pace.on) await new Promise((r) => setTimeout(r, 300))
     const t = LOCAL_TYPES.find((x) => x.id === requestTypeId)
     if (!t) throw new Error("That request type isn't one of this space's.")
     const space: SpaceSetting = { projectKey: DEFAULT_PROJECT_KEY, projectName: 'Facilities', serviceDeskId: '5', requestTypeId: t.id, requestTypeName: t.name, setAt: new Date().toISOString(), setBy: 'local' }
