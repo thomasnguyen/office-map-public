@@ -43,9 +43,9 @@ by frame on a stepped clock.
 | File | What it shows |
 |---|---|
 | `44-land-3s.gif` | The 3 s loop of land: flight, plumb line, pin, ring, label |
-| `44-land-repeat-full.gif`, `44-land.mp4` | The whole land with repeat, 7.6 s: the glass view, the pipe, back to the room |
+| `44-land.mp4` | The whole land with repeat, 7.6 s: the glass view, the pipe, back to the room |
 | `44-tour-3s.gif` | The 3 s loop of the tour: Harbour, then into the stacked bathrooms |
-| `44-tour-full.gif`, `44-tour.mp4` | The whole tour, 7 s: three stops and home |
+| `44-tour.mp4` | The whole tour, 7 s: three stops and home |
 | `44-land-1-plumb-line.jpg` to `44-land-5-settled-back.jpg` | Stills of each beat of land with repeat |
 | `44-tour-0-before.jpg` to `44-tour-4-back-where-it-was.jpg` | Stills of the tour; 0 and 4 are the same view |
 | `44-land-sheet.jpg`, `44-tour-sheet.jpg`, `44-land-close-up-frames.jpg` | Contact sheets, every 0.3 s (close-up: every 0.09 s) |
@@ -55,7 +55,7 @@ by frame on a stepped clock.
 
 Test id on the label: `om-agent-placed`. The tour's line: `om-agent-tour`.
 
-Checks: typecheck clean, `npm run build` clean, `npm test` 185 pass and 0 fail (5 new in `test/agent-cue.test.mjs`,
+Checks: typecheck clean, `npm run build` clean, `npm test` 180 pass and 0 fail (5 new in `test/agent-cue.test.mjs`,
 1 new in `test/drive-actions.test.mjs`), `forge lint` no issues.
 
 ## The design decision
@@ -84,17 +84,22 @@ Real Chrome headless, ANGLE Metal, Apple M5 Pro, canvas 2240x1058 at DPR 2, the 
 | The same, after a three-stop tour played | n/a | 0 (1 run) | 0 |
 | Orbit, vsync off, p50 frame (3 runs each, alternating) | 3.1, 3.1, 3.1 ms (316 to 318 fps) | 3.1, 3.1, 3.1 ms (314 to 319 fps) | under 8.3 ms |
 | Draw calls / triangles while orbiting, vsync off | 260 to 261 / 141k | 259 to 260 / 141k | under 450 / 300k |
-| Longest main-thread task on a floor switch (first time, worst of 3 runs) | 20 ms | 5.1 ms seen in the lines I kept; not compared | under 50 ms |
+| Longest main-thread task on any floor switch (3 runs each, alternating) | 12.6, 11.1, 13.2 ms | 11.8, 9, 12.2 ms | under 50 ms |
 
 **Verdict: no measurable difference at rest or while orbiting.** Nothing of the cue is mounted between cues, and
 the map draws 0 frames a second once a cue has ended. A landing adds 8 small draw calls for about a second.
 
-Two things I can't close:
+Three things I can't close:
 
 - **Capped orbit read 60 fps before and 30 fps after, and it isn't the change.** The first three "before" runs
   (23:07) gave 60.1, 60 and 55.6 fps. The three "after" runs ten minutes later gave 30, 30, 30. I then ran before,
   after, before, after back to back: all four gave 30 fps with 329 to 331 draw calls. The machine changed between
   the two sessions, not the build. That is why the table uses the uncapped figure.
+- **One floor switch took 85 ms, once.** In the third of the first "after" runs (the 30 fps session), "Level 1 to
+  Both floors" had an 85 ms task, over the 50 ms budget. That run's orbit drew 222 calls where the others drew 308,
+  which is what the map does when it drops its extras on a slow machine, so my guess is the governor reacting to
+  the 30 fps cap. It is a guess: I didn't trace it. Three more runs of each build, alternating, gave the row in
+  the table and nothing over 13.2 ms.
 - **First map drawn may be one frame step later. Not established.** Alternating runs, median of five loads each:
   before 430, 428, 486 ms; after 488, 488, 496 ms. The spread of "before" alone (58 ms) is as big as the gap
   between the medians (58 ms), so by the skill's rule there is no effect to report, but 13 of 15 "after" loads fell
