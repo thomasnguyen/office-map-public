@@ -48,5 +48,5 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 42-impact-research | done | docs | Potential impact, with sources |
 | 43-agent-places | done | hard | The agent puts a new request on the map by itself |
 | 44-agent-scene | done | ui | The map shows what the agent did |
-| 45-agent-wiring | running | ui | New agent pins land live, and the chat drives the camera |
+| 45-agent-wiring | done | ui | New agent pins land live, and the chat drives the camera |
 | 46-agent-shoot | queued |  | The agent beat from one command |
