@@ -5,6 +5,7 @@
 // +chat opens the agent's chat panel (before the room click's panel is shot, after it is opened).
 // +repeat opens the Repeat problems list; +insight then picks the first one (the both-floors view).
 // e.g. node e2e/local-shot.mjs /tmp/shots queue= room=@l1-harbour portal=portal@l1-kitchen guide=guide#1200x1100
+// SHOT_BASE=http://localhost:<port>/ for a dev server on another port (parallel lanes: npm run dev -- --port <port>).
 // SHOT_CSS=<file.css> injects a stylesheet after load (design variants without touching source).
 import { chromium } from 'playwright'
 import { mkdirSync, readFileSync } from 'node:fs'
@@ -27,7 +28,7 @@ for (const spec of specs) {
   })
   const page = await context.newPage()
   page.on('pageerror', (e) => console.log(`[${name}] page error: ${e.message}`))
-  await page.goto(`http://localhost:5191/${query ? `?${query}` : ''}`)
+  await page.goto(`${process.env.SHOT_BASE ?? 'http://localhost:5191/'}${query ? `?${query}` : ''}`)
   if (process.env.SHOT_CSS) await page.addStyleTag({ content: readFileSync(process.env.SHOT_CSS, 'utf8') })
   await page.locator('canvas').first().waitFor({ timeout: 30_000 })
   await page.waitForTimeout(3500)

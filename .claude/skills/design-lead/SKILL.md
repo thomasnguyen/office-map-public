@@ -47,7 +47,8 @@ Classify it, then do only what its tier needs.
 
 **The variant loop:**
 
-0. **In a worktree, run `npm ci` in `app/`.** Never symlink `node_modules` from main: an install in the lane writes
+0. **In a worktree, run `npm ci` in `app/`, and give the lane its own port** (`npm run dev -- --port 52NN`,
+   `SHOT_BASE=http://localhost:52NN/` for `local-shot.mjs`), so parallel lanes never shoot each other's server. Never symlink `node_modules` from main: an install in the lane writes
    through the link and empties main's.
 1. Shoot the "before" with `node app/e2e/local-shot.mjs` (local preview) at the surface's real width in Jira (table
    below), plus 720 and 390 if it must hold there.
