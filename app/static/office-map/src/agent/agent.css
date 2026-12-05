@@ -121,22 +121,6 @@
 }
 @keyframes ag-caret { 50% { opacity: 0; } }
 
-/* lane 45: "Showing on the map" under a chat answer that named rooms */
-.ag-tour {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 3px 8px;
-  border: 1px solid #dcd6f7;
-  border-radius: 8px;
-  text-align: left;
-  background: #f6f4ff;
-  color: #5e4db2;
-  font: 600 12px/1.4 inherit;
-  cursor: pointer;
-}
-.ag-tour:hover { background: #ece8ff; }
 
 /* ===== design pass (sheet: .design/sheets/agent-overlays/sheet.png): the agent as a colleague in Jira's squared language.
    The spark sits in a lilac disc, starters are chips that hug their text, cards are white with a hairline,
@@ -168,42 +152,6 @@
 /* ---------- body ---------- */
 .ag-panel.ag-panel .ag-body { padding: 14px; gap: 14px; }
 
-/* empty state: an opening line, then starter prompts as chips that hug their text and wrap */
-.ag-panel.ag-panel .ag-empty { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 7px 6px; }
-.ag-panel.ag-panel .ag-empty p {
-  flex: 0 0 100%;
-  margin: 2px 0 7px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--ink-2);
-}
-.ag-panel.ag-panel .ag-chip {
-  display: inline-flex;
-  width: auto;
-  max-width: 100%;
-  margin: 0;
-  padding: 7px 12px;
-  border: 1px solid #dcd6f7;
-  border-radius: 4px;
-  background: var(--panel);
-  color: var(--ink);
-  line-height: 1.3;
-  text-align: left;
-  transition: transform var(--dur-instant) var(--ease-glide);
-}
-.ag-panel.ag-panel .ag-chip:hover { background: #f3f0ff; border-color: #8f7ee7; color: #5e4db2; }
-.ag-panel.ag-panel .ag-chip:active { transform: scale(0.97); }
-.ag-panel.ag-panel .ag-empty .ag-chip {
-  animation: agc-rise var(--dur-base) var(--ease-glide) backwards;
-  animation-delay: calc(var(--i, 0) * 30ms);
-}
-.ag-panel.ag-panel .ag-empty .ag-chip:nth-child(2) { --i: 1; }
-.ag-panel.ag-panel .ag-empty .ag-chip:nth-child(3) { --i: 2; }
-.ag-panel.ag-panel .ag-empty .ag-chip:nth-child(4) { --i: 3; }
-.ag-panel.ag-panel .ag-empty .ag-chip:nth-child(5) { --i: 4; }
-.ag-panel.ag-panel .ag-empty .ag-chip:nth-child(6) { --i: 5; }
-.ag-panel.ag-panel .ag-choices { display: flex; flex-wrap: wrap; gap: 6px; }
-
 /* the conversation */
 .ag-panel.ag-panel .ag-user {
   max-width: 82%;
@@ -221,61 +169,6 @@
   animation: agc-rise var(--dur-arrive) var(--ease-pop) backwards;
 }
 .ag-panel.ag-panel .ag-agent p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
-
-/* what it called, with the verb: reads are soft lilac, writes are outlined */
-.ag-panel.ag-panel .ag-actions { gap: 5px; }
-.ag-panel.ag-panel .ag-action {
-  padding: 4px 8px;
-  border-radius: 3px;
-  font-size: 10.5px;
-  background: #f3f0ff;
-  color: #5e4db2;
-}
-.ag-panel.ag-panel .ag-action i { opacity: 0.72; font-weight: 600; }
-.ag-panel.ag-panel .ag-action.write {
-  background: var(--panel);
-  color: #5e4db2;
-  box-shadow: inset 0 0 0 1px #b8acf0;
-}
-.ag-panel.ag-panel .ag-action.write i { opacity: 1; font-weight: 700; }
-
-/* show it on the map again: the agent's lilac with a purple hairline. A tour of four rooms wraps to four lines,
-   so it is a tinted row and not a solid block. */
-.ag-panel.ag-panel .ag-tour {
-  align-self: flex-start;
-  align-items: flex-start;
-  gap: 7px;
-  margin-top: 0;
-  padding: 6px 11px 6px 9px;
-  border: 1px solid #dcd6f7;
-  border-radius: 4px;
-  background: #f6f4ff;
-  color: #5e4db2;
-  font-weight: 600;
-  font-size: 12px;
-  line-height: 1.45;
-  transition: transform var(--dur-instant) var(--ease-glide);
-}
-.ag-panel.ag-panel .ag-tour:hover { background: #ece8ff; border-color: #b8acf0; }
-.ag-panel.ag-panel .ag-tour:active { transform: scale(0.98); }
-.ag-panel.ag-panel .ag-tour svg { flex: none; margin-top: 3px; }
-
-/* lists */
-.ag-panel.ag-panel .ag-list { gap: 6px; }
-.ag-panel.ag-panel .ag-item {
-  padding: 9px 11px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  gap: 3px;
-  line-height: 1.4;
-  transition: transform var(--dur-instant) var(--ease-glide);
-}
-.ag-panel.ag-panel .ag-item b { font-weight: 600; font-size: 13px; }
-.ag-panel.ag-panel .ag-item small { font-size: 12px; color: var(--ink-3); }
-.ag-panel.ag-panel .ag-item .ag-hint { color: var(--ink-2); }
-.ag-panel.ag-panel .ag-item:hover { border-color: var(--blue); background: var(--blue-soft); }
-.ag-panel.ag-panel .ag-item:active { transform: scale(0.985); }
 
 /* room memory: white card, green-grey border, tinted header row */
 .ag-panel.ag-panel .ag-note {
