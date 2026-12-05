@@ -29,14 +29,14 @@ export const PAGES = {
   // the cover is the thumb's design at 3:2 (round 2 of the review): the question over the pipe. Devpost prints the
   // name under the card anyway
   cover: {
-    w: 1500, h: 1000, take: 'pipe', place: { left: 60, top: 20, scale: 1 },
+    w: 1500, h: 1000, take: 'pipe', place: { left: 255, top: 20, scale: 1 },
     html: `<div class="words" style="left:84px;top:92px">
       <p class="tag">Office Map · for Jira Service Management</p>
       <h1 style="font-size:116px;max-width:760px">Which room keeps breaking?</h1>
       <p class="line" style="font-size:48px;max-width:680px">Every facilities request, on a 3D map of your office</p></div>`,
   },
   thumb: {
-    w: 1600, h: 900, take: 'pipe', place: { left: 95, top: -20, scale: 1 },
+    w: 1600, h: 900, take: 'pipe', place: { left: 372, top: -20, scale: 1 },
     html: `<div class="words" style="left:90px;top:96px">
       <p class="tag">Office Map · for Jira Service Management</p>
       <h1 style="font-size:124px;max-width:820px">Which room keeps breaking?</h1>

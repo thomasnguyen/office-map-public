@@ -103,3 +103,15 @@
 - **Skipped:** closing the last of the panel's foot with more padding. With two open and one resolved request about 90px stay free at the foot of the panel; filler would be the only other way to close it.
 - **Local preview:** the guide reads room notes only inside Forge, so the shots say "Room notes 0" while the map's Kitchen label shows the sample note icon. Not checked on the real site in this lane.
 - **Shots:** `.design/variants/round2/before/` and `.design/variants/round2/after/` (guide, guide-all, guide-760).
+
+## 2026-12-05 · scene-r3-pipe
+- **Shipped:** C (single-critic: claude-fable-5-2→C)
+- **Deciding:** Office Map's payoff frame: the repeat-problem view (a stacked pair of bathrooms on two floors, the office turned to glass, a riser pipe, a count balloon). A is before. Judge as a senior UI designer: is the stack the hero (about 70% of frame height, balloon fits), are the glass office's wall lines crisp not smeared (B keeps drawn wall-top caps, C uses navy hairlines), do the teal pins stand off the teal floor wash, does the riser read as a pipe with collars, does the lower room sit on the mat. Professional, at home in Jira, eye-catching.
+- **Why:** C wins: crisp navy hairlines let the teal stack and its collared pipe own the frame. B's caps are the better idea but smear on screen, and A is outclassed on every point.
+- **Sheet:** .design/sheets/scene-r3-pipe/sheet.html
+
+## 2026-12-05 · scene-r3-rest
+- **Shipped:** C (single-critic: claude-fable-5-2→C)
+- **Deciding:** Office Map's 3D office at rest on the queue page (a white card model on a blue drafting mat, inside Jira). A is before: washed-out white on pale blue, faint shadows, room heat washes (amber, orange, red for open requests) muddy like the birch furniture, pins smaller than labels. B: firmer key shadow, saturated wash, bigger pins with white ring and ground shadow. C: same, firmer still, plus a crisp keyline of the heat colour just inside each heated room's walls and a stronger contact shadow under the base board. Judge as a senior UI designer: depth, clean colour, pins reading first, professional not toy-like.
+- **Why:** C wins because the keyline makes heat a clean edge, not a muddy fill, but ration it to 2+ rooms so it does not fight the pins or the selection ring.
+- **Sheet:** .design/sheets/scene-r3-rest/sheet.html

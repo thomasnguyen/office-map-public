@@ -11,8 +11,10 @@ import { RoomNote } from '../ui/Note'
 import { AgentCuePlayer, AgentLand, AgentStop, AgentTourChip } from './AgentCue'
 import { useCueStage } from './cueStage'
 import { FloorModel } from './FloorModel'
-import { BOARD, Ground, RULER_FRONT } from './Ground'
-import { CAM_K, CAM_MS, DROP_MS, FOV, GLASS_WAIT_MS, cast, clamp01, easeFlight, easeGlide, easeOut, eye, flight, lift, lively, pace, perf, presence, reducedMotion, roomsMoving, ruler, setLiftTarget, setPresence, shellMoving, stepLift, stepPresence, stepRooms, stepXray, stir, touched, wake, xray } from './motion'
+import { BOARD, Ground, RULER_FRONT, SLAB } from './Ground'
+import { softBoxTexture } from './materials'
+import { TUNE } from './tune'
+import { CAM_K, CAM_MS, DROP_MS, FOV, GLASS_WAIT_MS, cast, clamp01, easeFlight, easeGlide, easeOut, easePop, eye, flight, lift, lively, pace, perf, presence, reducedMotion, roomsMoving, ruler, setLiftTarget, setPresence, shellMoving, stepLift, stepPresence, stepRooms, stepXray, stir, touched, wake, xray } from './motion'
 import { NoteMarks } from './Notes'
 import { DraftPin, Pins } from './Pins'
 import { LabelLayer, useLabelLayer } from './labels'
@@ -67,7 +69,7 @@ function fitBox(box: THREE.Box3, target: THREE.Vector3, dir: THREE.Vector3, w: n
     else hi = D
   }
   const e = extent(hi)
-  return { D: hi, cx: (e.x0 + e.x1) / 2, cy: (e.y0 + e.y1) / 2, perPx: (2 * hi * T) / canvasH }
+  return { D: hi, cx: (e.x0 + e.x1) / 2, cy: (e.y0 + e.y1) / 2, x0: e.x0, x1: e.x1, perPx: (2 * hi * T) / canvasH }
 }
 
 /** the agent's cues (brief 44): how much of the floor round a landing is in the picture, and where its views look from */
@@ -114,7 +116,7 @@ function CameraDirector() {
     void c.setLookAt(s.p.x, s.p.y, s.p.z, s.t.x, s.t.y, s.t.z, false)
     void c.setFocalOffset(s.o.x, s.o.y, s.o.z, false)
   }
-  const go = (to: Shot, anim: boolean) => {
+  const go = (to: Shot, anim: boolean, ms = 0) => {
     if (!ref.current) return
     if (!anim) {
       move.current = null
@@ -126,7 +128,7 @@ function CameraDirector() {
       // turn the short way round
       b.theta = a.theta + ((((b.theta - a.theta + Math.PI) % TAU) + TAU) % TAU) - Math.PI
       // (while the agent shows something, a move is a flight: longer, and it eases in as well as out)
-      move.current = { t0: performance.now(), ms: flight.ms || CAM_MS, soft: flight.ms > 0, from, to, a, b }
+      move.current = { t0: performance.now(), ms: flight.ms || ms || CAM_MS, soft: flight.ms > 0, from, to, a, b }
     }
     wake()
   }
@@ -176,7 +178,7 @@ function CameraDirector() {
   }, [])
 
   /** panels and controls float over the map: what they leave free is where the model goes */
-  const inset = () => {
+  const inset = (tallOnly = false) => {
     const stage = dom.closest('.stage')
     if (!stage) return { left: 0, right: 0, top: 0, bottom: 0 }
     const s = stage.getBoundingClientRect()
@@ -189,6 +191,8 @@ function CameraDirector() {
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.right < s.left || r.left > s.right) continue
       if (r.width > s.width * 0.7) continue
+      // (the two-floor view only gives way to a panel that runs down the side; a short card in a corner it sits beside)
+      if (tallOnly && r.height < s.height * 0.5) continue
       if ((r.left + r.right) / 2 < (s.left + s.right) / 2) left = Math.max(left, r.right - s.left)
       else right = Math.max(right, s.right - r.left)
     }
@@ -203,18 +207,35 @@ function CameraDirector() {
     return { left, right, top, bottom }
   }
 
+  /** the stacked pair's picture when the pipe is at the canvas centre: how far it reaches left and right of the pipe, and its middle's height (px) */
+  const pair = useRef({ x0: -240, x1: 240, cy: 0 })
+  /**
+   * Where the two-floor view sits: the whole composition (the floor tags hanging off the stack's left, the stack, the
+   * count's balloon and legend hanging off the pipe to the right) is centred in what the panels leave free, so the
+   * stack lands left of centre and the balloon always fits.
+   */
+  const pairOffset = () => {
+    const { left, right, top, bottom } = inset(true)
+    const perPx = (2 * dist.current * Math.tan((FOV * Math.PI) / 360)) / size.height
+    const free = size.width - left - right
+    const L = -pair.current.x0 + 168
+    const R = Math.max(pair.current.x1 + 24, 128 + 322)
+    const spare = free - (L + R)
+    const pipeX = spare >= 0 ? left + spare / 2 + L : left + free * 0.4
+    const dx = pipeX - size.width / 2
+    const dy = (top - bottom) / 2 - pair.current.cy
+    return new THREE.Vector3(-dx * perPx, -dy * perPx, 0)
+  }
+
   const applyOffset = (anim: boolean) => {
     const c = ref.current
     if (!c || aspect < 1) return
-    const { left, right } = inset()
-    const perPx = (2 * dist.current * Math.tan((FOV * Math.PI) / 360)) / size.height
-    // the two-floor view hangs its count to the right of the pair: on a narrow map (inside Jira) slide the
-    // pair left so the count stays in the picture
-    const free = size.width - left - right
-    const extra = focus?.side ? Math.min(150, Math.max(0, (980 - free) * 0.4)) : 0
     // (a view turned by hand keeps its angle; a move still running keeps its destination)
     const base = move.current?.to ?? here()
-    go({ p: base.p, t: base.t, o: new THREE.Vector3((-(left - right) / 2 + extra) * perPx, 0, 0) }, anim)
+    if (focus?.side) return go({ p: base.p, t: base.t, o: pairOffset() }, anim)
+    const { left, right } = inset()
+    const perPx = (2 * dist.current * Math.tan((FOV * Math.PI) / 360)) / size.height
+    go({ p: base.p, t: base.t, o: new THREE.Vector3((-(left - right) / 2) * perPx, 0, 0) }, anim)
   }
 
   /** an overview: the whole of `box`, seen from `dir`, fitted to the free rectangle with the inset all round */
@@ -258,10 +279,11 @@ function CameraDirector() {
       // one request comes a little closer than its whole room
       // (a stop on the agent's tour comes closer: the room is what is being shown)
       const cue = useCueStage.getState()
-      const around = cue.stop ? 2.3 : roomView ? 4.6 : 4.4
+      // (with the room's panel open the room itself is the picture: closer, and in the middle of what is free)
+      const around = cue.stop ? 2.3 : roomView ? 3.1 : 4.4
       // the strip stops a little way past the outside walls: a corner room is framed with the rooms beside it and
       // a margin of mat, so it sits inside the picture and not jammed into its corner
-      const edge = 0.9
+      const edge = roomView && !cue.stop && !cue.land ? 2.5 : 0.9
       const box = new THREE.Box3(
         new THREE.Vector3(Math.max(-PLAN_W / 2 - edge, toWorldX(room.x0) - around), focus.y - 0.2, Math.max(-PLAN_D / 2 - edge, toWorldZ(room.z0) - around)),
         new THREE.Vector3(Math.min(PLAN_W / 2 + edge, toWorldX(room.x1) + around), focus.y + WALL_H + 0.9, Math.min(PLAN_D / 2 + edge, toWorldZ(room.z1) + around)),
@@ -287,6 +309,25 @@ function CameraDirector() {
       const c = new THREE.Vector3(focus.x, focus.y, focus.z).add(right)
       const box = new THREE.Box3(new THREE.Vector3(c.x - R, -0.2, c.z - R), new THREE.Vector3(c.x + R, FLOOR_GAP + WALL_H + 0.3, c.z + R))
       overview(box, c, PAIR_DIR.clone(), anim)
+    } else if (focus && focus.side) {
+      // the two-floor view: the stacked pair fills most of the map's height, seen from the side and high enough to
+      // look down into both rooms, so pins behind a near wall still show. It glides in a beat slower than a floor
+      // switch: this is the payoff's establishing move
+      const s = useStore.getState()
+      const shown = useCueStage.getState().column ?? computeInsights(s.tickets).find((i) => i.id === s.activeInsight)
+      const rooms = shown?.stacked ? [shown.room, shown.stacked.room] : null
+      const box = rooms
+        ? new THREE.Box3(
+            new THREE.Vector3(toWorldX(Math.min(...rooms.map((r) => r.x0))), -0.1, toWorldZ(Math.min(...rooms.map((r) => r.z0)))),
+            new THREE.Vector3(toWorldX(Math.max(...rooms.map((r) => r.x1))), FLOOR_GAP + WALL_H + 0.1, toWorldZ(Math.max(...rooms.map((r) => r.z1)))),
+          )
+        : new THREE.Box3(new THREE.Vector3(focus.x - 2.6, -0.1, focus.z - 2.6), new THREE.Vector3(focus.x + 2.6, FLOOR_GAP + WALL_H + 0.1, focus.z + 2.6))
+      const t = new THREE.Vector3(focus.x, focus.y - 0.2, focus.z)
+      const { left, right } = inset(true)
+      const fit = fitBox(box, t, PAIR_DIR, Math.max(220, size.width - left - right - 400), size.height * TUNE.pairFill, size.height)
+      dist.current = fit.D
+      pair.current = { x0: fit.x0, x1: fit.x1, cy: fit.cy }
+      go({ p: PAIR_DIR.clone().multiplyScalar(fit.D).add(t), t, o: pairOffset() }, anim, TUNE.pairMs)
     } else if (focus) {
       const set =(px: number, py: number, pz: number, tx: number, ty: number, tz: number) => {
         dist.current = Math.hypot(px - tx, py - ty, pz - tz)
@@ -297,10 +338,8 @@ function CameraDirector() {
       const { left, right } = aspect >= 1 ? inset() : { left: 0, right: 0 }
       const clear = (size.width - left - right) / size.height
       const back = aspect >= 1 && clear < 0.8 ? Math.min(1.3, 0.8 / clear) : 1
-      const d = 12.4 * CAM_K * focus.dist * (focus.side ? 0.88 : 1) * back * (aspect < 1 ? Math.min(1.5, m * 0.8) : 1)
-      // the pair is seen from the side, high enough to look down into both rooms, so pins behind a near wall still show
-      if (focus.side) set(focus.x + d * PAIR_DIR.x, focus.y + d * PAIR_DIR.y, focus.z + d * PAIR_DIR.z, focus.x, focus.y - 0.2, focus.z)
-      else set(focus.x + d * 0.35, focus.y + d * 0.95, focus.z + d * 0.75, focus.x, focus.y, focus.z)
+      const d = 12.4 * CAM_K * focus.dist * back * (aspect < 1 ? Math.min(1.5, m * 0.8) : 1)
+      set(focus.x + d * 0.35, focus.y + d * 0.95, focus.z + d * 0.75, focus.x, focus.y, focus.z)
       applyOffset(anim)
     } else if (view === 'all') {
       const box = new THREE.Box3(new THREE.Vector3(-PLAN_W / 2 - BOARD, -0.4, -PLAN_D / 2 - BOARD), new THREE.Vector3(PLAN_W / 2 + BOARD, FLOOR_GAP + WALL_H + 0.3, PLAN_D / 2 + BOARD))
@@ -575,15 +614,15 @@ const LOOK = {
   // from materials first: floors a clear step darker than walls and furniture, and the light only has to model them)
   sky: '#eef3fb',
   ground: '#b7c5df',
-  hemi: 0.4,
-  sun: 3.1,
+  hemi: TUNE.hemi,
+  sun: TUNE.sun,
   sunColor: '#fff4e4',
   env: 0.18,
   /** how dark the sun's cast shadows fall, 0..1 */
-  shadow: 0.62,
+  shadow: TUNE.shadow,
   shadowRadius: 3.8,
   // wide and soft: at overview size a tight radius is a pixel or two and reads as no contact shading at all
-  ao: 3.6,
+  ao: TUNE.ao,
   aoColor: '#1a2540',
   aoRadius: 0.7,
 }
@@ -695,6 +734,12 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
   const shaft = useRef<THREE.Group>(null)
   const halo = useRef<THREE.Mesh>(null)
   const bead = useRef<THREE.Mesh>(null)
+  const pipeMat = useRef<THREE.MeshStandardMaterial>(null)
+  const ringA = useRef<THREE.Mesh>(null)
+  const ringB = useRef<THREE.Mesh>(null)
+  const under = useRef<THREE.Mesh>(null)
+  /** when the last counted pin landed on the drawn pipe: the one climax (0: not yet) */
+  const climax = useRef(0)
   const a = insight.room
   const b = insight.stacked!.room
   const upper = a.floor === 2 ? a : b
@@ -711,18 +756,25 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
 
   useFrame(() => {
     const now = performance.now()
-    const p = reducedMotion ? 1 : easeGlide(clamp01((now - t0) / 480))
+    const p = reducedMotion ? 1 : easeGlide(clamp01((now - t0) / 560))
     progress.current = p
     const h = Math.max(0.001, lift.y * p)
     if (pipe.current) {
       pipe.current.scale.y = h
       pipe.current.position.y = lift.y - h / 2
     }
+    // the collars pop: the upper one as the pipe leaves its slab, the lower one as the pipe lands on the floor below
+    const pop = (after: number) => Math.max(0.001, reducedMotion ? 1 : easePop((now - t0 - after) / 300))
     if (collarTop.current) {
-      collarTop.current.position.y = lift.y + 0.03
-      collarTop.current.scale.setScalar(Math.max(0.001, p))
+      collarTop.current.position.y = lift.y - 0.03
+      const k = pop(0)
+      collarTop.current.scale.set(k, 1, k)
     }
-    if (collarBase.current) collarBase.current.scale.setScalar(Math.max(0.001, clamp01(p * 4)))
+    if (collarBase.current) {
+      const k = pop(230)
+      collarBase.current.scale.set(k, 1, k)
+    }
+    if (under.current) (under.current.material as THREE.MeshBasicMaterial).opacity = 0.62 * xray.v
     // the shaft's corners come down from the upper room's frame to the lower one's with the pipe
     if (shaft.current) {
       shaft.current.visible = p > 0.01
@@ -735,11 +787,28 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
     if (count.current && count.current.textContent !== String(n)) {
       count.current.textContent = String(n)
       if (!reducedMotion)
-        count.current.animate([{ transform: n === landings.length ? 'scale(1.16)' : 'scale(1.08)' }, { transform: 'scale(1)' }], {
-          duration: n === landings.length ? 360 : 180,
-          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        // each landing ticks the figure; the last one lands it (the product's snap curve, kept for this beat)
+        count.current.animate([{ transform: n === landings.length ? 'scale(0.7)' : 'scale(1.1)' }, { transform: 'scale(1)' }], {
+          duration: n === landings.length ? 520 : 180,
+          easing: n === landings.length ? 'cubic-bezier(0.34, 1.56, 0.64, 1)' : 'cubic-bezier(0.16, 1, 0.3, 1)',
         })
     }
+    // the climax, once: the pipe is drawn and the last pin has landed. A ring runs out across each floor from the
+    // pipe, the pipe brightens for a moment, and the balloon answers with a ring of its own (scene.css)
+    if (!climax.current && p >= 1 && landings.length > 0 && n === landings.length) {
+      climax.current = reducedMotion ? -1 : now
+      label.current?.classList.add('is-full')
+    }
+    const c = climax.current > 0 ? clamp01((now - climax.current) / 820) : 1
+    for (const [i, r] of [ringA.current, ringB.current].entries()) {
+      if (!r) continue
+      r.visible = c < 1
+      r.position.y = (i ? lift.y : 0) + 0.07
+      r.scale.setScalar(0.35 + 2.3 * easeGlide(c))
+      ;(r.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - c) * (1 - c)
+    }
+    if (pipeMat.current) pipeMat.current.emissiveIntensity = 0.6 + 0.55 * (1 - c) * (1 - c)
+    if (c < 1) stir()
     // the callout waits for its first landed pin, so the balloon never reads "0"
     const on = p > 0.6 && (n > 0 || landings.length === 0) ? '1' : '0'
     for (const el of [label.current, tagA.current, tagB.current]) if (el) el.style.opacity = on
@@ -774,6 +843,11 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
   const known = noteFor(notes, upper.id, insight.category) ?? noteFor(notes, lower.id, insight.category)
   return (
     <>
+      {/* the lower room's plate floats over the glass office: a soft shadow under it sets it down on the mat */}
+      <mesh ref={under} position={[toWorldX((lower.x0 + lower.x1) / 2) + 0.3, -SLAB + 0.012, toWorldZ((lower.z0 + lower.z1) / 2) - 0.25]} rotation-x={-Math.PI / 2} renderOrder={1}>
+        <planeGeometry args={[(lower.x1 - lower.x0 + 0.7) / 0.6, (lower.z1 - lower.z0 + 0.7) / 0.6]} />
+        <meshBasicMaterial map={softBoxTexture()} color="#16223f" transparent opacity={0} depthWrite={false} />
+      </mesh>
       <RoomFrame room={lower} y={() => 0} grow={() => progress.current} />
       <RoomFrame room={upper} y={() => lift.y} grow={() => progress.current} />
       {/* one room over the other: the four corners of the spot they share, drawn as a shaft from frame to frame */}
@@ -783,10 +857,17 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
         ))}
       </group>
       <group position={[x, 0, z]}>
+        {/* the riser: a real pipe's girth, lit by the same sun as the model so it reads as round, never hidden by a wall */}
         <mesh ref={pipe} renderOrder={10}>
-          <cylinderGeometry args={[0.055, 0.055, 1, 24]} />
-          <meshBasicMaterial color={TEAL} depthTest={false} transparent opacity={0.96} />
+          <cylinderGeometry args={[TUNE.pipeR, TUNE.pipeR, 1, 32]} />
+          <meshStandardMaterial ref={pipeMat} color="#075f61" emissive={TEAL} emissiveIntensity={0.6} roughness={0.5} envMapIntensity={0} depthTest={false} transparent opacity={0.98} />
         </mesh>
+        {[ringA, ringB].map((r, i) => (
+          <mesh key={i} ref={r} rotation-x={-Math.PI / 2} renderOrder={9} visible={false}>
+            <ringGeometry args={[0.93, 1, 72]} />
+            <meshBasicMaterial color="#19c2c2" depthTest={false} depthWrite={false} transparent opacity={0} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
         {cue && (
           <>
             <mesh ref={halo} renderOrder={9}>
@@ -799,13 +880,14 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
             </mesh>
           </>
         )}
-        <mesh ref={collarBase} position={[0, 0.03, 0]} renderOrder={11}>
-          <cylinderGeometry args={[0.12, 0.12, 0.06, 32]} />
-          <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
+        {/* a collar where the riser meets each slab: a flange on the lower floor, a sleeve through the upper plate */}
+        <mesh ref={collarBase} position={[0, 0.04, 0]} renderOrder={11}>
+          <cylinderGeometry args={[TUNE.pipeR * 1.75, TUNE.pipeR * 1.75, 0.08, 40]} />
+          <meshStandardMaterial color="#064d50" emissive="#0b8686" emissiveIntensity={0.6} roughness={0.5} envMapIntensity={0} depthTest={false} transparent />
         </mesh>
         <mesh ref={collarTop} renderOrder={11}>
-          <cylinderGeometry args={[0.12, 0.12, 0.06, 32]} />
-          <meshBasicMaterial color="#0b8686" depthTest={false} transparent />
+          <cylinderGeometry args={[TUNE.pipeR * 1.75, TUNE.pipeR * 1.75, 0.16, 40]} />
+          <meshStandardMaterial color="#064d50" emissive="#0b8686" emissiveIntensity={0.6} roughness={0.5} envMapIntensity={0} depthTest={false} transparent />
         </mesh>
         {/* the callout hangs off the pipe itself: its anchor is a point on the pipe, so the leader's dot lands on it from any camera */}
         <Html portal={labels} position={[0, FLOOR_GAP * 0.5 + WALL_H * 0.5, 0]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
