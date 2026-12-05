@@ -236,6 +236,49 @@ html .body .map-foot .floorbar .heat-key .heat-step + .heat-step {
   margin-left: 2px;
 }
 
+/* pin colours: the six kinds of request as their own icons, each naming itself on hover. Only on a map wide
+   enough to hold it on the bar's one row; the list's rows carry the same icons everywhere else. */
+html .body .map-foot .floorbar .pin-key {
+  flex: none;
+  display: none;
+  align-items: center;
+  gap: 1px;
+  height: 22px;
+  margin: 0 -4px 0 14px;
+  padding: 0 0 0 14px;
+  border-left: 1px solid var(--line-soft);
+  list-style: none;
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--ink-3);
+}
+html .body .map-foot .floorbar .pin-key .pin-key-t {
+  margin-right: 6px;
+}
+html .body .map-foot .floorbar .pin-key .pin-kind {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  transition:
+    background var(--dur-quick) var(--ease-glide),
+    transform var(--dur-quick) var(--ease-glide);
+}
+html .body .map-foot .floorbar .pin-key .pin-kind:hover {
+  background: var(--fill-hover);
+  transform: translateY(-1px);
+}
+html .body .map-foot .floorbar .pin-key .category-icon {
+  display: grid;
+  place-items: center;
+}
+@container (min-width: 960px) {
+  html .body .map-foot .floorbar .pin-key {
+    display: flex;
+  }
+}
+
 /* ---------- 4. narrower maps: the key's title goes first, then the bar takes two rows ---------- */
 @container (max-width: 800px) {
   html .body .map-foot .floorbar .heat-key .heat-key-t {

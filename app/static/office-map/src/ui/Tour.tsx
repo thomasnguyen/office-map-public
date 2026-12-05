@@ -1,8 +1,8 @@
 // One click to try it, and a tour inside the app (brief 36). One row under the app's bar does all of it, so a
 // judge's eye never has to move: first the one primary button, "Try it with sample data" (an admin of a space
 // with nothing chosen and no sample office yet), then the load's progress with the five steps already laid out,
-// then the tour: each step does what it names when clicked, ticks, and says in one line what you're looking at.
-// The row never covers the map. "Hide tour" is remembered in this browser; "Take the tour" in the bar brings it back.
+// then the tour: five numbered steps on a progress line; each does what it names when clicked, ticks, and says in
+// one line what you're looking at. A phone shows one step at a time. The row never covers the map. "Hide tour" is remembered in this browser; "Take the tour" in the bar brings it back.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useChatAsk } from '../agent/chat'
 import { findRoom } from '../data/office'
@@ -205,12 +205,14 @@ function Steps({ loading }: { loading: boolean }) {
   const working = useTour((s) => s.working)
   // while the sample office loads, "See both floors" is the one step with something to show: it's the raised one
   const next = loading ? (done.includes(1) ? null : 1) : nextStep(done)
+  // a phone shows one step at a time: the one to click next, else the one clicked last
+  const now = next ?? last ?? TOUR_STEPS[TOUR_STEPS.length - 1].id
   return (
     <ol className="tour-steps">
       {TOUR_STEPS.map((s, i) => {
         const ticked = done.includes(s.id)
         return (
-          <li key={s.id} style={{ '--i': i } as CSSProperties}>
+          <li key={s.id} className={now === s.id ? 'is-now' : undefined} style={{ '--i': i } as CSSProperties}>
             <button
               type="button"
               className="tour-step"
@@ -223,8 +225,13 @@ function Steps({ loading }: { loading: boolean }) {
               disabled={(loading && s.id !== 1) || working !== null}
               onClick={() => void runStep(s.id)}
             >
-              <span className="tour-tick">{ticked && <CheckIcon size={12} />}</span>
-              {s.label}
+              {/* the number is drawn by CSS from data-n, so the button's own text stays the step's name */}
+              <span className="tour-tick" data-n={s.id} aria-hidden>
+                {ticked && <CheckIcon size={12} />}
+              </span>
+              <span className="tour-label" data-n={s.id} data-of={TOUR_STEPS.length}>
+                {s.label}
+              </span>
               {ticked && <span className="vh"> (done)</span>}
             </button>
           </li>
@@ -241,6 +248,8 @@ export function TourRow() {
   const hidden = useTour((s) => s.hidden)
   const done = useTour((s) => s.done)
   const last = useTour((s) => s.last)
+  const working = useTour((s) => s.working)
+  const noRepeat = useTour((s) => s.noRepeat)
   const setHidden = useTour((s) => s.setHidden)
   const start = useStartShowing()
   const setup = useSpace((s) => s.setup)
@@ -287,18 +296,23 @@ export function TourRow() {
 
   if (!loading && (source !== 'jira' || !sampleCount || hidden || changing || sampleBusy === 'remove')) return null
   return (
-    <section className="tour" data-testid="tour" data-phase={loading ? 'loading' : 'ready'} data-done={done.join(',')} data-last={last ?? ''} aria-label="Take the tour">
-      <div className="tour-title">
-        <b>Take the tour</b>
-        <span>{loading || !done.length ? `${TOUR_STEPS.length} steps` : `${done.length} of ${TOUR_STEPS.length} done`}</span>
-      </div>
+    <section
+      className="tour"
+      data-testid="tour"
+      data-phase={loading ? 'loading' : 'ready'}
+      data-done={done.join(',')}
+      data-last={last ?? ''}
+      aria-label={`Take the tour: ${done.length} of ${TOUR_STEPS.length} steps done`}
+      style={{ '--tour-p': done.length / TOUR_STEPS.length } as CSSProperties}
+    >
       <Steps loading={loading} />
       {!loading && (
         <button type="button" className="linkish tour-hide" onClick={() => setHidden(true)}>
           Hide tour
         </button>
       )}
-      <p className="tour-line" role="status" data-testid="tour-line">
+      {/* keyed by what it says, so each new line arrives instead of swapping in place */}
+      <p key={loading ? 'loading' : `${last}-${working}-${noRepeat}`} className="tour-line" role="status" data-testid="tour-line">
         {loading ? (
           <>
             <span className="spinner" aria-hidden /> {phase === 'choosing' ? `Setting Office Map to ${name}…` : (progress ?? 'Starting…')} Up to a minute.{' '}
