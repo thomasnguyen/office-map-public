@@ -277,8 +277,18 @@ function CameraDirector() {
       }
       // (the agent's views look in from the same side as the two-floor view, so going to glass and back is a short turn)
       overview(box, mid, cue.land || cue.stop ? CUE_DIR : new THREE.Vector3(0.35, 0.95, 0.75), anim)
+    } else if (focus && focus.side && aspect < 1) {
+      // the two-floor view on a phone: fit the whole stack (both rooms and the shaft between) to the tall map,
+      // instead of the fixed distance below, which left the pair outside the picture
+      // (the frame's middle sits to the stack's right, so the stack lands left of centre and the count's legend,
+      // which hangs off the pipe to the right, stays in the picture)
+      const R = 4.4
+      const right = new THREE.Vector3().crossVectors(PAIR_DIR.clone().negate(), UP).normalize().multiplyScalar(1.7)
+      const c = new THREE.Vector3(focus.x, focus.y, focus.z).add(right)
+      const box = new THREE.Box3(new THREE.Vector3(c.x - R, -0.2, c.z - R), new THREE.Vector3(c.x + R, FLOOR_GAP + WALL_H + 0.3, c.z + R))
+      overview(box, c, PAIR_DIR.clone(), anim)
     } else if (focus) {
-      const set = (px: number, py: number, pz: number, tx: number, ty: number, tz: number) => {
+      const set =(px: number, py: number, pz: number, tx: number, ty: number, tz: number) => {
         dist.current = Math.hypot(px - tx, py - ty, pz - tz)
         go({ p: new THREE.Vector3(px, py, pz), t: new THREE.Vector3(tx, ty, tz), o: (move.current?.to ?? here()).o.clone() }, anim)
       }
@@ -730,7 +740,8 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
           easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
         })
     }
-    const on = p > 0.6 ? '1' : '0'
+    // the callout waits for its first landed pin, so the balloon never reads "0"
+    const on = p > 0.6 && (n > 0 || landings.length === 0) ? '1' : '0'
     for (const el of [label.current, tagA.current, tagB.current]) if (el) el.style.opacity = on
     // the agent's cue: the drawn pipe glows, a soft sleeve of light that swells once, and a bead runs its length twice
     if (cue && halo.current && bead.current) {
@@ -825,13 +836,13 @@ function XrayPipe({ insight, cue = false }: { insight: Insight; cue?: boolean })
       </group>
       <Html portal={labels} position={[side, FLOOR_GAP + WALL_H * 0.5, front - 0.4]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
         <div ref={tagA} className="stack-tag" style={{ opacity: 0 }}>
-          <span className="stack-lvl">{FLOOR_NAMES[upper.floor]}</span> {upper.name} <b>{n(upper)}</b>
+          <span className="stack-lvl">{FLOOR_NAMES[upper.floor]}</span><span className="stack-room"> {upper.name}</span> <b>{n(upper)}</b>
           <span className="stack-lead" aria-hidden="true" />
         </div>
       </Html>
       <Html portal={labels} position={[side, WALL_H * 0.5, front - 0.4]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
         <div ref={tagB} className="stack-tag" style={{ opacity: 0 }}>
-          <span className="stack-lvl">{FLOOR_NAMES[lower.floor]}</span> {lower.name} <b>{n(lower)}</b>
+          <span className="stack-lvl">{FLOOR_NAMES[lower.floor]}</span><span className="stack-room"> {lower.name}</span> <b>{n(lower)}</b>
           <span className="stack-lead" aria-hidden="true" />
         </div>
       </Html>

@@ -543,3 +543,10 @@
     width: 8px;
   }
 }
+
+/* a phone: the header card already names both rooms, so the floor tags keep the level and the count, and the
+   count's legend drops its middle line, so both sides of the stack stay in the picture */
+@media (max-width: 520px) {
+  .label-layer .stack-room,
+  .label-layer .pipe-where { display: none; }
+}
