@@ -58,6 +58,10 @@
 //                           pair, the room panel, the help center form in a new tab, the chat's answer). Reads only.
 //                           tour:4@<file.png> also shoots the new tab before closing it
 //   tour:hide / tour:show   "Hide tour", and "Take the tour" in the app's bar
+//   home                    open Apps › Office Map (brief 38): prints its state and the service spaces it lists. Reads only
+//   home:open:<KEY>         on that page, click "Open Office Map" on a space; lands on its queue page
+//   home:create             WRITES A JIRA SPACE: clicks "Create a Facilities space for me" and waits for the new space's
+//                           queue page with "Try it with sample data". Refused on the demo and dev sites: pass --url
 //   shot:<file.png>         screenshot the page
 //   wait:<ms>               wait
 //   nav                     press "[": fold (or unfold) Jira's own sidebar, so the app gets the width
@@ -116,6 +120,15 @@ export function parseCli(argv) {
   return { flags, actions }
 }
 
+/** Apps › Office Map, from the queue page's URL: the same app and environment (brief 38). The local preview: ?home */
+export function homeUrl(queueUrl) {
+  const u = new URL(queueUrl)
+  const m = u.pathname.match(/\/queues\/apps\/([0-9a-f-]{36})\/([0-9a-f-]{36})/)
+  if (m) return `${u.origin}/jira/apps/${m[1]}/${m[2]}`
+  const q = new URLSearchParams(u.search)
+  return `${u.origin}${u.pathname}?home${q.get('home') ? `=${q.get('home')}` : ''}${q.has('viewer') ? '&viewer' : ''}`
+}
+
 export function parseAction(s) {
   const i = s.indexOf(':')
   const name = i === -1 ? s : s.slice(0, i)
@@ -153,6 +166,13 @@ export function parseAction(s) {
       const m = arg.match(/^(change|clear|choose)(?::(.+))?$/)
       if (!m || (m[2] && m[1] !== 'choose')) throw new Error(`space, space:change, space:choose[:<request type>] or space:clear, got ${s}`)
       return { name, op: m[1], ...(m[2] ? { type: m[2] } : {}) }
+    }
+    case 'home': {
+      if (!arg) return { name, op: 'read' }
+      if (arg === 'create') return { name, op: 'create' }
+      const m = arg.match(/^open:([A-Z][A-Z0-9_]*)$/)
+      if (!m) throw new Error(`home, home:open:<KEY> or home:create, got ${s}`)
+      return { name, op: 'open', key: m[1] }
     }
     case 'try':
       if (arg) throw new Error(`try takes nothing, got ${s}`)
@@ -470,7 +490,9 @@ async function main() {
           const panel = app.locator(`[data-testid="room-panel"][data-room="${a.room}"]`)
           await clickRoom(a.room, async () => (await panel.count()) > 0)
           await sleep(1800) // the camera move
-          return `room: ${(await panel.locator('h2').textContent()).trim()} panel open`
+          // the room's notes with their ids, so one can be removed with note:remove:<id>@<room>
+          const cards = await panel.locator('[data-testid="room-note"]').evaluateAll((els) => els.map((el) => `${el.getAttribute('data-note')} (${el.getAttribute('data-approved') === 'yes' ? 'approved' : 'draft'}; ${el.querySelector('.rnote-m')?.textContent.replace(/\s+/g, ' ').replace(/Delete|Approve/g, '').trim() ?? ''})`))
+          return `room: ${(await panel.locator('h2').textContent()).trim()} panel open${cards.length ? `; ${cards.length} note${cards.length === 1 ? '' : 's'}: ${cards.join('; ')}` : '; no notes'}`
         }
         if (where !== 'portal') await run({ name: 'portal' })
         const whereEl = app.locator('[data-testid="portal-where"]')
@@ -570,6 +592,51 @@ async function main() {
         await link.waitFor({ timeout: 30_000 })
         await sleep(500)
         return `WROTE space:choose: "${picked}"; ${await state()}`
+      }
+      case 'home': {
+        // home:create makes a real Jira space: only ever on a site named by --url (the owner's fresh site), never the
+        // shared demo or dev site. Checked before anything is opened.
+        if (a.op === 'create' && (!flags.url || /one-atlas-mxlo/.test(flags.url))) throw new Error('home:create makes a Jira space and is refused on the demo and dev sites; pass --url <queue page> for the site it is allowed on')
+        const root = '[data-testid="office-map-home"]'
+        if (a.op === 'read' || where !== 'home') {
+          await page.goto(homeUrl(queueUrl), { waitUntil: 'domcontentloaded', timeout })
+          checkLogin()
+          app = await frameWith(`${root}:not([data-state="loading"])`)
+          await page.getByRole('button', { name: 'Only necessary' }).click({ timeout: 1500 }).then(() => sleep(800), () => {})
+          await app.locator('canvas').first().waitFor({ timeout })
+          await sleep(3000) // the model settles
+          where = 'home'
+        }
+        const home = app.locator(root)
+        const state = await home.getAttribute('data-state')
+        const spaces = await app.locator('.home-spaces li').evaluateAll((lis) => lis.map((li) => `${li.querySelector('.home-space b')?.textContent.trim()} (${li.getAttribute('data-space')})${li.getAttribute('data-chosen') === 'yes' ? ' [Office Map uses this space]' : ''}`))
+        const landed = async (extra) => {
+          app = await frameWith('[data-source="jira"]')
+          await app.locator('canvas').first().waitFor({ timeout })
+          if (extra) await app.locator(extra).waitFor({ timeout: 60_000 })
+          await sleep(2500)
+          where = 'queue'
+          return `${new URL(page.url()).pathname.replace(/[0-9a-f-]{36}/g, '…')}: ${(await app.locator('[data-testid="data-source"]').textContent()).trim()}`
+        }
+        if (a.op === 'read') {
+          const create = await app.locator('[data-testid="home-create"]').count()
+          const line = state === 'viewer' ? `: "${(await app.locator('[data-testid="home-viewer"]').textContent()).trim()}"` : state === 'error' ? `: "${(await app.locator('[data-testid="home-error"]').textContent()).trim()}"` : ''
+          return `home: Apps › Office Map, ${state}${line}${spaces.length ? `; ${spaces.length} service space${spaces.length === 1 ? '' : 's'}: ${spaces.join(', ')}` : ''}${create ? '; "Create a Facilities space for me" offered' : ''}`
+        }
+        if (a.op === 'open') {
+          const row = app.locator(`.home-spaces li[data-space="${a.key}"]`)
+          if (!(await row.count())) throw new Error(`home:open:${a.key}: not in the list (${spaces.join(', ') || 'no spaces'})`)
+          await row.getByRole('button', { name: 'Open Office Map', exact: true }).click()
+          return `home:open:${a.key}: landed on ${await landed()}`
+        }
+        await app.locator('[data-testid="home-create"]').click({ timeout: 10_000 })
+        await app.locator(`${root}[data-create="busy"]`).waitFor({ timeout: 10_000 })
+        if (process.env.DRIVE_CREATE_SHOT) { await sleep(600); await page.screenshot({ path: resolve(process.env.DRIVE_CREATE_SHOT) }) } // the create, mid-way
+        await app.locator(`${root}[data-create="made"], ${root}[data-create="failed"]`).first().waitFor({ timeout: Math.max(timeout, 180_000) })
+        if ((await home.getAttribute('data-create')) === 'failed') throw new Error(`the app says: ${(await app.locator('[data-testid="home-error"]').textContent()).trim()}`)
+        const said = (await app.locator('[data-testid="home-status"]').textContent()).replace(/\s+/g, ' ').trim()
+        if (process.env.DRIVE_MADE_SHOT) await page.screenshot({ path: resolve(process.env.DRIVE_MADE_SHOT) }).catch(() => {})
+        return `WROTE home:create: "${said}"; landed on ${await landed('[data-testid="tour-start"]')}; "Try it with sample data" is showing`
       }
       case 'try': {
         await needQueue()

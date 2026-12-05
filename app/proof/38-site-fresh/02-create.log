@@ -1,0 +1,3 @@
+ok   home: Apps › Office Map, list; 1 service space: Workplace (WOR) [Office Map uses this space]; "Create a Facilities space for me" offered
+FAIL home: the app says: Failed to fetch
+     page at the failure: /var/folders/cx/6qm51v7d30n25l7rgvgncbwc0000gn/T/drive-fail-home.png

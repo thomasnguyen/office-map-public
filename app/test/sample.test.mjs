@@ -506,20 +506,22 @@ test('transitionFields: a required Resolution with nothing to pick goes without 
 // ---- the seeded room note (brief 37) ----
 /** room notes in memory, with the queue page's calls; `fail` makes save or remove throw */
 function memoryNotes(fail = {}) {
-  const list = []
+  const kept = []
   return {
-    list,
+    kept,
     save: async (n) => {
       if (fail.save) throw new Error('storage is down')
-      const note = { ...n, id: `note-test-${list.length + 1}` }
-      list.push(note)
+      const note = { ...n, id: `note-test-${kept.length + 1}` }
+      kept.push(note)
       return note
     },
     remove: async (_roomId, id) => {
       if (fail.remove) throw new Error('storage is down')
-      const i = list.findIndex((n) => n.id === id)
-      if (i >= 0) list.splice(i, 1)
+      const i = kept.findIndex((n) => n.id === id)
+      if (i >= 0) kept.splice(i, 1)
     },
+    // the page's notes API lists every room's notes
+    list: async () => kept.map((n) => ({ roomId: n.roomId, text: n.text, approved: n.approved })),
   }
 }
 
@@ -529,8 +531,8 @@ test('the sample office seeds one approved room note on Harbour, labelled, from 
   const store = memoryStore()
   const notes = memoryNotes()
   const r = await loadSampleOffice(jira.fetch, store, 'FAC', () => {}, null, notes)
-  assert.equal(notes.list.length, 1)
-  const [note] = notes.list
+  assert.equal(notes.kept.length, 1)
+  const [note] = notes.kept
   assert.equal(note.roomId, 'l1-harbour')
   assert.equal(note.approved, true)
   assert.equal(note.category, 'hvac')
@@ -552,13 +554,13 @@ test('the undo deletes the note the sample made and no other note', async () => 
   const jira = fakeJira(emptyState())
   const store = memoryStore()
   const notes = memoryNotes()
-  notes.list.push({ id: 'note-real-0001', roomId: 'l1-harbour', text: 'Rebalance the zone.', approved: true })
+  notes.kept.push({ id: 'note-real-0001', roomId: 'l1-harbour', text: 'Rebalance the zone.', approved: true })
   await loadSampleOffice(jira.fetch, store, 'FAC', () => {}, null, notes)
-  assert.equal(notes.list.length, 2)
+  assert.equal(notes.kept.length, 2)
   const out = await removeSampleOffice(jira.fetch, store, 'FAC', () => {}, notes)
   assert.equal(out.deleted.length, 25)
   assert.equal(out.notes, 1)
-  assert.deepEqual(notes.list.map((n) => n.id), ['note-real-0001'])
+  assert.deepEqual(notes.kept.map((n) => n.id), ['note-real-0001'])
   assert.deepEqual((await store.status('FAC')).batches, [])
 })
 
@@ -576,7 +578,7 @@ test('a note that cannot be deleted stays listed, so the next undo tries again',
   assert.equal(batches[0].notes.length, 1)
   const again = await removeSampleOffice(jira.fetch, store, 'FAC', () => {}, notes)
   assert.equal(again.notes, 1)
-  assert.equal(notes.list.length, 0)
+  assert.equal(notes.kept.length, 0)
   assert.deepEqual((await store.status('FAC')).batches, [])
 })
 
@@ -595,4 +597,18 @@ test('parseBatch keeps well-formed note refs and drops the rest', () => {
   const ok = { v: 1, id: 'a'.repeat(32), projectKey: 'FAC', issues: [{ id: '10100', key: 'FAC-4' }], createdAt: 'x' }
   assert.deepEqual(parseBatch({ ...ok, notes: [{ id: 'note-abc123-x1', roomId: 'l1-harbour' }, { id: '../notes:l1-kitchen', roomId: 'l1-harbour' }, { id: 'note-abc123-x2', roomId: 'L1 Harbour' }, null] }, 'FAC').notes, [{ id: 'note-abc123-x1', roomId: 'l1-harbour' }])
   assert.equal('notes' in parseBatch(ok, 'FAC'), false)
+})
+
+test("a second space's sample office doesn't put the same note on Harbour twice (rooms are shared across a site's spaces)", async () => {
+  const store1 = memoryStore()
+  const store2 = memoryStore()
+  const shared = memoryNotes()
+  // the fake Jira only has FAC; two separate Jiras and stores stand in for the two spaces, the notes are the shared part
+  const first = await loadSampleOffice(fakeJira(emptyState()).fetch, store1, 'FAC', () => {}, null, shared)
+  const second = await loadSampleOffice(fakeJira(emptyState()).fetch, store2, 'FAC', () => {}, null, shared)
+  assert.ok(first.note)
+  assert.equal(second.note, null)
+  assert.equal(second.noteError, undefined)
+  assert.equal(shared.kept.length, 1)
+  assert.equal((await store2.status('FAC')).batches[0].notes, undefined)
 })

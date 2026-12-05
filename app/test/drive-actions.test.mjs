@@ -1,7 +1,7 @@
 // drive.mjs action parsing for the actions brief 11 added: repeat, repeat:<n>, and room on either page.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseAction, parseCli } from '../e2e/drive.mjs'
+import { homeUrl, parseAction, parseCli } from '../e2e/drive.mjs'
 
 test('repeat opens the list; repeat:<n> picks one', () => {
   assert.deepEqual(parseAction('repeat'), { name: 'repeat', n: 0 })
@@ -69,4 +69,17 @@ test('try takes nothing; tour takes a step, hide or show; only step 4 takes a fi
   assert.throws(() => parseAction('tour:6'), /tour:<1-5>/)
   assert.throws(() => parseAction('tour:2@/tmp/x.png'), /tour:<1-5>/)
   assert.throws(() => parseAction('tour'), /tour:<1-5>/)
+})
+
+test('home reads, opens a space or creates one; the Apps page URL comes from the queue page URL (brief 38)', () => {
+  assert.deepEqual(parseAction('home'), { name: 'home', op: 'read' })
+  assert.deepEqual(parseAction('home:create'), { name: 'home', op: 'create' })
+  assert.deepEqual(parseAction('home:open:WOR'), { name: 'home', op: 'open', key: 'WOR' })
+  assert.throws(() => parseAction('home:open:wor'), /home, home:open:<KEY> or home:create/)
+  assert.throws(() => parseAction('home:delete'), /home, home:open:<KEY> or home:create/)
+  const app = '06b9f6b6-329e-4c9a-8dc7-a6d22117d0df'
+  const env = 'fa81cb42-22e8-4845-bf75-f2be72045fc7'
+  assert.equal(homeUrl(`https://example.atlassian.net/jira/servicedesk/projects/WOR/queues/apps/${app}/${env}`), `https://example.atlassian.net/jira/apps/${app}/${env}`)
+  assert.equal(homeUrl('http://localhost:5238/?home=empty'), 'http://localhost:5238/?home=empty')
+  assert.equal(homeUrl('http://localhost:5238/?standin'), 'http://localhost:5238/?home')
 })

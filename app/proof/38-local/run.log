@@ -1,0 +1,29 @@
+ok   no service space: the page says so
+ok   one filled button: Create a Facilities space for me
+ok   one line on what it makes
+shot 01-no-space.png
+shot 02-creating.png
+ok   made: "Facilities (FAC) is ready", and it goes to its Office Map
+shot 03-created.png
+ok   lands on the new space's queue page with "Try it with sample data" ready
+shot 04-landed-try-it.png
+ok   two service spaces listed
+ok   the chosen one is marked: Office Map uses this space
+ok   one filled button: Open Office Map on the chosen space
+ok   the create is a quiet second
+shot 05-list.png
+ok   a failed create says why and what to do: "Jira didn't create the space (HTTP 400): The project type service_desk is not licensed on this site. To make one by hand: Spaces › +, then the Facilities template."
+ok   and the button works again
+shot 06-create-failed.png
+ok   the call ended early: still "Jira is building the space", no error
+ok   the space turned up: "Facilities (FAC) is ready"
+ok   and it still lands on the queue page with Try it ready
+ok   not an admin: a plain line, no buttons
+ok   it says a Jira admin sets Office Map up
+shot 07-not-admin.png
+ok   a new, empty space while Office Map uses Workplace: the start shows and says it moves Office Map here
+ok   the bar still says Office Map uses Workplace
+shot 08-new-space-start.png
+ok   the manual path asks before switching, with Cancel
+ok   a space with requests of its own keeps the quiet "Change": no start
+all checks passed

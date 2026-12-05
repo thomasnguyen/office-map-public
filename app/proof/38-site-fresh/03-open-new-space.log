@@ -1,0 +1,7 @@
+ok   home: Apps › Office Map, list; 2 service spaces: Workplace (WOR) [Office Map uses this space], Facilities (FAC); "Create a Facilities space for me" offered
+ok   shot: factory/state/lanes/38-create-space/app/proof/38-site-fresh/03-apps-page-after-create.png
+ok   home:open:FAC: landed on /jira/servicedesk/projects/FAC/queues/apps/…/…: Facilities has no requests yet
+ok   shot: factory/state/lanes/38-create-space/app/proof/38-site-fresh/04-new-space-try-it-ready.png
+ok   space: start: "Try it with sample dataSee Office Map working on a sample office, then take a five-step tour.Moves Office Map from Workplace to Facilities and adds 25 made-up requests, labelled Sample. Remove them any time.Choose a request type instead"
+ok   list: 0 rows
+

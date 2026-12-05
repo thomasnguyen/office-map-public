@@ -9,6 +9,7 @@ import type { StoredNote } from './data/notes'
 import type { FloorId, OfficePlan } from './data/office'
 import type { Traced } from './builder/model'
 import { checkPlan } from '../../../shared/plan.js'
+import { queuePagePath, type HomeInfo, type HomeSpace } from './data/home'
 import { PREVIEW, pace } from './preview'
 
 /** True inside a Forge Custom UI iframe. */
@@ -271,3 +272,50 @@ export async function traceFloorPlan(req: TraceRequest, onTick?: (seconds: numbe
   }
   return { state: 'failed', status: 'failed', message: 'Tracing took too long. Try again, or a clearer picture.' }
 }
+
+/**
+ * "Apps › Office Map" (brief 38, src/home.js): the site's service spaces, a way into each one's queue page, and
+ * for a Jira admin "Create a Facilities space for me". Outside Forge the preview answers from this tab:
+ * `?home` two spaces, `?home=empty` none, `&viewer` someone who isn't an admin.
+ */
+export interface HomeApi {
+  get: () => Promise<HomeInfo>
+  create: () => Promise<HomeSpace>
+  /** go to that space's Queues › Office Map */
+  open: (key: string) => Promise<void>
+}
+const localSpaces: HomeSpace[] = new URLSearchParams(globalThis.location?.search ?? '').get('home') === 'empty' ? [] : [{ key: 'FAC', name: 'Facilities' }, { key: 'ITS', name: 'IT Support' }]
+const localHome: HomeApi = {
+  get: async () => {
+    await new Promise((r) => setTimeout(r, 250))
+    if (new URLSearchParams(location.search).has('viewer')) return { admin: false, spaces: [], chosen: null }
+    return { admin: true, spaces: [...localSpaces], chosen: localSpaces.some((s) => s.key === 'FAC') && !localSpaces.some((s) => s.key === 'FAC2') ? 'FAC' : (localSpaces[1]?.key ?? null) }
+  },
+  create: async () => {
+    await new Promise((r) => setTimeout(r, 1600))
+    if (new URLSearchParams(location.search).has('fail')) throw new Error("There was an error invoking the function - Jira didn't create the space (HTTP 400): The project type service_desk is not licensed on this site. To make one by hand: Spaces › +, then the Facilities template.") // as the bridge hands a refusal over, its own words first
+    const made = localSpaces.some((s) => s.key === 'FAC') ? { key: 'FAC2', name: 'Facilities 2' } : { key: 'FAC', name: 'Facilities' }
+    if (new URLSearchParams(location.search).has('slow')) {
+      // what the fresh site did: the call ends early, the space turns up a little later
+      setTimeout(() => localSpaces.push(made), 4000)
+      throw new TypeError('Failed to fetch')
+    }
+    localSpaces.push(made)
+    return made
+  },
+  // the preview's stand-in for the new space's queue page: empty, nothing chosen, so the one-click start shows
+  open: async () => location.assign(`${location.pathname}?standin=empty`),
+}
+export const homeApi: HomeApi = !inForge()
+  ? localHome
+  : {
+      get: async () => (await (await bridge()).invoke('officeMapHome', {})) as HomeInfo,
+      create: async () => (await (await bridge()).invoke('createFacilitiesSpace', {})) as HomeSpace,
+      open: async (key) => {
+        const b = await bridge()
+        const ctx = (await b.view.getContext()) as { localId?: string }
+        const path = queuePagePath(ctx.localId, key)
+        if (!path) throw new Error(`not a space key: ${key}`)
+        await b.router.navigate(path)
+      },
+    }

@@ -1,0 +1,201 @@
+/* "Apps › Office Map" (brief 38, ui/Home.tsx): the queue page's shell with one job. A white column says what
+   Office Map is and gets you into a service space; the model stands beside it on its mat, both floors, empty.
+   One filled button on the page at a time. */
+.home .appbar-name span {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.home-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.home-side {
+  flex: none;
+  width: 408px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 36px 32px 28px;
+  background: var(--panel);
+  border-right: 1px solid var(--line-soft);
+  overflow-y: auto;
+  cursor: default;
+}
+.home-side h1 {
+  margin: 0 0 2px;
+  font-size: 28px;
+  line-height: 1.14;
+  font-weight: 720;
+  letter-spacing: -0.022em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.home-lead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.home-lead b {
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.home-lead .spinner {
+  align-self: center;
+}
+
+/* the service spaces: name, key, and the way in */
+.home-spaces {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line-soft);
+}
+.home-spaces li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+  animation: arrive var(--dur-arrive) var(--ease-glide) both;
+}
+.home-spaces li:nth-child(2) {
+  animation-delay: 40ms;
+}
+.home-spaces li:nth-child(n + 3) {
+  animation-delay: 80ms;
+}
+.home-space {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.home-space b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.home-key {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+.home-chosen {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--blue-ink);
+}
+.home-spaces .primary,
+.home-spaces .ghost {
+  flex: none;
+  white-space: nowrap;
+  padding: 6px 12px;
+}
+
+/* "Create a Facilities space for me": the one filled button when there is no space; a quiet line under the list when there are */
+.home-create {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 6px;
+}
+.home-create .primary {
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.home-what {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+.home-create.is-quiet {
+  gap: 4px;
+  margin-top: 2px;
+}
+.home-create.is-quiet .linkish {
+  font-size: 13px;
+}
+.home-create .linkish:disabled {
+  color: var(--ink-3);
+  cursor: default;
+  text-decoration: none;
+}
+
+.home-status {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--fill-soft);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  animation: arrive var(--dur-arrive) var(--ease-glide) both;
+}
+.home-status .spinner {
+  align-self: center;
+}
+.home-status.is-done {
+  display: block;
+  background: var(--blue-soft);
+  color: var(--ink);
+}
+.home-status.is-error {
+  background: #ffeceb;
+  color: var(--alarm);
+}
+
+/* the model: the same stage as the queue page, with one line saying what it is */
+.home-stage {
+  min-height: 0;
+}
+.home-caption {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  right: 84px;
+  width: fit-content;
+  max-width: calc(100% - 98px);
+  margin: 0;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 1px 2px rgb(9 30 66 / 0.1), 0 0 0 1px rgb(9 30 66 / 0.05);
+  font-size: 12px;
+  color: var(--ink-2);
+  z-index: 60;
+}
+
+@media (max-width: 820px) {
+  .home-body {
+    flex-direction: column;
+  }
+  .home-side {
+    width: auto;
+    padding: 24px 20px 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-soft);
+    overflow: visible;
+  }
+  .home-stage {
+    min-height: 320px;
+  }
+}

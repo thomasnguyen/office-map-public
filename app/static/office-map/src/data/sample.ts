@@ -69,6 +69,8 @@ export const SAMPLE_NOTE = {
 export interface SampleNotes {
   save(n: { roomId: string; text: string; fromKey: string | null; category: string; author: string; approved: boolean }): Promise<{ id: string }>
   remove(roomId: string, id: string): Promise<void>
+  /** every room's notes; when given, a room that already has an approved sample note isn't given a second one */
+  list?(): Promise<{ roomId: string; text: string; approved: boolean }[]>
 }
 
 export interface SampleStatus {
@@ -656,6 +658,10 @@ async function seedNote(
   const from = created.find((c) => c.ticket.key === SAMPLE_NOTE.fromSeed)
   // the note says which resolved request it came from: no such request, or it didn't reach Done, no note
   if (!from || from.ticket.status !== 'done' || notMoved.some((n) => n.key === from.issue.key)) return { note: null }
+  // Room notes belong to the room, not the space: a second space's sample office on the same site would put the
+  // same note on Harbour twice (seen on the fresh site, brief 38). One sample note per room is enough.
+  const there = (await notes.list?.().catch(() => [])) ?? []
+  if (there.some((n) => n.roomId === SAMPLE_NOTE.roomId && n.approved && n.text.startsWith(SAMPLE_NOTE_PREFIX))) return { note: null }
   progress('Adding the sample room note…')
   let saved: { id: string }
   try {

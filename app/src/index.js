@@ -23,6 +23,7 @@ import { notesStore } from './notes.js'
 import { DEFAULT_PROJECT, ask, officeAgent, run } from './rovo.js'
 import { projectFor, readSpace, spaceStore } from './space.js'
 import { officePlanStore, readPlan } from './officePlan.js'
+import { homeStore } from './home.js'
 import { setOffice } from '../shared/office.js'
 import { Queue } from '@forge/events'
 import { planTrace, proxyFromEnv } from './planTrace.js'
@@ -68,7 +69,10 @@ const chat = {
 const trace = planTrace({ kvs, queue: new Queue({ key: 'office-map-plan-trace' }), jiraAsUser, provider: () => proxyFromEnv() })
 export const planTraceConsumer = trace.consume
 
-export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes, ...chat, ...plan, ...trace.resolvers, ...space })
+// brief 38: Apps › Office Map lists the service spaces and, for a Jira admin, makes a Facilities one (src/home.js)
+const home = homeStore(kvs, jiraAsUser)
+
+export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes, ...chat, ...plan, ...trace.resolvers, ...space, ...home })
 // the help center reads approved room notes only (getRoomNotes, listNotes); it can't write them
 export const portalHandler = makeResolver({ ...portalResolvers(jiraAsApp, jiraAsUser, { chosenSpace: () => readSpace(kvs) }), getRoomNotes: notes.getRoomNotes, listNotes: notes.listNotes, getOfficePlan: plan.getOfficePlan })
 export const copySpotHandler = copySpot(jiraAsApp)

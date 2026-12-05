@@ -5,6 +5,14 @@ modules:
       resolver:
         function: resolver
       title: Office Map
+  # Jira's Apps menu: where Office Map starts on a site with no service space yet (brief 38, src/home.js). It lists
+  # the site's service spaces, each with a way into its queue page, and a Jira admin can make a Facilities one.
+  jira:globalPage:
+    - key: office-map-home
+      resource: main
+      resolver:
+        function: resolver
+      title: Office Map
   # Confluence: the live office guide. Read-only map plus Known issues (approved room notes).
   # Its requests come from Jira through requestJira, so it works only where the app is also installed in Jira.
   macro:
@@ -320,6 +328,9 @@ permissions:
     - read:servicedesk-request
     # "Add me": add the customer as a request participant on the open request they chose
     - write:servicedesk-request
+    # Apps › Office Map, "Create a Facilities space for me": create the service space (POST /rest/api/3/project),
+    # as the Jira admin who clicked, checked in src/home.js. Nothing else uses it.
+    - manage:jira-configuration
     # the agent's save-confluence-page: find the space, create the page, as the person asking
     - read:space:confluence
     - write:page:confluence

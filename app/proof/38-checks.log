@@ -1,0 +1,15 @@
+== typecheck
+
+== build
+✓ built in 199ms
+== forge lint
+No issues found.
+
+== unit tests
+ℹ tests 163
+ℹ pass 163
+ℹ fail 0
+== copy lint
+copy-lint: clean
+== guide page
+docs/legal/judges/index.html: 42 blocks, 13 screenshots

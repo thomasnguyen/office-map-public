@@ -60,3 +60,38 @@ test('what is remembered: hidden and the ticked steps, and nothing else survives
   assert.equal(nextStep([1, 2, 4]), 3)
   assert.equal(nextStep([1, 2, 3, 4, 5]), null)
 })
+
+// ---- Apps › Office Map (brief 38): the page's plain parts ----
+test("a space's queue page comes from the Apps page's own Forge id; a bad key goes nowhere", async () => {
+  const { queuePagePath, mainSpace } = await import('../static/office-map/src/data/home.ts')
+  const app = '06b9f6b6-329e-4c9a-8dc7-a6d22117d0df'
+  const env = 'fa81cb42-22e8-4845-bf75-f2be72045fc7'
+  assert.equal(queuePagePath(`ari:cloud:ecosystem::extension/${app}/${env}/static/office-map-home`, 'FAC'), `/jira/servicedesk/projects/FAC/queues/apps/${app}/${env}`)
+  assert.equal(queuePagePath(undefined, 'FAC'), '/jira/servicedesk/projects/FAC/queues')
+  assert.equal(queuePagePath(`ari:cloud:ecosystem::extension/${app}/${env}/static/x`, 'FAC/../../admin'), null)
+  // the one filled button: the space Office Map uses, or the only space; with several and none chosen, none
+  const spaces = [{ key: 'FAC', name: 'Facilities' }, { key: 'WOR', name: 'Workplace' }]
+  assert.equal(mainSpace({ admin: true, spaces, chosen: 'WOR' }), 'WOR')
+  assert.equal(mainSpace({ admin: true, spaces, chosen: null }), null)
+  assert.equal(mainSpace({ admin: true, spaces, chosen: 'GONE' }), null)
+  assert.equal(mainSpace({ admin: true, spaces: spaces.slice(0, 1), chosen: null }), 'FAC')
+})
+
+test("a create call that ends early isn't a refusal: the page looks for the new space (seen on the fresh site)", async () => {
+  const { createRefused, newSpace, refusalText } = await import('../static/office-map/src/data/home.ts')
+  // the bridge puts its own words in front of ours: the refusal is found anyway, and shown without them
+  const bridged = "There was an error invoking the function - Jira didn't create the space (HTTP 400): A project with that name already exists. To make one by hand: Spaces › +, then the Facilities template."
+  assert.equal(createRefused(bridged), true)
+  assert.equal(refusalText(bridged), "Jira didn't create the space (HTTP 400): A project with that name already exists. To make one by hand: Spaces › +, then the Facilities template.")
+  assert.equal(refusalText('Failed to fetch'), null)
+  assert.equal(createRefused('Failed to fetch'), false)
+  assert.equal(createRefused('There was an error invoking the function - Function timed out'), false)
+  assert.equal(createRefused("Jira didn't create the space (HTTP 400): The project type service_desk is not licensed."), true)
+  assert.equal(createRefused('Only a Jira admin can create a space. To make one by hand: Spaces › +, then the Facilities template.'), true)
+  assert.equal(createRefused('The keys FAC to FAC9 are all taken on this site.'), true)
+  const wor = { key: 'WOR', name: 'Workplace' }
+  assert.equal(newSpace([wor], [wor]), null)
+  assert.deepEqual(newSpace([wor], [wor, { key: 'FAC', name: 'Facilities' }]), { key: 'FAC', name: 'Facilities' })
+  assert.deepEqual(newSpace([wor], [{ key: 'ITS', name: 'IT Support' }, { key: 'FACS', name: 'Facilities 2' }, wor]), { key: 'FACS', name: 'Facilities 2' })
+  assert.deepEqual(newSpace([], [{ key: 'ITS', name: 'IT Support' }]), { key: 'ITS', name: 'IT Support' })
+})
