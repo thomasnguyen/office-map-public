@@ -494,3 +494,45 @@ You should see `ok space: link: "Office Map uses Facilities · Change" (space FA
 **Evidence:** `app/proof/31-REPORT.md`, `app/proof/31-site/`, `app/test/space.test.mjs` (another space, WRK, on a fake Jira).
 
 **Gotchas:** with a space chosen and a 1040px frame, the kinds key in the bar keeps its icons only (names on hover), so the link fits. The picker lists every request type of the space; the sample office still skips one whose form needs fields it can't fill and falls back to the best fit.
+
+## Devpost screenshots from one command (brief 40)
+
+**Purpose:** every image in the Devpost story, made by a script, so a re-shoot is one command and needs no judgement.
+
+**After a UI change:** `npm run build:preview && npm run shots` in `app/`. For the Jira ones: `npm run shots:site` (takes the environment lock itself, reads only, releases it at the end). Each prints one line per shot and a total; exit 1 if any shot failed.
+
+**The shot list** is `app/e2e/shots.json`, in story order. Each entry: `n` (file number), `name`, `target` (`preview`, `site`, or `copy` for an existing image named in `from`), `steps` (drive.mjs actions, run in a fresh page), `crop` (a `data-testid`; omit it for the whole 1440x900 window), `size`, `caption`. Adding a shot is adding an entry. The images go to `docs/img/devpost/<nn>-<name>.png` at 2x. `node app/e2e/shots.mjs --gallery` rewrites `docs/devpost/gallery.md` (upload order and captions) from the list. Devpost's image gallery is uploaded by hand.
+
+- `--target preview` (`npm run shots`): serves `docs/legal/` itself and runs the preview shots three at a time, about a minute with the GIFs. No Jira, no login, no lock.
+- `--target site --site demo` (`npm run shots:site`): the shots that need Jira around them (the queue page in Jira, the help center, the Confluence guide, Apps › Office Map), one at a time on the demo site.
+- `--only name,name`: just those shots.
+
+**Privacy check:** before each shot, `snap:` reads the visible text of the page and every frame. An email address, an `*.atlassian.net` name or a site from `factory/config.local.json` and it refuses, saves nothing, and says where (the address masked). Fix the page or change the steps; never crop around it by hand.
+
+**GIFs:** an entry with `"gif": true`, an `action` and `ms` films the page (or the crop) for `ms`: one still second, then while the action runs. Chrome's screencast frames, cut and made into a 960 px looping GIF by ffmpeg (`brew install ffmpeg`), on the Mac's GPU (`--gpu`; the software renderer only manages ~6 fps). Over 3 MB fails the shot. `query` opens the preview with that query string (`home=empty`: the Apps page on a site with no service space).
+
+**Captions** live only in `shots.json`. `node app/e2e/shots.mjs --gallery` rewrites `gallery.md` and puts each caption under its image in `docs/devpost/story.md`.
+
+**New drive.mjs actions:** `snap:<file.png>[#<testid>]` (the checked, optionally cropped shot; exit 1 on a missing test id), `film:<file.gif>@<ms>[#<testid>]` (the same check, then a GIF while the next action runs), `click:<testid>`. Before both, the signed-in account's address that Jira's and Confluence's header carry as screen-reader text is blanked in the host page. With `--url` on 127.0.0.1 or localhost no login is needed, `portal` and `guide` open `?portal` and `?guide`, and `--height` sets the window height.
+
+**Test ids for shots** (`om-<area>-<thing>`, attributes only, no visual change):
+
+| Test id | What |
+|---|---|
+| `om-app-root` | The whole queue-page app (crop for app-only shots: leaves out the preview's bar) |
+| `om-app-bar` | The app's bar: data tag, kinds, space link, Set up your office |
+| `om-queue-stage` | The map area of the queue page |
+| `om-queue-list` | The request list |
+| `om-queue-place` | Each "Place on map" / "Pin the exact spot" button |
+| `om-floor-tabs` | Level 1 / Level 2 / Both floors |
+| `om-tour-step-<1-5>` | Each step of Take the tour (the row itself is `tour`; Try it is `tour-start`) |
+| `om-repeat-row` | Each row of the Repeat problems list (the pill and list are `repeat-problems`) |
+| `om-pipe-tag` | The stacked pair's count on the map |
+| `om-portal-floors`, `om-portal-kinds`, `om-portal-addme` | Help center panel: floor tabs, kind chips, Add me (the panel is `portal-panel`, the duplicate `portal-dup`, the note `portal-room-note`) |
+| `om-builder-toolbar`, `om-builder-canvas` | Room builder: Rooms/Doors toolbar, the grid area (the builder is `office-builder`, upload `upload-plan`, the traced banner `builder-traced`) |
+| `om-guide-stage`, `om-guide-floors` | Confluence guide: the map, its floor tabs (the guide is `office-guide`) |
+| `om-home-bar`, `om-home-spaces`, `om-home-stage` | Apps › Office Map: bar, service space list, the model (create button `home-create`) |
+
+The test ids that were already there keep their names (`agent-open`, `agent-input`, `agent-reply`, `room-panel`, `room-note`, ...): the e2e scripts use them.
+
+**Evidence:** `app/proof/40-REPORT.md`, `app/proof/40-shots-*.log`, `docs/img/devpost/`.

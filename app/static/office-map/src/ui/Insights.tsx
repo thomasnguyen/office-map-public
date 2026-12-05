@@ -66,7 +66,7 @@ export function Insights() {
         </button>
       </div>
       {insights.slice(0, 4).map((i, n) => (
-        <button key={i.id} className={`insight ${active === i.id ? 'on' : ''}`} data-insight={i.id} title={i.hint || undefined} style={{ '--i': n } as CSSProperties} onClick={() => activate(i.id)}>
+        <button key={i.id} className={`insight ${active === i.id ? 'on' : ''}`} data-testid="om-repeat-row" data-insight={i.id} title={i.hint || undefined} style={{ '--i': n } as CSSProperties} onClick={() => activate(i.id)}>
           <CategoryIcon category={i.category} />
           <div>
             <div className="ins-h">{i.title}</div>

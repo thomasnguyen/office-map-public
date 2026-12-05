@@ -85,3 +85,25 @@ export async function restoreLocation(api, key, saved) {
   }
   return saved.present ? `restored ${key} ${LOCATION_PROP} to ${JSON.stringify(saved.value)}` : `removed ${key} ${LOCATION_PROP} (it had none)`
 }
+
+/**
+ * What must never be in a Devpost image (brief 40): an email address, an Atlassian site name, or the sites in
+ * config.local.json. Returns a description of the first hit (never the hit itself), or null.
+ */
+export function privateText(text) {
+  const at = text.match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i)
+  if (at) {
+    // where it is, with the address itself masked, so the next person can find what put it there
+    const i = at.index
+    const near = (text.slice(Math.max(0, i - 40), i) + '<email>' + text.slice(i + at[0].length, i + at[0].length + 40)).replace(/\s+/g, ' ')
+    return `an email address ("…${near}…")`
+  }
+  if (/[a-z0-9-]+\.(atlassian\.net|jira\.com)/i.test(text)) return 'an Atlassian site name'
+  let cfg = {}
+  try { cfg = readConfig() } catch {}
+  for (const k of ['devSite', 'demoSite']) {
+    const host = cfg[k]
+    if (host && text.toLowerCase().includes(String(host).toLowerCase().split('.')[0])) return `the ${k}`
+  }
+  return null
+}

@@ -94,7 +94,7 @@ export function Queue() {
   const openCount = tickets.filter((t) => t.status !== 'done').length
 
   return (
-    <aside className={`queue ${open ? '' : 'collapsed'}`}>
+    <aside className={`queue ${open ? '' : 'collapsed'}`} data-testid="om-queue-list">
       <button className="queue-head" onClick={() => (aside ? setPeek(!open) : setOpen(!open))} aria-expanded={open} aria-label={open ? undefined : 'Show open requests'}>
         <span className="queue-title">Open requests</span>
         <span className="count">{source === 'loading' ? '…' : openCount}</span>
@@ -165,6 +165,7 @@ export function Queue() {
                   {(unplaced || roomOnly) && t.status !== 'done' && (
                     <button
                       className="place"
+                      data-testid="om-queue-place"
                       disabled={mode !== 'browse'}
                       onClick={(e) => {
                         e.stopPropagation()

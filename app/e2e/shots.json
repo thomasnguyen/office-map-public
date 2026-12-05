@@ -1,0 +1,108 @@
+{
+  "about": "The Devpost image set (brief 40), in story order. npm run shots makes the preview ones, npm run shots:site the Jira ones. Each shot: n (file number), name, target (preview | site | copy), steps (drive.mjs actions, run in a fresh page), crop (a data-testid, or omitted for the whole 1440x900 window), size (WxH), caption (Devpost story and gallery). A copy shot reuses an existing image (from).",
+  "shots": [
+    {
+      "n": 1, "name": "queue-in-jira", "target": "site",
+      "steps": ["queue", "wait:4000"],
+      "size": "1440x900",
+      "caption": "The Facilities queue in Jira, every open request pinned where it happened."
+    },
+    {
+      "n": 2, "name": "try-it", "target": "preview",
+      "steps": ["queue", "sample:remove", "space:clear", "wait:2500"],
+      "crop": "om-app-root", "size": "1440x900",
+      "caption": "A new space starts empty. One click loads 25 labelled sample requests."
+    },
+    {
+      "n": 3, "name": "tour", "target": "preview",
+      "steps": ["queue", "wait:2000"],
+      "crop": "om-app-root", "size": "1440x900",
+      "caption": "The sample office, pinned, with a five-step tour that ticks itself off."
+    },
+    {
+      "n": 4, "name": "both-floors", "target": "preview",
+      "steps": ["queue", "tour:hide", "floor:both", "wait:3500"],
+      "crop": "om-app-root", "size": "1440x900",
+      "caption": "Both floors at once, shaded by how many requests are open."
+    },
+    {
+      "n": 5, "name": "repeat-problem", "target": "preview",
+      "steps": ["queue", "tour:hide", "repeat:1"],
+      "crop": "om-app-root", "size": "1440x900",
+      "caption": "Same problem in the rooms above and below. Worth checking if it's one pipe."
+    },
+    {
+      "n": 6, "name": "room-note", "target": "preview",
+      "steps": ["queue", "tour:3"],
+      "crop": "om-app-root", "size": "1440x900",
+      "caption": "A room's requests, and the note that says what fixed it last time."
+    },
+    {
+      "n": 7, "name": "place-on-map", "target": "preview",
+      "steps": ["queue", "tour:hide", "click:om-queue-place"],
+      "crop": "om-app-root", "size": "1440x900",
+      "caption": "No location yet? Place on map, then click the room."
+    },
+    {
+      "n": 8, "name": "help-center", "target": "site",
+      "steps": ["portal", "room:l1-kitchen", "kind:plumbing"],
+      "size": "1440x900",
+      "caption": "The help center form: pick the room. Already reported? Add yourself instead."
+    },
+    {
+      "n": 9, "name": "ask-office-map", "target": "preview",
+      "steps": ["queue", "tour:5"],
+      "crop": "om-app-root", "size": "1440x900",
+      "caption": "Ask Office Map what keeps breaking. It answers from the requests."
+    },
+    {
+      "n": 10, "name": "floor-plan-traced", "target": "preview",
+      "steps": ["queue", "tour:hide", "office:open", "office:upload:harbourside-level-1.png@20", "wait:1500"],
+      "crop": "office-builder", "size": "1440x900",
+      "caption": "A floor plan picture, traced into rooms you check before saving."
+    },
+    {
+      "n": 11, "name": "confluence-guide", "target": "site",
+      "steps": ["guide"],
+      "size": "1440x900",
+      "caption": "The same office on a Confluence page, with room notes as known issues."
+    },
+    {
+      "n": 12, "name": "rovo", "target": "copy",
+      "from": "app/proof/08-rovo-aircon-harbour.png",
+      "caption": "The Rovo agent, asked about the aircon in Harbour."
+    },
+    {
+      "n": 13, "name": "apps-page", "target": "site",
+      "steps": ["home"],
+      "size": "1440x900",
+      "caption": "Apps › Office Map lists your service spaces."
+    },
+    {
+      "n": 14, "name": "create-space", "target": "preview", "query": "home=empty",
+      "steps": ["home"],
+      "crop": "office-map-home", "size": "1440x900",
+      "caption": "No service space yet? One click makes a Facilities space."
+    },
+    {
+      "n": 15, "name": "both-floors-lift", "target": "preview", "gif": true,
+      "steps": ["queue", "tour:hide", "wait:1500"],
+      "action": "floor:both", "ms": 4500,
+      "crop": "om-queue-stage", "size": "1440x900",
+      "caption": "Both floors: Level 2 lifts off Level 1."
+    },
+    {
+      "n": 16, "name": "pipe-view", "target": "preview", "gif": true,
+      "steps": ["queue", "tour:hide", "repeat"],
+      "action": "repeat:1", "ms": 6000,
+      "crop": "om-queue-stage", "size": "1440x900",
+      "caption": "The stacked bathrooms: the office turns to glass and a pipe joins them."
+    },
+    {
+      "n": 17, "name": "preview", "target": "preview",
+      "steps": ["queue", "wait:2000"],
+      "size": "1440x900",
+      "caption": "The public preview: sample data, no install, and a bar that says so."
+    }
+  ]
+}

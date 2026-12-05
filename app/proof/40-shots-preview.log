@@ -1,0 +1,19 @@
+
+> office-map@0.1.0 shots
+> node e2e/shots.mjs --target preview
+
+ok   03-tour.png  11s
+ok   02-try-it.png  12s
+ok   04-both-floors.png  16s
+ok   06-room-note.png  13s
+ok   07-place-on-map.png  12s
+ok   05-repeat-problem.png  19s
+ok   12-rovo.png  copied from app/proof/08-rovo-aircon-harbour.png
+ok   09-ask-office-map.png  12s
+ok   14-create-space.png  10s
+ok   10-floor-plan-traced.png  17s
+ok   15-both-floors-lift.gif  9s  1.5 MB
+ok   16-pipe-view.gif  13s  2.0 MB
+ok   17-preview.png  9s
+ok   13/13 shots in 55s -> docs/img/devpost/
+npm run shots  564.90s user 119.76s system 1248% cpu 54.860 total

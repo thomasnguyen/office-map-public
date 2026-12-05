@@ -43,7 +43,7 @@ function FloorBar() {
   const setView = useStore((s) => s.setView)
   if (FLOORS.length < 2) return null
   return (
-    <div className="seg g-floors" role="tablist" aria-label="Floor">
+    <div className="seg g-floors" role="tablist" aria-label="Floor" data-testid="om-guide-floors">
       {views().map((v) => (
         <button key={String(v.id)} role="tab" aria-selected={view === v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
           {v.label}
@@ -128,7 +128,7 @@ export function Guide() {
       <p className="g-lede">Where things are at {BUILDING}, what's broken today, and what facilities already know. The map is live: it's the one facilities work from in Jira.</p>
       <div className="g-top">
         <figure className="g-map">
-          <main className="stage g-stage">
+          <main className="stage g-stage" data-testid="om-guide-stage">
             <Scene />
             <FloorBar />
           </main>

@@ -25,7 +25,7 @@ function Floors() {
   // a one-floor office needs no floor tabs
   if (FLOORS.length < 2) return null
   return (
-    <div className="seg portal-floors" role="tablist" aria-label="Floor">
+    <div className="seg portal-floors" role="tablist" aria-label="Floor" data-testid="om-portal-floors">
       {FLOORS.map((f) => (
         <button key={f} role="tab" aria-selected={view === f} className={view === f ? 'on' : ''} onClick={() => setView(f)}>
           {FLOOR_NAMES[f]}
@@ -142,7 +142,7 @@ function MapPanel() {
         <div className="portal-label" id="portal-kind-label">
           What kind of problem?
         </div>
-        <div className="chips" role="radiogroup" aria-labelledby="portal-kind-label">
+        <div className="chips" role="radiogroup" aria-labelledby="portal-kind-label" data-testid="om-portal-kinds">
           {(Object.keys(CATEGORIES) as Category[]).map((c) => (
             <button key={c} type="button" role="radio" aria-checked={category === c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => setCategory(c)}>
               <CategoryIcon category={c} />
@@ -185,7 +185,7 @@ function MapPanel() {
           {join.state === 'error' && <div className="dup-err">{join.why}</div>}
           <div className="actions">
             {dup.canJoin && !dup.you && (
-              <button type="button" className="primary" disabled={join.state === 'joining'} onClick={addMe}>
+              <button type="button" className="primary" disabled={join.state === 'joining'} onClick={addMe} data-testid="om-portal-addme">
                 {join.state === 'joining' ? 'Adding you…' : `Add me to ${dup.key}`}
               </button>
             )}

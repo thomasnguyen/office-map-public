@@ -84,7 +84,7 @@ export function Home() {
 
   return (
     <div className="app home" data-testid="office-map-home" data-state={state} data-spaces={info?.spaces.length ?? ''} data-chosen={info?.chosen ?? ''} data-create={create.state}>
-      <header className="appbar">
+      <header className="appbar" data-testid="om-home-bar">
         <AppIcon size={28} />
         <div className="appbar-name">
           {/* Jira prints the page's name right above the frame, so the bar says what the page found (as the queue page's does) */}
@@ -125,7 +125,7 @@ export function Home() {
           {state === 'list' && info && (
             <>
               <p className="home-lead">Office Map is a page in a service space's queue. Open it in one of yours.</p>
-              <ul className="home-spaces" aria-label="Service spaces">
+              <ul className="home-spaces" aria-label="Service spaces" data-testid="om-home-spaces">
                 {/* the space Office Map uses leads, so the filled button is the first thing in the list */}
                 {[...info.spaces.filter((s) => s.key === info.chosen), ...info.spaces.filter((s) => s.key !== info.chosen)].map((s) => (
                   <li key={s.key} data-space={s.key} data-chosen={info.chosen === s.key ? 'yes' : 'no'} data-new={made?.key === s.key ? 'yes' : undefined}>
@@ -176,7 +176,7 @@ export function Home() {
             </p>
           )}
         </section>
-        <main className="stage home-stage">
+        <main className="stage home-stage" data-testid="om-home-stage">
           <Scene />
           <p className="home-caption">The sample office, both floors. You draw your own later, with Set up your office.</p>
         </main>

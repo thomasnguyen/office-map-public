@@ -1,0 +1,12 @@
+
+> office-map@0.1.0 shots:site
+> node e2e/shots.mjs --target site --site demo
+
+40-shot-script holds the development environment
+ok   01-queue-in-jira.png  15s
+ok   08-help-center.png  34s
+ok   11-confluence-guide.png  20s
+ok   13-apps-page.png  12s
+40-shot-script released
+ok   4/4 shots in 82s -> docs/img/devpost/
+npm run shots:site  252.83s user 134.07s system 474% cpu 1:21.62 total

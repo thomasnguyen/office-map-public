@@ -63,15 +63,23 @@
 //   home:create             WRITES A JIRA SPACE: clicks "Create a Facilities space for me" and waits for the new space's
 //                           queue page with "Try it with sample data". Refused on the demo and dev sites: pass --url
 //   shot:<file.png>         screenshot the page
+//   snap:<file.png>[#<testid>] the Devpost shot (brief 40): reads the visible text of the page and every frame first and
+//                           refuses (exit 1) on an email address or a site name; then the page, or just the element with
+//                           that data-testid (in any frame). Exit 1 if the test id isn't on the page
+//   film:<file.gif>@<ms>[#<testid>] a short looping GIF (brief 40): the same text check as snap:, then frames of the
+//                           page (or that element) for ms while the next action runs; ffmpeg makes the GIF (960 px wide)
+//   click:<testid>          click the first element with that data-testid (in any frame), wait 1.5 s
 //   wait:<ms>               wait
 //   nav                     press "[": fold (or unfold) Jira's own sidebar, so the app gets the width
 //   top                     scroll the page so the Office Map frame sits near the top
 //
 // Nothing is ever sent from the portal form. Exits 1 on the first failed action.
 import { chromium, request } from 'playwright'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { queuePageUrl, DEFAULT_AUTH, readLocation, restoreLocation, LOCATION_PROP } from './lib.mjs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { queuePageUrl, DEFAULT_AUTH, readLocation, restoreLocation, LOCATION_PROP, privateText } from './lib.mjs'
 import { GPU_ARGS, PROBE, measure } from './perf.mjs'
 
 const CATEGORY_LABELS = { hvac: 'Heating & cooling', plumbing: 'Plumbing', electrical: 'Electrical', cleaning: 'Cleaning', av: 'AV & screens', furniture: 'Furniture', other: 'Other' }
@@ -112,7 +120,7 @@ export function parseCli(argv) {
     else if (a === '--force') flags.force = true
     else if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=', 2)
-      if (!['site', 'project', 'timeout', 'auth', 'url', 'width', 'dpr'].includes(k)) throw new Error(`unknown flag ${a}`)
+      if (!['site', 'project', 'timeout', 'auth', 'url', 'width', 'height', 'dpr'].includes(k)) throw new Error(`unknown flag ${a}`)
       flags[k] = inline ?? argv[++i]
     } else actions.push(parseAction(a))
   }
@@ -189,6 +197,19 @@ export function parseAction(s) {
     case 'kind':
       if (!(arg in CATEGORY_LABELS)) throw new Error(`kind:<${Object.keys(CATEGORY_LABELS).join('|')}>, got ${s}`)
       return { name, kind: arg }
+    case 'snap': {
+      const m = arg.match(/^([^#]+\.png)(?:#([\w-]+))?$/)
+      if (!m) throw new Error(`snap:<file.png>[#<testid>], got ${s}`)
+      return { name, file: resolve(m[1]), ...(m[2] ? { testid: m[2] } : {}) }
+    }
+    case 'film': {
+      const m = arg.match(/^([^#@]+\.gif)@(\d+)(?:#([\w-]+))?$/)
+      if (!m) throw new Error(`film:<file.gif>@<ms>[#<testid>], got ${s}`)
+      return { name, file: resolve(m[1]), ms: Number(m[2]), ...(m[3] ? { testid: m[3] } : {}) }
+    }
+    case 'click':
+      if (!/^[\w-]+$/.test(arg)) throw new Error(`click:<testid>, got ${s}`)
+      return { name, testid: arg }
     case 'shot':
       if (!arg) throw new Error('shot:<file.png>')
       return { name, file: resolve(arg) }
@@ -205,7 +226,8 @@ export function parseAction(s) {
 async function main() {
   const { flags, actions } = parseCli(process.argv.slice(2))
   if (!actions.length) { console.error('usage: drive.mjs [--site demo|dev] <action> ... (see the top of the file)'); process.exit(2) }
-  if (!existsSync(flags.auth)) { console.error(`No saved login at ${flags.auth}. Run: node app/e2e/save-session.mjs --site ${flags.site}`); process.exit(2) }
+  const local = !!flags.url && /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(flags.url) // the preview or vite: no login
+  if (!local && !existsSync(flags.auth)) { console.error(`No saved login at ${flags.auth}. Run: node app/e2e/save-session.mjs --site ${flags.site}`); process.exit(2) }
   const queueUrl = queuePageUrl(flags)
   const origin = new URL(queueUrl).origin
   const timeout = flags.timeout
@@ -217,7 +239,7 @@ async function main() {
     : flags.gpu
     ? { headless: !flags.headed, channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }
     : { headless: !flags.headed, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
-  const context = await browser.newContext({ storageState: flags.auth, viewport: { width: Number(flags.width ?? 1440), height: 900 }, ...(flags.dpr ? { deviceScaleFactor: Number(flags.dpr) } : {}) })
+  const context = await browser.newContext({ storageState: local && !existsSync(flags.auth) ? undefined : flags.auth, viewport: { width: Number(flags.width ?? 1440), height: Number(flags.height ?? 900) }, ...(flags.dpr ? { deviceScaleFactor: Number(flags.dpr) } : {}) })
   if (actions.some((a) => a.name === 'perf')) await context.addInitScript(PROBE) // counts draw calls and frames, in every frame
   await context.addInitScript(() => { window.__officeMapE2E = true }) // the map's screen probe, for room clicks
   const page = await context.newPage()
@@ -274,6 +296,40 @@ async function main() {
     }
     throw new Error(`clicked ${room} four times and it didn't take`)
   }
+
+  /** the Devpost check (brief 40): blank the account's address in Atlassian's own header, refuse on any other hit */
+  async function privacyCheck() {
+    let scrubbed = 0
+    if (privateText(await page.mainFrame().evaluate(() => document.body?.innerText ?? '').catch(() => ''))) {
+      scrubbed = await page.mainFrame().evaluate(() => {
+        const re = /[\w.+-]+@[\w-]+\.[a-z]{2,}|[a-z0-9-]+\.(atlassian\.net|jira\.com)/gi
+        let n = 0
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+        for (let t; (t = walk.nextNode()); ) if ((re.lastIndex = 0, re.test(t.nodeValue))) { t.nodeValue = t.nodeValue.replace(re, ''); n++ }
+        return n
+      })
+    }
+    for (const f of page.frames()) {
+      const hit = privateText(await f.evaluate(() => document.body?.innerText ?? '').catch(() => ''))
+      if (hit) throw new Error(`refused: ${f === page.mainFrame() ? 'the page' : 'a frame'} shows ${hit} (not saved)`)
+    }
+    return scrubbed ? ` (blanked ${scrubbed} account/site text node(s) in the Atlassian header)` : ''
+  }
+  /** the page, or the first element with that test id in any frame; exit 1 if it isn't there */
+  async function shotTarget(testid) {
+    if (!testid) return page
+    const until = Date.now() + 15_000
+    while (Date.now() < until) {
+      for (const fr of page.frames()) if (await fr.locator(`[data-testid="${testid}"]`).count().catch(() => 0)) {
+        const t = fr.locator(`[data-testid="${testid}"]`).first()
+        await t.scrollIntoViewIfNeeded().catch(() => {})
+        return t
+      }
+      await sleep(500)
+    }
+    throw new Error(`no [data-testid="${testid}"] on the page`)
+  }
+  let filming = null // the frames being taken while the next action runs
 
   async function run(a) {
     switch (a.name) {
@@ -380,6 +436,16 @@ async function main() {
         return `WROTE sample:${a.op}: ${msg} (${(await app.locator('[data-testid="data-source"]').textContent()).trim()})`
       }
       case 'portal': {
+        if (local) {
+          // the preview or vite: the help center panel is the page itself, at ?portal
+          const u = new URL(queueUrl); u.search = '?portal'
+          await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout })
+          app = await frameWith('[data-testid="portal-panel"][data-show="yes"]')
+          await app.locator('canvas').first().waitFor({ timeout })
+          await sleep(2500)
+          where = 'portal'
+          return 'portal: the help center panel (local, ?portal)'
+        }
         const sds = await getJson('/rest/servicedeskapi/servicedesk?limit=100')
         const sd = sds.values.find((v) => v.projectKey === flags.project)
         if (!sd) throw new Error(`no help center for ${flags.project}`)
@@ -449,6 +515,15 @@ async function main() {
         return `WROTE note:make: resolved ${key} and approved room note ${note.id} on ${room}`
       }
       case 'guide': {
+        if (local) {
+          const u = new URL(queueUrl); u.search = '?guide'
+          await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout })
+          app = await frameWith('[data-testid="office-guide"]')
+          await app.locator('canvas').first().waitFor({ timeout })
+          await sleep(4000)
+          where = 'guide'
+          return 'guide: the Confluence guide (local, ?guide)'
+        }
         const file = resolve(dirname(new URL(import.meta.url).pathname), '..', 'proof', '10-page-url.txt')
         if (!existsSync(file)) throw new Error(`no ${file}; run node e2e/confluence-guide.mjs once to make the page`)
         const url = readFileSync(file, 'utf8').trim()
@@ -878,6 +953,61 @@ async function main() {
         await sleep(3000) // the requests are read again against the new plan, the pins land
         return `WROTE office:setup: saved "${T.building}" (${rooms} rooms, ${doors} doors: ${T.rooms.map((r) => r.id).join(', ')})${warned ? `; the builder warned first: ${warned}` : ''}`
       }
+      case 'click': {
+        const f = await frameWith(`[data-testid="${a.testid}"]`)
+        await f.locator(`[data-testid="${a.testid}"]`).first().click({ timeout: 10_000 })
+        await sleep(1500)
+        return `click: ${a.testid}`
+      }
+      case 'snap': {
+        const said = await privacyCheck()
+        const target = await shotTarget(a.testid)
+        mkdirSync(dirname(a.file), { recursive: true })
+        await target.screenshot({ path: a.file })
+        return `snap: ${a.file}${a.testid ? ` (${a.testid})` : ''}${said}`
+      }
+      case 'film': {
+        const said = await privacyCheck()
+        const target = await shotTarget(a.testid)
+        const box = a.testid ? await target.boundingBox() : { x: 0, y: 0, ...page.viewportSize() }
+        if (!box) throw new Error(`film: ${a.testid} has no box on screen`)
+        const dir = mkdtempSync(join(tmpdir(), 'film-'))
+        const frames = []
+        let size = null
+        const t0 = Date.now()
+        // Chrome's screencast: the frames as the page paints them (element screenshots of a WebGL map take ~1 s each)
+        const cdp = await context.newCDPSession(page)
+        cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+          const file = join(dir, `${String(frames.length).padStart(5, '0')}.jpg`)
+          writeFileSync(file, Buffer.from(data, 'base64'))
+          frames.push({ file, at: Date.now() - t0 })
+          size ??= metadata.deviceWidth
+          cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
+        })
+        await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1440 * 2, maxHeight: 900 * 2 })
+        filming = (async () => {
+          const left = a.ms - (Date.now() - t0)
+          if (left > 0) await sleep(left)
+          await cdp.send('Page.stopScreencast').catch(() => {})
+          await cdp.detach().catch(() => {})
+          if (frames.length < 5) throw new Error(`film: only ${frames.length} frames`)
+          // each frame lasts until the next one: the GIF plays at the speed the page moved
+          const list = frames.map((f, i) => `file '${f.file}'\nduration ${(((frames[i + 1]?.at ?? a.ms) - f.at) / 1000).toFixed(3)}`).join('\n') + `\nfile '${frames.at(-1).file}'\n`
+          writeFileSync(join(dir, 'list.txt'), list)
+          mkdirSync(dirname(a.file), { recursive: true })
+          // the frame's pixels per CSS pixel, from the first frame's own width
+          const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width', '-of', 'csv=p=0', frames[0].file], { encoding: 'utf8' })
+          const k = Number(probe.stdout.trim()) / size
+          const crop = `crop=${Math.round(box.width * k)}:${Math.round(box.height * k)}:${Math.round(box.x * k)}:${Math.round(box.y * k)}`
+          const ff = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(dir, 'list.txt'),
+            '-vf', `${crop},fps=12,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, '-loop', '0', a.file], { encoding: 'utf8' })
+          rmSync(dir, { recursive: true, force: true })
+          if (ff.status !== 0) throw new Error(`ffmpeg: ${(ff.stderr || '').trim().split('\n').at(-1)}`)
+          return `film: ${a.file} (${frames.length} frames over ${(a.ms / 1000).toFixed(1)} s)${said}`
+        })()
+        await sleep(1000) // a still second first, so the GIF shows the page before the change
+        return `film: recording ${a.ms} ms (1 s before the next action, the rest while it runs)`
+      }
       case 'shot':
         mkdirSync(dirname(a.file), { recursive: true })
         await page.screenshot({ path: a.file })
@@ -916,6 +1046,7 @@ async function main() {
   for (const a of actions) {
     try {
       console.log(`ok   ${await run(a)}`)
+      if (filming && a.name !== 'film') { const f = filming; filming = null; console.log(`ok   ${await f}`) }
     } catch (e) {
       console.error(`FAIL ${a.name}: ${e.message.split('\n')[0]}`)
       const failShot = resolve(process.env.TMPDIR ?? '/tmp', `drive-fail-${a.name}.png`)

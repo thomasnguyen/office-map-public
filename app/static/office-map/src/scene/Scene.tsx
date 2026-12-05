@@ -710,7 +710,7 @@ function XrayPipe({ insight }: { insight: Insight }) {
         </mesh>
         <Html portal={labels} position={[cardX, FLOOR_GAP * 0.5 + WALL_H * 0.5, cardZ]} zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
           {/* the count is set straight on the mat: no card, so it reads as part of the picture and not as a widget beside it */}
-          <div ref={label} className="pipe-tag" style={{ marginLeft: 24, background: 'transparent', boxShadow: 'none', padding: 0, filter: 'drop-shadow(0 0 10px rgb(226 236 247)) drop-shadow(0 0 3px rgb(226 236 247))' }}>
+          <div ref={label} className="pipe-tag" data-testid="om-pipe-tag" style={{ marginLeft: 24, background: 'transparent', boxShadow: 'none', padding: 0, filter: 'drop-shadow(0 0 10px rgb(226 236 247)) drop-shadow(0 0 3px rgb(226 236 247))' }}>
             <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
               <span ref={count} className="pipe-count">
                 0
