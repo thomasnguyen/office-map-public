@@ -14,3 +14,9 @@
 - **Applied:** B in source (map, room note and foot in one frame), plus C's footer (room name leads, Clear beside it, hint on a second line) and provenance moved up under the note body.
 - **Skipped:** tinting the picked room's outline green (DESIGN.md: the selected room is a blue line; green means a room with a note). Filling the pane with new content (last fix date, "Add to this note"): would add claims or features that are not built.
 - **After:** .design/trial/after/portal-{1440,1000,720,390,nospot}.png
+
+## 2026-12-05 · queue-panels
+- **Shipped:** B (single-critic: claude-fable-5-2→B)
+- **Deciding:** The JSM queue page panels around the 3D office (Forge iframe, 1440 window): which treatment of the top bands, request list and floating map controls should ship? A is the current page. The map is the hero; panels stay quiet like Jira's own UI.
+- **Why:** B ships: it gives the map the most room and makes the queue look busy; borrow C's step connectors and dividers, and fix the clipped timestamp.
+- **Sheet:** .design/sheets/queue-panels/sheet.html
