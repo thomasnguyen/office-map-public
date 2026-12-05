@@ -1404,3 +1404,432 @@
 .app:has(.tour) .space-prompt {
   border-bottom-color: var(--line-soft);
 }
+
+/* ================================================================================================
+   Round three: the request row (sheet: .design/sheets/r3-list/sheet.png, variant B with the critic's fixes).
+   Two lines. Line 1: the summary, with how and when it came in at the right. Line 2: where it is, led by the
+   count tab the room wears on the map, so tabs and rooms run down one column; the key at the right. The status
+   most rows share is said once under the head; a row in any other status grows a third line with its lozenge.
+   A request with no spot shows a dashed slot that asks for one. The picked row wears the picked room's blue
+   line and its tile fills like the pin. The room panel's cards are the same row.
+   ================================================================================================ */
+.body .queue-sub {
+  margin: -1px 16px 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+  animation: row-in var(--dur-arrive) var(--ease-glide) both;
+}
+.body .queue-sub b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.body .queue ul {
+  gap: 1px;
+  padding: 2px 6px 12px;
+}
+.body .queue li,
+.body .room-panel .card,
+.body .room-panel .card.is-done {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 3px;
+  padding: 8px 10px 8px 42px;
+  border: 0;
+  border-radius: var(--radius-row);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition:
+    background var(--dur-quick) var(--ease-glide),
+    box-shadow var(--dur-base) var(--ease-glide),
+    opacity var(--dur-base) var(--ease-glide);
+}
+.body .queue li,
+.body .queue li:last-child {
+  border-bottom: 0;
+}
+
+/* the kind: its icon on a 24px tile in the kind's own tint, centred on the two lines */
+.body .queue li .row1,
+.body .room-panel .card .row1 {
+  display: contents;
+}
+.body .queue li .row1 > .category-icon,
+.body .room-panel .card .row1 > .category-icon {
+  position: absolute;
+  left: 9px;
+  top: 15px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--kind) 14%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind) 26%, transparent);
+  transition:
+    background var(--dur-quick) var(--ease-glide),
+    color var(--dur-quick) var(--ease-glide),
+    box-shadow var(--dur-quick) var(--ease-glide);
+}
+.body .queue li .category-icon svg,
+.body .room-panel .card .category-icon svg {
+  stroke-width: 1.8;
+}
+.body .queue li:hover .row1 > .category-icon,
+.body .room-panel .card:hover .row1 > .category-icon {
+  background: color-mix(in srgb, var(--kind) 26%, #fff);
+}
+
+/* line 1: the summary; how and when it came in holds the right-hand column */
+.body .queue li .summary,
+.body .room-panel .card .summary,
+.body .room-panel .card.is-done .summary {
+  order: 1;
+  flex: 1 1 calc(100% - 76px);
+  min-width: 0;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: -0.003em;
+  color: var(--ink);
+}
+.body .room-panel .card.is-done .summary {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.body .row-side {
+  order: 2;
+  flex: none;
+  align-self: flex-start;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.body .row-side .via {
+  color: var(--ink-3);
+}
+
+/* line 2, left: where. The tab and the room start on the row's text edge, in every row. */
+.body .queue li .meta,
+.body .room-panel .card .meta,
+.body .room-panel .card.is-done .meta {
+  order: 3;
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+  min-height: 18px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-2);
+}
+.body .room-panel .card .meta,
+.body .room-panel .card.is-done .meta {
+  color: var(--ink-3);
+}
+.body .queue .meta-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: visible;
+}
+.body .queue .where {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.body .queue .heat-tab + .where {
+  flex: none;
+}
+/* a resolved row's room has no tab: its name keeps the column */
+.body .queue li .meta:not(.no-spot) .where:first-child {
+  margin-left: 22px;
+}
+/* the map's count tab (scene.css .label-open): squared, white numeral, amber to red */
+.body .heat-tab {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10.5px;
+  font-weight: 750;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background: #c27a00;
+}
+.body .heat-tab[data-level='2'] {
+  background: #d9601c;
+}
+.body .heat-tab[data-level='3'] {
+  background: #d23a2f;
+}
+/* line 2, right: the key (the room panel: JSM's status) */
+/* it drops under the room, still at the right, when a long room name needs the line */
+.body .row-end {
+  order: 4;
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+}
+.body .queue li .key,
+.body .room-panel .card .key {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  white-space: nowrap;
+  transition: color var(--dur-quick) var(--ease-glide);
+}
+.body .queue li:hover .key,
+.body .queue li.sel .key,
+.body .room-panel .card:hover .key,
+.body .room-panel .card.sel .key {
+  color: var(--blue-ink);
+}
+.body .queue li .sample-tag,
+.body .room-panel .card .sample-tag {
+  padding: 0 3px;
+  font-size: 10px;
+  line-height: 14px;
+}
+.body .row-end .pill,
+.body .row-more .pill {
+  margin: 0;
+}
+/* in the room panel every status shows: the usual one as plain words, the others as lozenges */
+.body .room-panel .card .row-end .pill-open,
+.body .room-panel .card.sel .row-end .pill-open {
+  padding: 0;
+  background: none;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+/* line 3, only when a row has more to say: another status, people waiting with the reporter */
+.body .row-more:not(.vh) {
+  order: 6;
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 18px;
+}
+.body .queue li .plus,
+.body .room-panel .card .plus {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+/* a row that asks for a spot: line 2 is the same as every row's ("No location yet" where the room would be, an
+   empty dashed tab where its count would be, the key at the right), and the ask is a dashed slot under it */
+.body .queue li .meta:has(> .place) {
+  display: contents;
+}
+.body .queue li .meta:has(> .place) .meta-text {
+  order: 3;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-2);
+}
+.body .queue li .meta.no-spot .where {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.body .queue li .meta.no-spot .meta-text::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  outline: 1px dashed #a9b4c6;
+  outline-offset: -1px;
+}
+.body .queue .meta .place,
+.body .queue .place {
+  order: 5;
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  gap: 4px;
+  margin: 1px 0;
+  padding: 3px 8px 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.6);
+  outline: 1px dashed #a9b4c6;
+  outline-offset: -1px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--blue);
+  transition:
+    outline-color var(--dur-quick) var(--ease-glide),
+    background var(--dur-quick) var(--ease-glide),
+    transform var(--dur-instant) var(--ease-glide);
+}
+.body .queue li:hover .place {
+  outline-color: var(--blue);
+  background: #fff;
+}
+.body .queue .place:hover,
+.body .queue li.sel .place:hover {
+  background: var(--blue-soft);
+}
+/* picked: the slot is a plain button now, no dashes inside the blue line */
+.body .queue li.sel .place {
+  outline: 0;
+  background: #fff;
+  box-shadow: var(--shadow-control);
+}
+.body .queue li.unplaced {
+  background: none;
+}
+
+/* hover and picked: the row answers the map. Picked wears the picked room's blue line; its tile fills like the pin. */
+.body .queue li:hover,
+.body .queue li.unplaced:hover,
+.body .room-panel .card:hover {
+  background: var(--fill-soft);
+}
+.body .queue li.sel,
+.body .queue li.sel:hover,
+.body .room-panel .card.sel,
+.body .room-panel .card.sel:hover {
+  background: var(--blue-soft);
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+.body .queue li.sel .row1 > .category-icon,
+.body .room-panel .card.sel .row1 > .category-icon {
+  color: #fff !important;
+  background: var(--kind);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 2px 5px -1px rgb(9 30 66 / 0.35);
+  animation: row-tile-settle var(--dur-arrive) var(--ease-snap) both;
+}
+.body .queue li.in-focus {
+  background: #e3f6f6;
+}
+.body .room-panel .card {
+  margin: 0 -8px 2px;
+  width: calc(100% + 16px);
+}
+.body .room-panel .card > :not(.row1, .summary, .meta, .row-side, .row-end) {
+  order: 7;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.body .room-panel .card > .resolve-btn {
+  flex: 0 0 auto;
+  margin-right: 60%;
+}
+
+/* motion: rows arrive in a stagger, each tile a beat after its words; a request that comes in while you watch
+   drops in from the top under a wash that fades, and the rows below glide down (Queue.tsx useRowGlide); the
+   picked tile settles like a pin landing */
+.body .queue li {
+  animation: row-in var(--dur-arrive) var(--ease-glide) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 24ms);
+}
+.body .room-panel .card {
+  animation: row-in var(--dur-arrive) var(--ease-glide) both;
+  animation-delay: calc(120ms + var(--i, 0) * 34ms);
+}
+.body .queue li .row1 > .category-icon {
+  animation: row-tile-in var(--dur-arrive) var(--ease-pop) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 24ms + 90ms);
+}
+.body .queue li.is-new {
+  animation:
+    row-new var(--dur-stage) var(--ease-pop) both,
+    row-new-wash 2600ms var(--ease-glide) both;
+  animation-delay: 0ms;
+}
+.body .queue li.is-new .row1 > .category-icon {
+  animation: row-tile-land var(--dur-stage) var(--ease-snap) 160ms both;
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes row-tile-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@keyframes row-tile-settle {
+  from {
+    scale: 0.8;
+  }
+  55% {
+    scale: 1.1 0.92;
+  }
+}
+@keyframes row-new {
+  from {
+    opacity: 0;
+    translate: 0 -16px;
+    scale: 0.96;
+  }
+}
+@keyframes row-new-wash {
+  from,
+  40% {
+    background-color: var(--blue-soft);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--blue) 60%, transparent);
+  }
+}
+@keyframes row-tile-land {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+    scale: 0.7;
+  }
+  55% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1.12 0.88;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .body .queue-sub,
+  .body .queue li,
+  .body .queue li.is-new,
+  .body .room-panel .card,
+  .body .queue li .row1 > .category-icon,
+  .body .queue li.is-new .row1 > .category-icon,
+  .body .queue li.sel .row1 > .category-icon,
+  .body .room-panel .card.sel .row1 > .category-icon {
+    animation: none;
+  }
+}

@@ -276,6 +276,17 @@ function Grid() {
             return (
               <g key={room.id} data-room-id={room.id} data-room-name={room.name} className={`b-room${sel ? ' is-sel' : ''}${bad ? ' is-bad' : ''}`}>
                 <rect x={X(r.x0)} y={Z(r.z0)} width={w} height={h} fill={KIND_FILL[room.kind]} className="b-room-rect" />
+                {/* the name sits on a small white plate, like the map's room tags: over an uploaded plan it covers the plan's own lettering */}
+                {w > 34 && h > 22 && (
+                  <rect
+                    className="b-room-plate"
+                    x={X((r.x0 + r.x1) / 2) - Math.min(w - 6, Math.max(...lines.map((l) => l.length)) * (small ? 6.1 : 6.9) + 14) / 2}
+                    y={Z((r.z0 + r.z1) / 2) - (two ? 10 : h > 40 ? 3 : -4) - 13}
+                    width={Math.min(w - 6, Math.max(...lines.map((l) => l.length)) * (small ? 6.1 : 6.9) + 14)}
+                    height={lines.length * 14 + 5}
+                    rx={2}
+                  />
+                )}
                 {w > 34 && h > 22 && (
                   <text x={X((r.x0 + r.x1) / 2)} y={Z((r.z0 + r.z1) / 2) - (two ? 10 : h > 40 ? 3 : -4)} textAnchor="middle" className={`b-room-name${small ? ' is-small' : ''}`}>
                     {lines.map((line, i) => (
