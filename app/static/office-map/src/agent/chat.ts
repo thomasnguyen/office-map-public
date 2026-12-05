@@ -50,6 +50,9 @@ async function localAgent() {
 
 export async function askAgent(text: string): Promise<Reply> {
   if (inForge()) return (await (await bridge()).invoke('agentAsk', { text })) as Reply
+  // outside Jira the answer is instant; a shot script may hold it back to film the thinking state (e2e/local-shot.mjs)
+  const hold = (window as { __officeMapAskDelay?: number }).__officeMapAskDelay
+  if (hold) await new Promise((r) => setTimeout(r, hold))
   return (await rovoCode()).ask(await localAgent(), text)
 }
 

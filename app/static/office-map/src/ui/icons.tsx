@@ -80,11 +80,11 @@ export function SparkleIcon(props: IconProps) {
 }
 
 export function ThermometerIcon(props: IconProps) {
-  return <Glyph {...props}><path d="M7.5 11.5V5a2.5 2.5 0 0 1 5 0v6.5a4 4 0 1 1-5 0ZM10 7v7m5-8h2m-2 3h2" /><circle cx="10" cy="14.5" r="1" fill="currentColor" stroke="none" /></Glyph>
+  return <Glyph {...props}><path d="M7.5 11.5V5a2.5 2.5 0 0 1 5 0v6.5a4 4 0 1 1-5 0ZM10 7v7" /><circle cx="10" cy="14.5" r="1" fill="currentColor" stroke="none" /></Glyph>
 }
 
 export function DropletIcon(props: IconProps) {
-  return <Glyph {...props}><path d="M10 2.5S4.5 8.5 4.5 12a5.5 5.5 0 0 0 11 0C15.5 8.5 10 2.5 10 2.5Z" /><path d="M7.5 12.5a2.5 2.5 0 0 0 2 2" /></Glyph>
+  return <Glyph {...props}><path d="M10 2.5C8 5.5 4.5 9 4.5 12a5.5 5.5 0 0 0 11 0c0-3-3.5-6.5-5.5-9.5Z" /></Glyph>
 }
 
 export function BoltIcon(props: IconProps) {
@@ -92,7 +92,7 @@ export function BoltIcon(props: IconProps) {
 }
 
 export function SprayBottleIcon(props: IconProps) {
-  return <Glyph {...props}><path d="M8 7V3h5v3H8m0-3H5m7 3 2 3M7 7h5v3l2 3v4.5H5V13l2-3V7Zm-2 6h9m2-9h1m-1 3 1 .5" /></Glyph>
+  return <Glyph {...props}><path d="M8 7V3h5v3H8m0-3H5m7 3 2 3M7 7h5v3l2 3v4.5H5V13l2-3V7Zm-2 6h9" /></Glyph>
 }
 
 export function MonitorIcon(props: IconProps) {
@@ -100,9 +100,29 @@ export function MonitorIcon(props: IconProps) {
 }
 
 export function ChairIcon(props: IconProps) {
-  return <Glyph {...props}><rect x="6" y="2.5" width="8" height="8" rx="1.5" /><path d="M6 10.5v3m8-3v3M4 10v3.5h12V10M5 13.5v4m10-4v4" /></Glyph>
+  return <Glyph {...props}><path d="M6 9.5v-5A1.5 1.5 0 0 1 7.5 3h5A1.5 1.5 0 0 1 14 4.5v5M6 12V9.5H3v5A1.5 1.5 0 0 0 4.5 16h11a1.5 1.5 0 0 0 1.5-1.5v-5h-3V12H6Zm-.5 4v1.5m9-1.5v1.5" /></Glyph>
 }
 
 export function RoomNoteIcon(props: IconProps) {
   return <Glyph {...props}><rect x="4" y="2.5" width="12" height="15" rx="1.5" /><path d="M7 6h6M7 9h3m-3 4 2 2 4-4" /></Glyph>
+}
+
+/** One action the agent ran: a prompt chevron and its line. */
+export function ToolStepIcon(props: IconProps) {
+  return <Glyph {...props}><path d="m5 6 4 4-4 4m6 0h4" /></Glyph>
+}
+
+/** A stop on the map's route: a ringed dot, not a pin. */
+export function RouteStopIcon(props: IconProps) {
+  return <Glyph {...props}><circle cx="10" cy="10" r="6.5" /><circle cx="10" cy="10" r="2" fill="currentColor" stroke="none" /></Glyph>
+}
+
+/** A route between two stops. */
+export function RouteIcon(props: IconProps) {
+  return <Glyph {...props}><circle cx="4.5" cy="15.5" r="2" /><circle cx="15.5" cy="4.5" r="2" /><path d="M4.5 13.5V12a2 2 0 0 1 2-2h7a2 2 0 0 0 2-2V6.5" /></Glyph>
+}
+
+/** Play it again. */
+export function ReplayIcon(props: IconProps) {
+  return <Glyph {...props}><path d="M4 10a6 6 0 1 0 2-4.5M4 3v3h3" /></Glyph>
 }

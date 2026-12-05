@@ -1,0 +1,722 @@
+/* The chat's empty state and answer (ui/AgentChat.tsx), after agent.css. Sheet: .design/sheets/agent-chat/sheet.png.
+   The answer reads top to bottom as what the agent did, what it found, where that is, and the requests behind it:
+   a quiet trace of the actions it ran, the answer with its count and rooms in bold, the rooms as the route the map
+   takes (the agent's violet, the same mark and count pill as the chip over the map), then the cards.
+   Every piece carries --i and arrives in turn. Motion is transform and opacity only.
+   Selectors are doubled (.ag-panel.ag-panel) because ui/queue-page.css restyles the chat with `.body .ag-*`. */
+.ag-panel {
+  --ag: #6e5dc6;
+  --ag-ink: #5e4db2;
+  --ag-soft: #f3f0ff;
+  --ag-wash: #faf9ff;
+  --ag-line: #dcd6f7;
+  --ag-rail: #c9c0f2;
+  --ag-step: 55ms;
+}
+
+/* ---------- the panel hugs its content while there is nothing to scroll ---------- */
+.ag-panel.ag-panel.ag-panel[data-empty='yes'] { bottom: auto; }
+
+/* header: the spark on a solid violet tile, the mark the map uses for the agent */
+.ag-panel.ag-panel .ag-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--ag);
+  color: #fff;
+}
+
+/* ---------- empty state: an opening line, then ruled rows that say what each question does ---------- */
+.ag-panel.ag-panel .ag-empty { display: flex; flex-direction: column; }
+.ag-panel.ag-panel .ag-empty p {
+  margin: 2px 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.ag-panel.ag-panel .ag-chip {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--ag-line);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  line-height: 1.3;
+  text-align: left;
+  transition: transform var(--dur-instant) var(--ease-glide);
+}
+.ag-panel.ag-panel .ag-chip:hover { background: var(--ag-soft); border-color: #8f7ee7; color: var(--ag-ink); }
+.ag-panel.ag-panel .ag-chip:active { transform: scale(0.97); }
+.ag-panel.ag-panel .ag-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.ag-panel.ag-panel .ag-starter {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 6px 8px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+  animation: ag-arrive var(--dur-arrive) var(--ease-glide) backwards;
+  animation-delay: calc(60ms + var(--i, 0) * 40ms);
+}
+.ag-panel.ag-panel .ag-starter:last-child { border-bottom: 1px solid var(--line); }
+.ag-panel.ag-panel .ag-starter-ic {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--fill-soft, #f7f8f9);
+  color: var(--ink-2);
+  transition:
+    background var(--dur-quick) var(--ease-glide),
+    color var(--dur-quick) var(--ease-glide);
+}
+.ag-panel.ag-panel .ag-starter-t { min-width: 0; }
+.ag-panel.ag-panel .ag-starter-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ag-ink);
+  white-space: nowrap;
+}
+.ag-panel.ag-panel .ag-starter:hover { background: none; color: var(--ink); }
+.ag-panel.ag-panel .ag-starter:hover .ag-starter-ic { background: var(--ag-soft); color: var(--ag-ink); }
+.ag-panel.ag-panel .ag-starter:hover .ag-starter-t { color: var(--ag-ink); }
+.ag-panel.ag-panel .ag-starter:active { transform: none; }
+.ag-panel.ag-panel .ag-starter:active .ag-starter-ic { transform: scale(0.92); }
+
+/* ---------- arriving ---------- */
+@keyframes ag-arrive {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes ag-step-in {
+  from { opacity: 0; transform: translateX(-6px); }
+}
+@keyframes ag-pop {
+  from { opacity: 0; transform: scale(0.6); }
+}
+@keyframes ag-draw {
+  from { transform: scaleY(0); }
+}
+.ag-panel.ag-panel .ag-agent { gap: 10px; animation: none; }
+.ag-panel.ag-panel .ag-in {
+  animation: ag-arrive var(--dur-arrive) var(--ease-pop) backwards;
+  animation-delay: calc(80ms + var(--i, 0) * var(--ag-step));
+}
+
+/* ---------- what the agent did: a quiet trace, one line per action, the verb at the end ---------- */
+.ag-panel.ag-panel .ag-actions { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+.ag-panel.ag-panel .ag-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-3);
+  font: 500 11.5px/18px ui-monospace, SFMono-Regular, Menlo, monospace;
+  animation-name: ag-step-in;
+  animation-timing-function: var(--ease-glide);
+}
+.ag-panel.ag-panel .ag-action-ic {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-3);
+}
+/* the rail between two steps */
+.ag-panel.ag-panel .ag-action + .ag-action::before {
+  content: '';
+  position: absolute;
+  left: 8.5px;
+  top: -4px;
+  width: 1px;
+  height: 8px;
+  background: var(--line);
+}
+.ag-panel.ag-panel .ag-action-k { color: var(--ink-2); }
+.ag-panel.ag-panel .ag-action i {
+  opacity: 1;
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+.ag-panel.ag-panel .ag-action.write .ag-action-ic { box-shadow: inset 0 0 0 1px #b8acf0; color: var(--ag-ink); background: var(--ag-soft); }
+.ag-panel.ag-panel .ag-action.write i {
+  padding: 0 5px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #b8acf0;
+  color: var(--ag-ink);
+  font-weight: 700;
+}
+
+/* ---------- the answer: its opening sentence is the headline, counts and rooms are the bold words ---------- */
+.ag-panel.ag-panel .ag-agent p.ag-answer { margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.ag-panel.ag-panel .ag-lead {
+  display: block;
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.ag-panel.ag-panel .ag-lead b { font-weight: 700; }
+/* a long opening sentence is a sentence, not a headline */
+.ag-panel.ag-panel .ag-lead[data-long] { font-size: 14px; line-height: 1.45; letter-spacing: 0; text-wrap: pretty; }
+.ag-panel.ag-panel .ag-rest { display: block; margin-top: 5px; text-wrap: pretty; }
+.ag-panel.ag-panel .ag-rest b { font-weight: 650; color: var(--ink); }
+
+/* ---------- the route: the rooms the answer named, in the order the map visits them ---------- */
+.ag-panel.ag-panel .ag-tour {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 9px 10px 10px;
+  border: 1px solid var(--ag-line);
+  border-radius: 8px;
+  background: var(--ag-wash);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-quick) var(--ease-glide);
+}
+.ag-panel.ag-panel .ag-tour:hover { background: var(--ag-soft); }
+.ag-panel.ag-panel .ag-tour-h { display: flex; align-items: center; gap: 6px; color: var(--ag-ink); font-size: 12px; font-weight: 650; line-height: 18px; }
+.ag-panel.ag-panel .ag-tour-t { flex: 1; }
+.ag-panel.ag-panel .ag-tour-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--ag-line);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ag-panel.ag-panel .ag-tour[data-playing='yes'] .ag-tour-n { background: var(--ag); box-shadow: none; color: #fff; }
+.ag-panel.ag-panel .ag-route { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.ag-panel.ag-panel .ag-route-line {
+  position: absolute;
+  left: 9px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ag-rail);
+  transform-origin: top;
+  animation: ag-draw var(--dur-stage) var(--ease-glide) backwards;
+  animation-delay: calc(200ms + var(--i, 0) * var(--ag-step));
+}
+/* how far the map has got: the line fills to the stop it is showing */
+.ag-panel.ag-panel .ag-route-line i {
+  position: absolute;
+  inset: 0;
+  border-radius: 1px;
+  background: var(--ag);
+  transform-origin: top;
+  transform: scaleY(calc(var(--at, 0) / var(--n, 1)));
+  opacity: 0;
+  transition:
+    transform var(--dur-stage) var(--ease-glide),
+    opacity var(--dur-base) var(--ease-glide);
+}
+.ag-panel.ag-panel .ag-tour[data-playing='yes'] .ag-route-line i { opacity: 1; }
+.ag-panel.ag-panel .ag-stop { position: relative; isolation: isolate; display: flex; align-items: center; gap: 9px; min-height: 20px; }
+.ag-panel.ag-panel .ag-stop-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1.5px #b8acf0;
+  color: var(--ag-ink);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: transform var(--dur-base) var(--ease-pop);
+}
+/* the halo of the stop the map is on (opacity and scale only) */
+.ag-panel.ag-panel .ag-stop-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: var(--ag);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--dur-base) var(--ease-glide),
+    transform var(--dur-arrive) var(--ease-pop);
+  z-index: -1;
+}
+.ag-panel.ag-panel .ag-stop-name { min-width: 0; font-size: 13px; font-weight: 550; line-height: 18px; color: var(--ink); transition: opacity var(--dur-base) var(--ease-glide); }
+.ag-panel.ag-panel .ag-stop-name small { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.ag-panel.ag-panel .ag-stop[data-state='done'] .ag-stop-dot { background: var(--ag-soft); box-shadow: inset 0 0 0 1.5px var(--ag); }
+.ag-panel.ag-panel .ag-stop[data-state='now'] .ag-stop-dot { background: var(--ag); box-shadow: none; color: #fff; transform: scale(1.12); }
+.ag-panel.ag-panel .ag-stop[data-state='now'] .ag-stop-dot::after { opacity: 0.18; transform: scale(1); }
+.ag-panel.ag-panel .ag-stop[data-state='now'] .ag-stop-name { font-weight: 650; }
+.ag-panel.ag-panel .ag-stop[data-state='next'] .ag-stop-name { opacity: 0.62; }
+
+/* ---------- cards ---------- */
+.ag-panel.ag-panel .ag-agent > * + .ag-list { margin-top: 2px; }
+.ag-panel.ag-panel .ag-list { gap: 0; }
+.ag-panel.ag-panel .ag-list-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 16px;
+  color: var(--ink-2);
+}
+.ag-panel.ag-panel .ag-list-h i {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--fill-hover, #f1f2f4);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.ag-panel.ag-panel .ag-item {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  line-height: 1.4;
+  transition: transform var(--dur-instant) var(--ease-glide);
+}
+.ag-panel.ag-panel .ag-item:last-child { border-bottom: 1px solid var(--line); }
+.ag-panel.ag-panel .ag-item:hover { background: var(--fill-soft, #f7f8f9); }
+.ag-panel.ag-panel .ag-item:active { transform: scale(0.99); }
+.ag-panel.ag-panel .ag-item-b { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.ag-panel.ag-panel .ag-item b { font-weight: 600; font-size: 13px; line-height: 1.35; }
+.ag-panel.ag-panel .ag-item small { font-size: 12px; line-height: 18px; color: var(--ink-3); }
+.ag-panel.ag-panel .ag-item .ag-hint { color: var(--ink-2); }
+.ag-panel.ag-panel .ag-key { font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ag-panel.ag-panel .ag-sep { color: #b3b9c4; }
+
+/* the kind of problem, in the colour its pins wear on the map */
+.ag-panel.ag-panel .ag-kind {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--kind) 12%, #fff);
+  color: color-mix(in srgb, var(--kind) 78%, #172b4d);
+}
+
+/* JSM's status, by its own name, in Jira's lozenge colours */
+.ag-panel.ag-panel .ag-status {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: #f1f2f4;
+  color: #44546f;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 16px;
+  vertical-align: 1px;
+}
+.ag-panel.ag-panel .ag-status[data-tone='progress'] { background: #e9f2fe; color: #0055cc; }
+.ag-panel.ag-panel .ag-status[data-tone='done'] { background: #dcfff1; color: #216e4e; }
+
+/* a repeat problem: the count in a disc of its kind's colour, as the map draws it over the stacked rooms */
+.ag-panel.ag-panel .ag-insight { align-items: center; gap: 12px; padding: 10px 4px; }
+.ag-panel.ag-panel .ag-count {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--kind);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 18%, #fff);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  animation: ag-pop var(--dur-stage) var(--ease-snap) backwards;
+  animation-delay: calc(160ms + var(--i, 0) * var(--ag-step));
+}
+.ag-panel.ag-panel .ag-insight-k { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 650; line-height: 16px; color: color-mix(in srgb, var(--kind) 78%, #172b4d); }
+.ag-panel.ag-panel .ag-insight-k .ag-kind { width: 16px; height: 16px; background: none; }
+.ag-panel.ag-panel .ag-insight-k .ag-kind svg { width: 14px; height: 14px; }
+
+/* ---------- thinking: the agent's mark at work ---------- */
+@keyframes ag-think {
+  0% { transform: rotate(0deg) scale(0.86); }
+  50% { transform: rotate(90deg) scale(1); }
+  100% { transform: rotate(180deg) scale(0.86); }
+}
+@keyframes ag-think-ring {
+  from { opacity: 0.45; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+@keyframes ag-breathe {
+  50% { opacity: 0.55; }
+}
+.ag-panel.ag-panel .ag-busy { gap: 9px; animation: ag-arrive var(--dur-arrive) var(--ease-glide) backwards; }
+.ag-panel.ag-panel .ag-think {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--ag);
+  color: #fff;
+}
+.ag-panel.ag-panel .ag-think svg { animation: ag-think 1.6s var(--ease-glide) infinite; }
+.ag-panel.ag-panel .ag-think::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1.5px var(--ag);
+  animation: ag-think-ring 1.6s var(--ease-glide) infinite;
+}
+.ag-panel.ag-panel .ag-busy-t { animation: ag-breathe 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-panel.ag-panel .ag-in,
+  .ag-panel.ag-panel .ag-starter,
+  .ag-panel.ag-panel .ag-busy,
+  .ag-panel.ag-panel .ag-busy-t,
+  .ag-panel.ag-panel .ag-think svg,
+  .ag-panel.ag-panel .ag-think::after,
+  .ag-panel.ag-panel .ag-count,
+  .ag-panel.ag-panel .ag-route-line { animation: none; }
+  .ag-panel.ag-panel .ag-think::after { opacity: 0; }
+  .ag-panel.ag-panel .ag-route-line i,
+  .ag-panel.ag-panel .ag-stop-dot,
+  .ag-panel.ag-panel .ag-stop-dot::after,
+  .ag-panel.ag-panel .ag-stop-name,
+  .ag-panel.ag-panel .ag-starter-ic,
+  .ag-panel.ag-panel .ag-item,
+  .ag-panel.ag-panel .ag-tour { transition: none; }
+}
+
+/* ===== the pick (sheet: .design/sheets/agent-chat/sheet.png, variant B): a drawing schedule, not a chat widget.
+   No tinted boxes: sections are hairline rules with a small head and its total; an answer that opens on a count
+   gets it as a numeral; the route is a horizontal line of numbered bubbles, like the column bubbles on a drawing,
+   with a stem down to each room. Violet stays on the route and the agent's mark. The critic's fixes are in: the
+   question keeps its bubble, request rows are kind, key and title, then status, room and age on one line that
+   never wraps, route labels are 12px and the stop the map is on sits on a lilac tab. ===== */
+.ag-panel.ag-panel {
+  --sch-rule: color-mix(in srgb, var(--ink-3) 50%, var(--panel));
+}
+
+/* ---------- empty state: a title line, then ruled rows with bare icons ---------- */
+.ag-panel.ag-panel .ag-empty p {
+  margin: 2px 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.008em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.ag-panel.ag-panel .ag-starter {
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  padding: 9px 0;
+}
+.ag-panel.ag-panel .ag-starter:first-of-type { border-top-color: var(--ink); }
+.ag-panel.ag-panel .ag-starter-ic {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-3);
+}
+.ag-panel.ag-panel .ag-starter:hover .ag-starter-ic { background: none; color: var(--ag-ink); }
+.ag-panel.ag-panel .ag-starter:hover .ag-starter-t { color: var(--ink); }
+.ag-panel.ag-panel .ag-starter:hover { border-color: var(--line); }
+.ag-panel.ag-panel .ag-starter:first-of-type:hover { border-top-color: var(--ink); }
+/* the row's text steps in a little under the pointer (transform only) */
+.ag-panel.ag-panel .ag-starter-t { transition: transform var(--dur-quick) var(--ease-glide); }
+.ag-panel.ag-panel .ag-starter:hover .ag-starter-t { transform: translateX(2px); }
+
+/* ---------- the answer: the count is the hero ---------- */
+.ag-panel.ag-panel .ag-agent { gap: 12px; }
+.ag-panel.ag-panel .ag-agent p.ag-answer { margin: 0; }
+.ag-panel.ag-panel .ag-lead {
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ag-panel.ag-panel .ag-lead:not([data-long]) > .ag-num {
+  display: inline-block;
+  margin-right: 3px;
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  transform-origin: left bottom;
+  animation: ag-pop var(--dur-stage) var(--ease-snap) backwards;
+  animation-delay: calc(120ms + var(--i, 0) * var(--ag-step));
+}
+.ag-panel.ag-panel .ag-rest { margin-top: 6px; }
+
+/* ---------- the route: a horizontal line of numbered bubbles, each with a stem and its room ---------- */
+@keyframes ag-draw-x {
+  from { transform: scaleX(0); }
+}
+.ag-panel.ag-panel .ag-tour {
+  gap: 10px;
+  margin: 0;
+  padding: 9px 0 2px;
+  border: 0;
+  border-top: 1px solid var(--sch-rule);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ag-panel.ag-panel .ag-tour:hover { background: none; }
+.ag-panel.ag-panel .ag-tour-h { line-height: 16px; }
+.ag-panel.ag-panel .ag-tour-n,
+.ag-panel.ag-panel .ag-tour[data-playing='yes'] .ag-tour-n {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ag-ink);
+}
+.ag-panel.ag-panel .ag-tour[data-playing='yes'] .ag-tour-n { font-weight: 700; }
+.ag-panel.ag-panel .ag-tour:hover .ag-tour-n {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.ag-panel.ag-panel .ag-route {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+}
+/* from the centre of the first bubble to the centre of the last: (stops - 1) columns wide */
+.ag-panel.ag-panel .ag-route-line {
+  left: 11px;
+  right: auto;
+  top: 10px;
+  bottom: auto;
+  width: calc(100% * var(--n, 1) / (var(--n, 1) + 1));
+  height: 2px;
+  margin: 0;
+  transform-origin: left;
+  animation-name: ag-draw-x;
+}
+.ag-panel.ag-panel .ag-route:not(:has(.ag-stop + .ag-stop)) .ag-route-line { opacity: 0; }
+.ag-panel.ag-panel .ag-route-line i {
+  transform-origin: left;
+  transform: scaleX(calc(var(--at, 0) / var(--n, 1)));
+}
+.ag-panel.ag-panel .ag-stop {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding-right: 6px;
+}
+/* the stem that drops from the bubble to its label */
+.ag-panel.ag-panel .ag-stop::before {
+  content: '';
+  position: absolute;
+  left: 10.5px;
+  top: 22px;
+  width: 1px;
+  height: 8px;
+  background: var(--ag-line);
+}
+.ag-panel.ag-panel .ag-stop-dot {
+  width: 22px;
+  height: 22px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1.5px var(--ag);
+  font-size: 11px;
+}
+/* the stop the map is on: a filled bubble inside a thin second ring */
+.ag-panel.ag-panel .ag-stop-dot::after {
+  inset: -3px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ag);
+}
+.ag-panel.ag-panel .ag-stop-name {
+  position: relative;
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 15px;
+  color: var(--ink-2);
+  overflow-wrap: break-word;
+}
+.ag-panel.ag-panel .ag-stop-name small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  color: var(--ink-3);
+}
+/* the lilac tab behind the room the map is on */
+.ag-panel.ag-panel .ag-stop-name::before {
+  content: '';
+  position: absolute;
+  inset: -3px -5px -4px;
+  z-index: -1;
+  border-radius: 4px;
+  background: var(--ag-soft);
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity var(--dur-base) var(--ease-glide),
+    transform var(--dur-arrive) var(--ease-pop);
+}
+.ag-panel.ag-panel .ag-stop[data-state='done'] .ag-stop-dot { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--ag); }
+.ag-panel.ag-panel .ag-stop[data-state='done']::before { background: var(--ag); }
+.ag-panel.ag-panel .ag-stop[data-state='done'] .ag-stop-name { color: var(--ink-3); }
+.ag-panel.ag-panel .ag-stop[data-state='now'] .ag-stop-dot { background: var(--ag); box-shadow: none; color: #fff; }
+.ag-panel.ag-panel .ag-stop[data-state='now'] .ag-stop-dot::after { opacity: 1; transform: scale(1); }
+.ag-panel.ag-panel .ag-stop[data-state='now']::before { background: var(--ag); }
+.ag-panel.ag-panel .ag-stop[data-state='now'] .ag-stop-name { color: var(--ink); font-weight: 700; }
+.ag-panel.ag-panel .ag-stop[data-state='now'] .ag-stop-name small { color: var(--ag-ink); font-weight: 600; }
+.ag-panel.ag-panel .ag-stop[data-state='now'] .ag-stop-name::before { opacity: 1; transform: scale(1); }
+.ag-panel.ag-panel .ag-stop[data-state='next'] .ag-stop-dot { box-shadow: inset 0 0 0 1.5px var(--ag-line); }
+.ag-panel.ag-panel .ag-stop[data-state='next'] .ag-stop-name { opacity: 0.7; }
+
+/* ---------- sections: a rule, a small head with its total at the right, then ruled rows ---------- */
+.ag-panel.ag-panel .ag-agent > * + .ag-list { margin-top: 0; }
+.ag-panel.ag-panel .ag-list-insights,
+.ag-panel.ag-panel .ag-list-requests { border-top: 0; }
+/* the rule belongs to the head, so it arrives with it and never shows ahead of its section */
+.ag-panel.ag-panel .ag-list-h { border-top: 1px solid var(--sch-rule); }
+.ag-panel.ag-panel .ag-list-h {
+  margin: 0;
+  padding: 9px 0 7px;
+  color: var(--ink);
+}
+.ag-panel.ag-panel .ag-list-h i {
+  margin-left: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.ag-panel.ag-panel .ag-item { padding: 8px 0 9px; }
+.ag-panel.ag-panel .ag-item:last-child { border-bottom: 0; }
+.ag-panel.ag-panel .ag-item:hover { background: none; }
+.ag-panel.ag-panel .ag-item:hover .ag-item-b > b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* a repeat problem: the count as a bare numeral in its kind's colour, no disc */
+.ag-panel.ag-panel .ag-insight { align-items: flex-start; gap: 12px; padding: 9px 0 10px; }
+.ag-panel.ag-panel .ag-count {
+  place-items: start;
+  width: auto;
+  min-width: 30px;
+  height: auto;
+  margin-top: 1px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--kind) 85%, var(--ink));
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  transform-origin: left center;
+}
+
+/* request rows: the kind as a bare glyph, key and title, then status, room and age on one line that never wraps */
+.ag-panel.ag-panel .ag-request { gap: 9px; }
+.ag-panel.ag-panel .ag-request .ag-kind {
+  width: 20px;
+  height: 18px;
+  border-radius: 0;
+  background: none;
+}
+.ag-panel.ag-panel .ag-request .ag-item-b { gap: 3px; }
+.ag-panel.ag-panel .ag-request .ag-item-b > small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.ag-panel.ag-panel .ag-request .ag-status { flex: none; vertical-align: 0; }
+.ag-panel.ag-panel .ag-request .ag-room { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ag-panel.ag-panel .ag-request .ag-age,
+.ag-panel.ag-panel .ag-request .ag-sep { flex: none; }
+
+/* ---------- confirm and brief: ruled sections, not tinted cards ---------- */
+.ag-panel.ag-panel .ag-confirm,
+.ag-panel.ag-panel .ag-brief {
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--sch-rule);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-panel.ag-panel .ag-lead > .ag-num,
+  .ag-panel.ag-panel .ag-route-line { animation: none; }
+  .ag-panel.ag-panel .ag-route-line i,
+  .ag-panel.ag-panel .ag-stop-dot,
+  .ag-panel.ag-panel .ag-stop-dot::after,
+  .ag-panel.ag-panel .ag-stop-name::before,
+  .ag-panel.ag-panel .ag-starter-t { transition: none; }
+}
+
+/* the brief is prose in the panel's own face (the base rule's font shorthand never applied, so it fell to monospace) */
+.ag-panel.ag-panel .ag-brief pre { margin: 6px 0 10px; font-family: inherit; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
