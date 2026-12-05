@@ -14,7 +14,7 @@ Office Map: an Atlassian Forge app for Jira Service Management facilities teams,
 |---|---|---|
 | Lead | Claude Opus 5.5 | Writes briefs by day, builds `hard` and `docs` briefs, reviews every lane |
 | Builder | Claude Sonnet 5.5 | Every other brief |
-| Design builder | Claude Fable 5.2 | Briefs tagged `ui`. Read `../office-map-poc/.kiro/skills/eye-candy/SKILL.md` and `../../hauntplan-kiro/.kiro/skills/impeccable/reference/craft-floor.md` before touching UI |
+| Design builder | Claude Fable 5.2 | Briefs tagged `ui`. Follow `.claude/skills/design-lead/SKILL.md` and `.claude/skills/eye-candy/SKILL.md` (variants with `designer.mjs`, the pick with `taste-sheet.mjs`, Fable only), and read `../../hauntplan-kiro/.kiro/skills/impeccable/reference/craft-floor.md` before touching UI |
 | Second reviewer | Astra (gpt-6-astra, OpenAI) | Every lane, independently of Opus. Also builds when Claude is over its usage limit |
 | Tie-break | Claude Fable 5.2 | When the two reviewers split |
 | Scout | Claude Haiku 5.5 | Lookups and the digest email |

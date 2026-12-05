@@ -16,7 +16,7 @@ the owner can open and read.
    | Brief tags | Profile | provider / model | mode · thinking |
    |---|---|---|---|
    | `hard`, or a new feature | Builder | `claude/claude-opus-5-5` | auto · high |
-   | `ui` | Designer | `claude/claude-fable-5-1` | auto · high |
+   | `ui` | Designer | `claude/claude-fable-5-2` | auto · high |
    | none, docs and mechanical work | Mechanical | `claude/claude-sonnet-5` | auto · medium |
 
    The worker's first message (fill the brackets; paste the brief's whole text):
@@ -35,7 +35,7 @@ the owner can open and read.
    - `<id> · Review: Astra` with `codex/gpt-6-astra` (auto-review · high)
    Each gets `factory/playbooks/review.md` filled in. Read each one's final JSON line (`get_agent_activity`).
    - Both PASS → merge. Both FAIL → send the worker back once with both reviews' `fix` lines; a second double FAIL → `node factory/loop.mjs set <id> blocked` and a note.
-   - Split → a third tab, `<id> · Review: Fable` (`claude/claude-fable-5-1`), with both verdicts appended; majority wins.
+   - Split → a third tab, `<id> · Review: Fable` (`claude/claude-fable-5-2`), with both verdicts appended; majority wins.
 5. **Merge:** `node factory/loop.mjs merge <id> "<title>"` (merges to main and pushes). Archive the worker and review tabs (`archive_agent`) so the sidebar stays readable.
 6. Schedule the next iteration. Empty queue or only human rows left → stop the loop and say so.
 

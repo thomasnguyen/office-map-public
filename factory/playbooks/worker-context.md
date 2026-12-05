@@ -1,6 +1,7 @@
 SPEED MODE: this is a hackathon entry. What matters is that it looks like the prototype (../office-map-poc/) and works on the real site. Skip exhaustive edge cases and big test suites; a few unit tests are enough. Aim for about 30 minutes.
 
 Standing context:
+- Skills in `.claude/skills/`: `run-office-map` (how to see, drive and shoot anything; never write a one-off Playwright script), `perf` (before any 3D scene change), and for `ui` briefs `design-lead` and `eye-candy`.
 - Read `docs/feature-map.md` first. Use `node app/e2e/drive.mjs --site demo <actions>` to get to any screen fast (queue, floor:, place:, sample:load/remove, portal, list, shot:). When you ship a feature, add or fill its section in the feature map and a drive action for it.
 - On main: the queue page with real requests and pins (`app/static/office-map/`, `data/jira.ts`, `store.ts`), the sample office load and undo (`data/sample.ts`), the help-center report panel with a permission-checked "Add me" (`app/src/portal.js`), and the judge-path e2e test (`app/e2e/judge-path.mjs`, with `--site demo`, `--sample-office`, `--portal`). Build on these; don't fork them.
 - Room notes live in Forge KVS under `notes:<roomId>` as a JSON array of `{ id, roomId, text, author, fromKey, createdAt, approved }`. Only `approved: true` notes are shown. The resolvers `getRoomNotes` and `listNotes` are in `app/src/notes.js` (on main).
