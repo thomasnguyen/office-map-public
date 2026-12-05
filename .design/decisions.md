@@ -66,3 +66,10 @@
   - Glossy siblings sit in `app/assets` but are not used.
   - `AppIcon` picks the small cut at 32px and below.
 - **Files:** `.design/variants/app-logo-v3/` (reviews, `astra-prompt.md`) and `.design/variants/app-logo-v4/`.
+
+## 2026-12-05 · map-bar
+- **Shipped:** A (single-critic: claude-fable-5-2→A)
+- **Deciding:** The bottom control bar of the map in Office Map (floor switch, Show resolved, room-shading key). Each image stacks five 2x crops of ONE variant: queue page Level 1; queue page in the both-floors view of a repeat problem (bar cropped at left, key steps out on purpose); the Confluence guide's switch; the help center's switch; a 390px phone. 'before' is today's bar, which the owner called generic: 'we can do much better'. Pick the variant a hackathon judge would remember that still sits calm and at home in Jira on a white-card-model-on-a-drafting-mat look. Judge the idea and the craft: does the floor switch read as floors, does the shading key explain itself, is the grouping clear, is anything clipped (the phone row matters).
+- **Why:** A is the only one that holds on every surface and makes the switch read as floors; give it C's numbered swatches and it is memorable and still calm.
+- **Sheet:** .design/sheets/map-bar/sheet.html
+- map-bar, applied: A (building-section floor switch: two-plate glyphs, white thumb sliding in a recessed track; same switch in the help center and the guide by CSS) with the sheet's fixes: the key is three small shaded rooms with the count inside (C's idea, softened to the room wash), the guide's switch has no card round it, glyphs 18px, and a narrow map gets a two-row bar that keeps the key (it used to drop it, and 'Show resolved' spilled at 390). One round: clearly better than before. Stylesheet: app/static/office-map/src/ui/map-bar.css.

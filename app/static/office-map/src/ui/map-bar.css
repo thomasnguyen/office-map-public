@@ -1,0 +1,337 @@
+/* The map's bottom control bar: floors, "Show resolved", and what the room shading means.
+   The floor switch is a small building section: two drawn floor plates lead each button (this floor solid, the
+   other an outline), and the selected floor rides a white thumb that slides in a recessed track. The same switch
+   is in the help center panel (.portal-floors) and the Confluence guide (.g-floors). The shading key is three tiny
+   shaded rooms with their counts inside. Every rule here outranks the older ones by specificity, not by order.
+   Decision: .design/sheets/map-bar/sheet.html (A, with C's numbered swatches). */
+
+/* ---------- 1. the shared floor switch (queue bar, help center, Confluence guide) ---------- */
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) {
+  --om-g1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg stroke='black' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M8 1.6 14 4.2 8 6.8 2 4.2Z' fill='none'/%3E%3Cpath d='M8 9.2 14 11.8 8 14.4 2 11.8Z' fill='black'/%3E%3C/g%3E%3C/svg%3E");
+  --om-g2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg stroke='black' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M8 1.6 14 4.2 8 6.8 2 4.2Z' fill='black'/%3E%3Cpath d='M8 9.2 14 11.8 8 14.4 2 11.8Z' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+  --om-gall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg stroke='black' stroke-width='1.2' stroke-linejoin='round' fill='black'%3E%3Cpath d='M8 1.6 14 4.2 8 6.8 2 4.2Z'/%3E%3Cpath d='M8 9.2 14 11.8 8 14.4 2 11.8Z'/%3E%3C/g%3E%3C/svg%3E");
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0;
+  padding: 2px;
+  border-radius: 7px;
+  background-color: var(--fill-hover);
+  box-shadow:
+    inset 0 0 0 1px rgb(9 30 66 / 0.06),
+    inset 0 1px 2px rgb(9 30 66 / 0.08);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors)[hidden] {
+  display: none;
+}
+html .body .map-foot .floorbar .seg,
+html .seg.portal-floors {
+  position: relative;
+}
+
+/* the raised thumb: one column wide, slides between equal columns */
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors)::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / 2);
+  border-radius: 5px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(9 30 66 / 0.2),
+    0 0 0 1px rgb(9 30 66 / 0.06);
+  transform: translateX(0);
+  transition: transform var(--dur-base) var(--ease-glide);
+  /* its own layer: the slide keeps its frames while the 3D floors are busy changing */
+  will-change: transform;
+  pointer-events: none;
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors):has(> button:nth-child(3))::before {
+  width: calc((100% - 4px) / 3);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors):has(> button:nth-child(2).on)::before {
+  transform: translateX(100%);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors):has(> button:nth-child(3).on)::before {
+  transform: translateX(200%);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors):not(:has(> button.on))::before {
+  opacity: 0;
+}
+
+/* the buttons sit on the track; the thumb carries the selection */
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button:hover {
+  background: transparent;
+  color: var(--ink);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button.on {
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+/* the two floor plates: this floor solid, the other an outline */
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: var(--ink-3);
+  -webkit-mask-image: var(--om-g1);
+  mask-image: var(--om-g1);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  transition:
+    transform var(--dur-instant) var(--ease-glide),
+    background-color var(--dur-base) var(--ease-glide);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button:nth-child(2)::before {
+  -webkit-mask-image: var(--om-g2);
+  mask-image: var(--om-g2);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button:nth-child(3)::before {
+  -webkit-mask-image: var(--om-gall);
+  mask-image: var(--om-gall);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button[data-floor='1']::before {
+  -webkit-mask-image: var(--om-g1);
+  mask-image: var(--om-g1);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button[data-floor='2']::before {
+  -webkit-mask-image: var(--om-g2);
+  mask-image: var(--om-g2);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button[data-floor='all']::before {
+  -webkit-mask-image: var(--om-gall);
+  mask-image: var(--om-gall);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button:hover::before {
+  background: var(--ink-2);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button.on::before {
+  background: var(--blue);
+}
+:is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button:active::before {
+  transform: scale(0.9);
+}
+
+/* ---------- 2. Confluence guide: the track floats on the mat by itself, no card around it ---------- */
+html .guide .seg.g-floors {
+  background-color: #eef0f3;
+  box-shadow:
+    var(--shadow-control),
+    inset 0 1px 2px rgb(9 30 66 / 0.06);
+}
+
+/* ---------- 3. the queue page's bar ---------- */
+html .body .map-foot .floorbar {
+  height: 40px;
+  max-width: 100%;
+  min-width: 0;
+  gap: 0;
+  padding: 0 12px 0 4px;
+  border-radius: var(--radius-panel);
+  background: #fff;
+  box-shadow: var(--shadow-control);
+}
+html .body .map-foot .floorbar:has(.seg[hidden]) {
+  padding-left: 12px;
+}
+html .body .map-foot .floorbar .seg {
+  flex: none;
+  margin-right: 12px;
+}
+html .body .map-foot .floorbar .history-toggle {
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 6px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+html .body .map-foot .floorbar .history-toggle > input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+/* room shading: three tiny shaded rooms, the count a room has open written on its floor */
+html .body .map-foot .floorbar .heat-key {
+  flex: none;
+  gap: 2px;
+  height: 22px;
+  margin: 0 0 0 14px;
+  padding: 0 0 0 14px;
+  border-left: 1px solid var(--line-soft);
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--ink-3);
+}
+html .body .map-foot .floorbar .heat-key .heat-key-t {
+  margin-right: 7px;
+}
+html .body .map-foot .floorbar .heat-key .heat-step {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0;
+}
+html .body .map-foot .floorbar .heat-key .heat-step > i {
+  grid-area: 1 / 1;
+  display: block;
+  justify-self: stretch;
+  box-sizing: border-box;
+  width: auto;
+  height: 22px;
+  border: 1.5px solid #fff;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--heat) 46%, #fff) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--heat) 70%, #8a97ab);
+}
+html .body .map-foot .floorbar .heat-key .heat-step > .heat-n {
+  grid-area: 1 / 1;
+  position: relative;
+  box-sizing: border-box;
+  min-width: 24px;
+  padding: 0 6px;
+  text-align: center;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+html .body .map-foot .floorbar .heat-key .heat-step > .heat-unit {
+  grid-area: 1 / 2;
+  margin-left: 7px;
+}
+html .body .map-foot .floorbar .heat-key .heat-step + .heat-step {
+  margin-left: 2px;
+}
+
+/* ---------- 4. narrower maps: the key's title goes first, then the bar takes two rows ---------- */
+@container (max-width: 800px) {
+  html .body .map-foot .floorbar .heat-key .heat-key-t {
+    display: none;
+  }
+}
+/* small maps and phones: natural-width buttons with a still chip on the selected floor, and the key on its own row */
+@container (max-width: 700px) {
+  html .body .map-foot .floorbar {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 0;
+    padding: 4px 10px 4px 4px;
+  }
+  html .body .map-foot .floorbar .seg {
+    display: flex;
+    margin-right: 10px;
+  }
+  html .body .map-foot .floorbar .seg::before {
+    display: none;
+  }
+  html .body .map-foot .floorbar .seg > button {
+    gap: 4px;
+    padding: 0 6px;
+    font-size: 12.5px;
+  }
+  html .body .map-foot .floorbar .seg > button.on {
+    background: #fff;
+    box-shadow:
+      0 1px 2px rgb(9 30 66 / 0.2),
+      0 0 0 1px rgb(9 30 66 / 0.06);
+  }
+  html .body .map-foot .floorbar .seg > button::before {
+    width: 15px;
+    height: 15px;
+  }
+  html .body .map-foot .floorbar .history-toggle {
+    gap: 5px;
+    font-size: 12px;
+  }
+  html .body .map-foot .floorbar .heat-key {
+    display: flex;
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    height: 30px;
+    margin: 4px 0 0;
+    padding: 4px 0 0 6px;
+    border-left: 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  html .body .map-foot .floorbar .heat-key .heat-key-t {
+    display: block;
+  }
+}
+
+/* the two rows: the floors take the first, "Show resolved" and the three rooms share the second */
+@container (max-width: 700px) {
+  html .body .map-foot .floorbar {
+    max-width: min(100%, 372px);
+    padding: 4px;
+  }
+  html .body .map-foot .floorbar .seg {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    margin-right: 0;
+  }
+  html .body .map-foot .floorbar .seg > button {
+    flex: 1 1 0;
+  }
+  html .body .map-foot .floorbar .history-toggle {
+    height: 30px;
+    margin: 4px 0 0 6px;
+  }
+  html .body .map-foot .floorbar .heat-key {
+    flex: none;
+    height: 30px;
+    margin: 4px 6px 0 auto;
+    padding: 0;
+    border-top: 0;
+  }
+  html .body .map-foot .floorbar .heat-key .heat-key-t {
+    display: none;
+  }
+}
+
+/* a phone has no Rovo launcher in the corner: the bar gets the whole width */
+@container (max-width: 440px) {
+  html .body .map-foot {
+    left: 10px;
+    right: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors)::before,
+  :is(html .body .map-foot .floorbar .seg, html .seg.portal-floors, html .guide .seg.g-floors) > button::before {
+    transition: none;
+  }
+}

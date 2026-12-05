@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState, type CSSProperties } from 'react'
 import { Scene } from './scene/Scene'
 import { FLOORS, FLOOR_NAMES, OFFICE_SOURCE, ROOMS } from './data/office'
 import { useOfficeRev } from './builder/Preview'
@@ -15,6 +15,7 @@ import { ResolveDialog, RoomPanel } from './ui/RoomNotes'
 import { AgentChat } from './ui/AgentChat'
 import { SpaceLink, SpacePrompt, useLoadSpace, useSpaceName } from './ui/SpacePicker'
 import { TourLink, TourRow } from './ui/Tour'
+import './ui/map-bar.css'
 
 /**
  * The room builder, its floor-plan upload and their styles (about 36 KB) are only for the people who set the office
@@ -39,17 +40,17 @@ function FloorBar() {
   const history = useStore((s) => s.history)
   const setHistory = useStore((s) => s.setHistory)
   return (
-    <div className="floorbar">
+    <div className="floorbar" data-view={String(view)}>
       <div className="seg" role="tablist" hidden={FLOORS.length < 2} data-testid="om-floor-tabs">
         {views().map((v) => (
-          <button key={String(v.id)} role="tab" aria-selected={view === v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
-            {v.label}
+          <button key={String(v.id)} role="tab" aria-selected={view === v.id} className={view === v.id ? 'on' : ''} data-floor={String(v.id)} onClick={() => setView(v.id)}>
+            <span className="seg-label">{v.label}</span>
           </button>
         ))}
       </div>
       <label className="history-toggle" title={`Also show requests resolved in the last ${WINDOW_DAYS} days`}>
         <input type="checkbox" checked={history} onChange={(e) => setHistory(e.target.checked)} />
-        Show resolved
+        <span className="history-label">Show resolved</span>
       </label>
       <HeatKey />
     </div>
@@ -72,6 +73,13 @@ function KindKey() {
   )
 }
 
+/** the three steps of the floor wash (DESIGN.md: amber, orange, red), lightest first */
+const HEAT = [
+  { n: '1', color: '#f5a524', unit: '' },
+  { n: '2', color: '#ef7a2e', unit: '' },
+  { n: '3+', color: '#e0453a', unit: 'open' },
+]
+
 /** What the wash on a room's floor means: how many requests are open there now. */
 function HeatKey() {
   // the two-floor view counts a repeat problem's requests over 90 days; this key counts what's open now, so it steps out
@@ -80,15 +88,13 @@ function HeatKey() {
   return (
     <ul className="heat-key" aria-label="Floor colour: open requests in a room">
       <li className="heat-key-t">Room shading</li>
-      <li>
-        <i style={{ background: '#f5a524' }} /> 1
-      </li>
-      <li>
-        <i style={{ background: '#ef7a2e' }} /> 2
-      </li>
-      <li>
-        <i style={{ background: '#e0453a' }} /> 3+ open
-      </li>
+      {HEAT.map((h) => (
+        <li key={h.n} className="heat-step" data-n={h.n} style={{ '--heat': h.color } as CSSProperties}>
+          <i style={{ background: h.color }} />
+          <span className="heat-n">{h.n}</span>
+          {h.unit && <span className="heat-unit"> {h.unit}</span>}
+        </li>
+      ))}
     </ul>
   )
 }
