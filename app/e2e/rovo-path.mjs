@@ -2,7 +2,7 @@
 // owner's saved login, and screenshots each answer. Read-only: it never clicks a confirm button, so the
 // agent's CREATE/UPDATE actions are never run from here.
 //
-//   node app/e2e/rovo-path.mjs --out <dir> [--site demo] [--auth <file>] [--headed] [--q "question"]...
+//   node app/e2e/rovo-path.mjs --out <dir> [--site demo] [--auth <file>] [--headed] [--dpr 2] [--width px] [--height px] [--path /a/page/of/the/site]
 //
 // Also used by judge-path.mjs --rovo. Writes <dir>/rovo-answers.json with each question and answer text.
 import { chromium } from 'playwright'
@@ -42,11 +42,21 @@ async function waitSettled(page, before, timeout = 120_000) {
 
 export { demoHost }
 
-export async function runRovo(context, { outDir, host, shot }) {
+export async function runRovo(context, { outDir, host, shot, path = '/jira/your-work' }) {
   const page = await context.newPage()
   const answers = []
   for (const [n, q] of QUESTIONS.entries()) {
-    await page.goto(`https://${host}/jira/your-work`, { waitUntil: 'domcontentloaded' })
+    await page.goto(`https://${host}${path}`, { waitUntil: 'domcontentloaded' })
+    if (path !== '/jira/your-work') {
+      // the chat docked beside a queue page (brief 41): Jira's sidebar folded, so the queue and the chat share the width
+      await page.getByRole('button', { name: 'Ask Rovo' }).first().waitFor({ timeout: 45_000 })
+      for (let i = 0; i < 3 && (await page.getByRole('button', { name: 'Collapse sidebar' }).count()); i++) {
+        await page.getByRole('button', { name: 'Collapse sidebar' }).first().click({ timeout: 5000 }).catch(() => {})
+        await page.mouse.move(700, 500)
+        await page.waitForTimeout(1500)
+      }
+      await page.waitForTimeout(6000) // the map draws
+    }
     // the chat panel may still be open from the last question: clicking Ask Rovo again would close it
     await page.getByRole('button', { name: 'Ask Rovo' }).first().waitFor({ timeout: 45_000 })
     await page.waitForTimeout(3000)
@@ -83,16 +93,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   mkdirSync(outDir, { recursive: true })
   const browser = await chromium.launch({ headless: !argv.includes('--headed') })
-  const context = await browser.newContext({ storageState: auth, viewport: { width: 1440, height: 900 } })
+  // --dpr 2 --width 1100 --height 760: the Devpost still (brief 41), sharp enough to crop to the chat panel
+  const context = await browser.newContext({ storageState: auth, viewport: { width: Number(get('--width') ?? 1440), height: Number(get('--height') ?? 900) }, ...(get('--dpr') ? { deviceScaleFactor: Number(get('--dpr')) } : {}) })
   let k = 0
   const shot = async (page, name, note) => {
     const file = `${String(++k).padStart(2, '0')}-${name}.png`
+    // Rovo's "Referencing" chip prints the page's address, site name and all: blank it before the picture (brief 41)
+    await page.evaluate(() => {
+      const re = /(https?:\/\/)?[a-z0-9-]+\.(atlassian\.net|jira\.com)\S*/gi
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      for (let t; (t = walk.nextNode()); ) if ((re.lastIndex = 0, re.test(t.nodeValue))) t.nodeValue = t.nodeValue.replace(re, 'this page')
+    }).catch(() => {})
     await page.screenshot({ path: resolve(outDir, file) })
     console.log(`${file}  ${note}`)
     return file
   }
   try {
-    const answers = await runRovo(context, { outDir, host: demoHost(), shot })
+    // --path /jira/servicedesk/projects/FAC/queues/...: ask from that page instead of Your work
+    const answers = await runRovo(context, { outDir, host: demoHost(), shot, ...(get('--path') ? { path: get('--path') } : {}) })
     for (const a of answers) console.log(`\nQ: ${a.question}\n${a.panelText.slice(-1200)}`)
   } finally {
     await browser.close()

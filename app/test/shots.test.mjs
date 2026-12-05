@@ -21,16 +21,17 @@ test('every shot in the list is well formed, and every step parses', () => {
     assert.ok(!ns.has(s.n), `duplicate n ${s.n}`)
     ns.add(s.n)
     assert.match(s.name, /^[a-z0-9-]+$/)
-    assert.ok(['preview', 'site', 'copy'].includes(s.target), s.name)
+    assert.ok(['preview', 'site', 'copy', 'still'].includes(s.target), s.name)
     assert.ok(s.caption && s.caption.length < 200, s.name)
-    if (s.target === 'copy') continue
+    // a still loop (brief 41) is a push-in on a picture: no page, no steps (test/loops.test.mjs checks the loops)
+    if (s.target === 'copy' || s.target === 'still') continue
     assert.match(s.size, /^\d+x\d+$/)
     for (const step of s.steps) parseAction(step)
   }
 })
 
 test('the drive command ends with the checked snap, at 2x', () => {
-  const s = shots.find((x) => x.crop)
+  const s = shots.find((x) => x.crop && !x.loop)
   const args = driveArgs(s, { url: 'http://127.0.0.1:1/preview/' })
   assert.ok(args.includes('--dpr') && args[args.indexOf('--dpr') + 1] === '2')
   assert.ok(args.at(-1).endsWith(`${fileName(s)}#${s.crop}`))

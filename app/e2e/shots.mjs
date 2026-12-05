@@ -1,7 +1,8 @@
 // Every Devpost image from one command (brief 40). The shot list is e2e/shots.json: adding a shot is adding an entry.
 //   npm run shots                 the preview set: the built preview (docs/legal/preview) on a local server. No Jira, no lock
 //   npm run shots:site            the Jira set on the demo site (takes the environment lock, reads only)
-//   node e2e/shots.mjs [--target preview|site] [--site demo] [--only name,name] [--gallery]
+//   node e2e/shots.mjs [--target preview|site] [--site demo|fresh] [--only name,name] [--gallery]
+//   --site fresh: the production install on the fresh site (no DEV tag, no environment lock). npm run loops: e2e/loops.mjs
 // Each shot runs its drive.mjs steps in a fresh page at 2x, then snap: (refuses on an email address or a site name in
 // the page's text, exits 1 on a missing test id) to docs/img/devpost/<nn>-<name>.png. One line per shot.
 // --gallery only rewrites docs/devpost/gallery.md from the shot list.
@@ -32,14 +33,26 @@ export function parseShotsCli(argv) {
   return o
 }
 
-export const fileName = (s) => `${String(s.n).padStart(2, '0')}-${s.name}.${s.gif ? 'gif' : 'png'}`
+export const fileName = (s) => (s.loop ? `${s.name}.gif` : `${String(s.n).padStart(2, '0')}-${s.name}.${s.gif ? 'gif' : 'png'}`)
+/** where the story's loops are published (docs/legal/media/ on the Pages project) */
+export const MEDIA_URL = 'https://officemap-1pt.pages.dev/media/'
+/** the gallery: the loops in story order, each as the GIF that starts on its last frame (docs/img/devpost/loops/) */
+export function galleryItems(shots, order = null) {
+  const loops = shots.filter((s) => s.loop)
+  const inOrder = order ? order.map((n) => loops.find((s) => s.name === n)).filter(Boolean) : loops
+  return [
+    // first, the designed still (npm run cover): Devpost shows the first gallery image until the video is in
+    { src: '../img/devpost/thumb.jpg', caption: 'Office Map: facilities requests on a 3D map of your office, inside Jira Service Management.' },
+    ...inOrder.map((s) => ({ src: `../img/devpost/loops/${s.name}.gif`, caption: s.caption })),
+  ]
+}
 const MAX_GIF = 3 * 1024 * 1024
 
 /** The drive.mjs command line for one shot: its steps, then the snap */
 export function driveArgs(shot, { url, site }) {
   const [w, h] = (shot.size ?? '1440x900').split('x')
   // query: the preview's other states (home=empty: Apps › Office Map on a site with no service space)
-  const where = url ? ['--url', shot.query ? `${url}?${shot.query}` : url] : ['--site', site]
+  const where = url ? ['--url', shot.query ? `${url}?${shot.query}` : url] : site === 'fresh' ? ['--url', freshQueueUrl(), '--project', 'WOR'] : ['--site', site]
   const out = join(outDir, fileName(shot))
   const crop = shot.crop ? `#${shot.crop}` : ''
   // a GIF films the page for ms while its one action runs (gif: true, action, ms)
@@ -48,14 +61,32 @@ export function driveArgs(shot, { url, site }) {
   return [...where, '--dpr', '2', '--width', w, '--height', h, ...shot.steps, `snap:${out}${crop}`]
 }
 
-export function galleryMarkdown(shots) {
+/**
+ * --site fresh: the production install on the owner's fresh site (brief 41: Jira shots come from there, not from the
+ * demo site's development install with its DEV tag). The queue page's address is the one brief 33 recorded.
+ */
+export function freshQueueUrl() {
+  const m = readFileSync(join(root, 'app/proof/33-REPORT.md'), 'utf8').match(/Production queue page: `(https:\/\/[^`]+)`/)
+  if (!m) throw new Error('no "Production queue page" line in app/proof/33-REPORT.md')
+  return m[1]
+}
+
+export function galleryMarkdown(shots, order = null) {
   return [
     '# Devpost image gallery',
     '',
     'In upload order. Devpost\'s image gallery is uploaded by hand: drag these in this order, and paste each caption.',
-    'Made by `npm run shots` and `npm run shots:site` in `app/` from `app/e2e/shots.json`.',
+    'Devpost shows a gallery GIF as a still of its first frame, so each of these starts on its last frame.',
+    'Made by `npm run loops` (and the stills by `npm run shots`, `npm run shots:site`) in `app/` from `app/e2e/shots.json`.',
+    'The cover is `docs/img/devpost/cover.jpg`, a 3:2 still.',
     '',
-    ...shots.map((s) => `${s.n}. \`docs/img/devpost/${fileName(s)}\`: ${s.caption}`),
+    ...galleryItems(shots, order).map((g, i) => `${i + 1}. \`${g.src.replace('../', 'docs/')}\`: ${g.caption}`),
+    '',
+    'The stills behind them (not uploaded unless a loop is refused):',
+    '',
+    ...shots.filter((s) => !s.loop).map((s) => `- \`docs/img/devpost/${fileName(s)}\`: ${s.caption}`),
+    '',
+    `Loops made but not in the gallery: ${shots.filter((s) => s.loop && order && !order.includes(s.name)).map((s) => fileName(s)).join(', ') || 'none'}.`,
     '',
   ].join('\n')
 }
@@ -63,13 +94,19 @@ export function galleryMarkdown(shots) {
 /** The story's image blocks (the image, then its caption in italics) take their caption from the shot list */
 export function syncCaptions(md, shots) {
   for (const s of shots) {
+    if (s.loop) {
+      // a loop: the AVIF at its public address, then the caption
+      // (no caption line under a loop: its title bar is burned in. The alt text is the caption)
+      md = md.replace(new RegExp(`!\\[[^\\]]*\\]\\(${MEDIA_URL.replace(/[.\/]/g, '\\$&')}${s.name}\\.avif\\)`, 'g'), () => `![${s.caption}](${MEDIA_URL}${s.name}.avif)`)
+      continue
+    }
     const file = fileName(s).replace('.', '\\.')
     md = md.replace(new RegExp(`!\\[[^\\]]*\\]\\(\\.\\./img/devpost/${file}\\)\\n\\*[^\\n]*\\*`, 'g'), () => `![${s.caption}](../img/devpost/${fileName(s)})\n*${s.caption}*`)
   }
   return md
 }
 
-function serveDocsLegal() {
+export function serveDocsLegal() {
   const site = join(root, 'docs/legal')
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.wasm': 'application/wasm', '.mjs': 'text/javascript' }
   const server = createServer((req, res) => {
@@ -105,15 +142,18 @@ function runShot(shot, opts) {
 
 async function main() {
   const o = parseShotsCli(process.argv.slice(2))
-  const { shots } = JSON.parse(readFileSync(join(here, 'shots.json'), 'utf8'))
+  const { shots, gallery } = JSON.parse(readFileSync(join(here, 'shots.json'), 'utf8'))
   if (o.gallery) {
-    writeFileSync(join(root, 'docs/devpost/gallery.md'), galleryMarkdown(shots))
+    writeFileSync(join(root, 'docs/devpost/gallery.md'), galleryMarkdown(shots, gallery))
     const story = join(root, 'docs/devpost/story.md')
     writeFileSync(story, syncCaptions(readFileSync(story, 'utf8'), shots))
-    return console.log('ok   docs/devpost/gallery.md, and the captions in docs/devpost/story.md')
+    // the simulator's entry (docs/local/devpost-sim) reads its gallery from here
+    const entry = join(root, 'docs/devpost/entry.json')
+    if (existsSync(entry)) writeFileSync(entry, JSON.stringify({ ...JSON.parse(readFileSync(entry, 'utf8')), gallery: galleryItems(shots, gallery) }, null, 2) + '\n')
+    return console.log('ok   docs/devpost/gallery.md, the gallery in docs/devpost/entry.json, and the captions in docs/devpost/story.md')
   }
   mkdirSync(outDir, { recursive: true })
-  const mine = shots.filter((s) => (s.target === o.target || (o.target === 'preview' && s.target === 'copy')) && (!o.only || o.only.includes(s.name)))
+  const mine = shots.filter((s) => !s.loop && (s.target === o.target || (o.target === 'preview' && s.target === 'copy')) && (!o.only || o.only.includes(s.name)))
   const t0 = Date.now()
   let failed = 0
   let server = null
@@ -125,9 +165,12 @@ async function main() {
       server = await serveDocsLegal()
       opts.url = `http://127.0.0.1:${server.address().port}/preview/`
     } else {
-      const lock = spawnSync(process.execPath, [join(mainRepoRoot(), 'factory/envlock.mjs'), 'take', LANE, '--wait'], { stdio: 'inherit' })
-      if (lock.status !== 0) throw new Error('could not take the environment lock')
-      locked = true
+      // the fresh site runs the production install: nothing shared with the lanes, so no lock
+      if (o.site !== 'fresh') {
+        const lock = spawnSync(process.execPath, [join(mainRepoRoot(), 'factory/envlock.mjs'), 'take', LANE, '--wait'], { stdio: 'inherit' })
+        if (lock.status !== 0) throw new Error('could not take the environment lock')
+        locked = true
+      }
     }
     // the preview keeps nothing between visits, so its shots run three at a time; the site's one by one
     const queue = [...mine]

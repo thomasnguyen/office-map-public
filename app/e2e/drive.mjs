@@ -68,6 +68,20 @@
 //                           that data-testid (in any frame). Exit 1 if the test id isn't on the page
 //   film:<file.gif>@<ms>[#<testid>] a short looping GIF (brief 40): the same text check as snap:, then frames of the
 //                           page (or that element) for ms while the next action runs; ffmpeg makes the GIF (960 px wide)
+//   loop:<dir>@<ms>[#<testid>] a smooth loop's frames (brief 41): the same text check as snap:, then the page's clock is
+//                           stepped 30 ms at a time and each frame is shot, while the actions after it run. Every frame is
+//                           drawn, so the take is smooth however slow the machine is. Frames go to <dir>; e2e/loops.mjs
+//                           (npm run loops) makes the AVIF and the GIF. Ends when ms of the page's time have passed
+//   beat:<ms>               while loop: records, wait that long in the page's time (a plain wait otherwise)
+//   orbit:<px>@<ms>         drag the map sideways by px over ms of the page's time, eased (a slow turn of the camera)
+//   scroll:<px>@<ms>        scroll the page that holds the Office Map frame down by px over ms of the page's time, eased
+//   fold / unfold           queue page: fold the request list away (the map gets the width), or bring it back
+//   goto:<path>             open another page of the same site (e.g. /issues/?jql=...), wait for it to settle. Reads only
+//   ask:<words_with_underscores> queue page: open Ask Office Map, type the question, send it, wait for the answer. Reads only
+//   panel:close             queue page: close the room panel
+//   tap:<name_with_underscores> click the first button with that name on the page itself (Jira's own, e.g. tap:Filter)
+//   bare                    queue page: hide the map's own buttons (the repeat pill, Ask Office Map, the floor tabs) for a
+//                           picture of the office alone (the Devpost cover, e2e/cover.mjs). The page only, nothing saved
 //   click:<testid>          click the first element with that data-testid (in any frame), wait 1.5 s
 //   wait:<ms>               wait
 //   nav                     press "[": fold (or unfold) Jira's own sidebar, so the app gets the width
@@ -83,6 +97,71 @@ import { queuePageUrl, DEFAULT_AUTH, readLocation, restoreLocation, LOCATION_PRO
 import { GPU_ARGS, PROBE, measure } from './perf.mjs'
 
 const CATEGORY_LABELS = { hvac: 'Heating & cooling', plumbing: 'Plumbing', electrical: 'Electrical', cleaning: 'Cleaning', av: 'AV & screens', furniture: 'Furniture', other: 'Other' }
+/**
+ * loop: draws its own pointer, because a headless page has none. Every frame passes mouse moves and presses up to the
+ * top page (adding its own frame's offset on the way); the top page eases an arrow towards the last spot and rings a
+ * press. All on requestAnimationFrame, so it moves in the take's stepped time. Hidden until the take starts.
+ */
+const CURSOR = () => {
+  if (window.__omCursor) return
+  const top = window === window.parent
+  const up = (kind, x, y) => (top ? window.__omCursor.on(kind, x, y) : window.parent.postMessage({ __omCursor: kind, x, y }, '*'))
+  window.addEventListener('message', (e) => {
+    const d = e.data
+    if (!d || !d.__omCursor) return
+    const f = [...document.querySelectorAll('iframe')].find((el) => el.contentWindow === e.source)
+    if (!f) return
+    const r = f.getBoundingClientRect()
+    up(d.__omCursor, d.x + r.left + f.clientLeft, d.y + r.top + f.clientTop)
+  })
+  for (const kind of ['mousemove', 'mousedown']) window.addEventListener(kind, (e) => up(kind, e.clientX, e.clientY), true)
+  const c = (window.__omCursor = { x: 0, y: 0, tx: 0, ty: 0, el: null, shown: false, last: 0, rings: [] })
+  if (!top) return
+  c.on = (kind, x, y) => {
+    c.tx = x; c.ty = y
+    if (!c.shown) { c.x = x; c.y = y }
+    if (kind === 'mousedown' && c.shown) c.rings.push({ x, y, t0: performance.now() })
+    c.kick()
+  }
+  c.show = () => {
+    const el = (c.el = document.createElement('div'))
+    el.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none'
+    el.innerHTML = '<div data-ring style="position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2.5px solid #0c66e4;background:rgba(12,102,228,.16);opacity:0"></div>'
+      + '<svg data-arrow width="26" height="26" viewBox="0 0 24 24" style="position:fixed;left:0;top:0;filter:drop-shadow(0 1px 2px rgba(9,30,66,.45))"><path d="M5 2.5v17.2l4.6-4.3 2.9 6.6 2.7-1.2-2.9-6.5h6.2z" fill="#172b4d" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+    document.documentElement.appendChild(el)
+    if (!c.tx && !c.ty) { c.tx = c.x = innerWidth * 0.55; c.ty = c.y = innerHeight * 0.7 }
+    c.shown = true
+    c.draw()
+  }
+  c.hide = () => { c.el?.remove(); c.el = null; c.shown = false }
+  c.draw = () => {
+    if (!c.el) return
+    c.el.querySelector('[data-arrow]').style.transform = `translate(${c.x - 5}px, ${c.y - 2.5}px)`
+    const ring = c.el.querySelector('[data-ring]')
+    const r = c.rings.at(-1)
+    const k = r ? (performance.now() - r.t0) / 420 : 1
+    if (r && k < 1) { ring.style.opacity = String(1 - k); ring.style.transform = `translate(${r.x}px, ${r.y}px) scale(${0.35 + 0.9 * (1 - Math.pow(1 - k, 3))})` } else { ring.style.opacity = '0'; c.rings.length = 0 }
+  }
+  let running = false
+  c.kick = () => {
+    if (running || !c.shown) return
+    running = true
+    c.last = performance.now()
+    const step = () => {
+      const now = performance.now()
+      const dt = Math.min(0.1, Math.max(0, (now - c.last) / 1000))
+      c.last = now
+      const a = 1 - Math.exp(-dt * 13)
+      c.x += (c.tx - c.x) * a; c.y += (c.ty - c.y) * a
+      const near = Math.abs(c.tx - c.x) < 0.3 && Math.abs(c.ty - c.y) < 0.3
+      if (near) { c.x = c.tx; c.y = c.ty }
+      c.draw()
+      if (!near || c.rings.length) requestAnimationFrame(step); else running = false
+    }
+    requestAnimationFrame(step)
+  }
+}
+
 export const AUTOMATION_RULE = 'Office Map agent: note on new requests'
 const FLOOR_TABS = { 1: 'Level 1', 2: 'Level 2', both: 'Both floors' }
 
@@ -169,6 +248,13 @@ export function parseAction(s) {
       if (arg !== 'make' && arg !== 'remove') throw new Error(`note:make, note:remove or note:remove:<noteId>@<roomId>, got ${s}`)
       return { name, op: arg }
     case 'guide': return { name }
+    case 'bare': return { name }
+    case 'tap':
+      if (!arg) throw new Error('tap:<button name, with _ for spaces>')
+      return { name, text: arg.replace(/_/g, ' ') }
+    case 'panel':
+      if (arg !== 'close') throw new Error(`panel:close, got ${s}`)
+      return { name }
     case 'space': {
       if (!arg) return { name, op: 'read' }
       const m = arg.match(/^(change|clear|choose)(?::(.+))?$/)
@@ -207,6 +293,34 @@ export function parseAction(s) {
       if (!m) throw new Error(`film:<file.gif>@<ms>[#<testid>], got ${s}`)
       return { name, file: resolve(m[1]), ms: Number(m[2]), ...(m[3] ? { testid: m[3] } : {}) }
     }
+    case 'loop': {
+      const m = arg.match(/^([^#@]+)@(\d+)(?:#([\w-]+))?$/)
+      if (!m) throw new Error(`loop:<dir>@<ms>[#<testid>], got ${s}`)
+      return { name, dir: resolve(m[1]), ms: Number(m[2]), ...(m[3] ? { testid: m[3] } : {}) }
+    }
+    case 'beat':
+      if (!/^\d+$/.test(arg)) throw new Error(`beat:<ms>, got ${s}`)
+      return { name, ms: Number(arg) }
+    case 'orbit': {
+      const m = arg.match(/^(-?\d+)@(\d+)$/)
+      if (!m) throw new Error(`orbit:<px>@<ms>, got ${s}`)
+      return { name, px: Number(m[1]), ms: Number(m[2]) }
+    }
+    case 'scroll': {
+      const m = arg.match(/^(-?\d+)@(\d+)$/)
+      if (!m) throw new Error(`scroll:<px>@<ms>, got ${s}`)
+      return { name, px: Number(m[1]), ms: Number(m[2]) }
+    }
+    case 'ask':
+      if (!arg) throw new Error('ask:<question, with _ for spaces>')
+      return { name, text: arg.replace(/_/g, ' ') }
+    case 'fold':
+    case 'unfold':
+      if (arg) throw new Error(`${name} takes nothing, got ${s}`)
+      return { name }
+    case 'goto':
+      if (!arg.startsWith('/')) throw new Error(`goto:</path on this site>, got ${s}`)
+      return { name, path: arg }
     case 'click':
       if (!/^[\w-]+$/.test(arg)) throw new Error(`click:<testid>, got ${s}`)
       return { name, testid: arg }
@@ -242,7 +356,15 @@ async function main() {
   const context = await browser.newContext({ storageState: local && !existsSync(flags.auth) ? undefined : flags.auth, viewport: { width: Number(flags.width ?? 1440), height: Number(flags.height ?? 900) }, ...(flags.dpr ? { deviceScaleFactor: Number(flags.dpr) } : {}) })
   if (actions.some((a) => a.name === 'perf')) await context.addInitScript(PROBE) // counts draw calls and frames, in every frame
   await context.addInitScript(() => { window.__officeMapE2E = true }) // the map's screen probe, for room clicks
+  const looping = actions.some((a) => a.name === 'loop')
+  if (looping) await context.addInitScript(CURSOR)
   const page = await context.newPage()
+  // loop: steps the page's clock. The clock goes in before the page loads and runs with real time until the take, so
+  // performance.now() never restarts under the scene (it did once: every pin swelled to fill the frame two seconds in)
+  // Inside Jira the clock can't go in that early (the app's frame never gets its size): there it goes in at the take,
+  // wound forward past the page's own count so time still only moves one way
+  const earlyClock = local && actions.some((a) => a.name === 'loop')
+  if (earlyClock) await page.clock.install()
   let api = null
   let where = null // 'queue' | 'portal'
   let app = null // the Office Map frame on the current screen
@@ -250,7 +372,8 @@ async function main() {
   let note = null // { id, room, key }: the room note this session saved with note:make, until note:remove
   let officeSaved = false // office:setup saved a plan in this session, and office:reset hasn't removed it yet
 
-  const sleep = (ms) => page.waitForTimeout(ms)
+  // (while a loop records, the fixed waits inside an action are only pacing: halved, so a take isn't mostly waiting)
+  const sleep = (ms) => page.waitForTimeout(rec && !rec.done ? ms * 0.5 : ms)
   async function frameWith(selector) {
     const until = Date.now() + timeout
     while (Date.now() < until) {
@@ -330,6 +453,10 @@ async function main() {
     throw new Error(`no [data-testid="${testid}"] on the page`)
   }
   let filming = null // the frames being taken while the next action runs
+  let patchedClick = false
+  let rec = null // loop: the stepped take in progress: { t: page ms recorded, waiters, hooks }
+  /** wait ms of the page's time while a loop records (its clock only moves when a frame is shot); a plain wait otherwise */
+  const beat = (ms) => (rec && !rec.done ? new Promise((go) => rec.waiters.push({ at: rec.t + ms, go })) : sleep(ms))
 
   async function run(a) {
     switch (a.name) {
@@ -524,7 +651,9 @@ async function main() {
           where = 'guide'
           return 'guide: the Confluence guide (local, ?guide)'
         }
-        const file = resolve(dirname(new URL(import.meta.url).pathname), '..', 'proof', '10-page-url.txt')
+        // the page on this site: the demo site's (brief 10), or the fresh site's (brief 33)
+        const proof = resolve(dirname(new URL(import.meta.url).pathname), '..', 'proof')
+        const file = ['10-page-url.txt', '33-guide-page-url.txt'].map((f) => resolve(proof, f)).find((f) => existsSync(f) && readFileSync(f, 'utf8').trim().startsWith(origin)) ?? resolve(proof, '10-page-url.txt')
         if (!existsSync(file)) throw new Error(`no ${file}; run node e2e/confluence-guide.mjs once to make the page`)
         const url = readFileSync(file, 'utf8').trim()
         if (new URL(url).origin !== origin) throw new Error(`the guide page in ${file} is on another site`)
@@ -535,6 +664,8 @@ async function main() {
         await app.locator('canvas').first().waitFor({ timeout })
         await (await app.frameElement()).scrollIntoViewIfNeeded()
         await sleep(6000) // the scene settles, the notes load
+        // Confluence's own "We added features to your sidebar" tip sits over the page on a new site: close it
+        await page.getByRole('button', { name: /^(Close|Dismiss|Got it)$/i }).first().click({ timeout: 1500 }).catch(() => {})
         where = 'guide'
         return `guide: ${(await app.locator('[data-testid="data-source"]').textContent()).trim()}; known issues: ${(await app.locator('[data-testid="known-issues"] .rnote').count())} room notes`
       }
@@ -1008,6 +1139,176 @@ async function main() {
         await sleep(1000) // a still second first, so the GIF shows the page before the change
         return `film: recording ${a.ms} ms (1 s before the next action, the rest while it runs)`
       }
+      case 'loop': {
+        const said = await privacyCheck()
+        const target = await shotTarget(a.testid)
+        const box = a.testid ? await target.boundingBox() : { x: 0, y: 0, ...page.viewportSize() }
+        if (!box) throw new Error(`loop: ${a.testid} has no box on screen`)
+        const vp = page.viewportSize()
+        const clip = { x: Math.max(0, Math.round(box.x)), y: Math.max(0, Math.round(box.y)) }
+        // the map's stage grows to the left edge when the folded list steps aside (Repeat problems, the chat): take
+        // the frame from the edge, so nothing slides out of it
+        if (a.testid === 'om-queue-stage') { box.width += box.x; clip.x = 0 }
+        clip.width = Math.min(Math.round(box.width), vp.width - clip.x)
+        clip.height = Math.min(Math.round(box.height), vp.height - clip.y)
+        rmSync(a.dir, { recursive: true, force: true })
+        mkdirSync(a.dir, { recursive: true })
+        const STEP = 30 // ms of page time per frame: 33.3 fps, and exactly 3 hundredths of a second, a GIF's own unit
+        const total = Math.round(a.ms / STEP)
+        // CSS transitions run on the real clock, which is several times slower than the stepped one: slow them to match
+        const cdp = await context.newCDPSession(page)
+        await cdp.send('Animation.enable').catch(() => {})
+        const slow = (rate) => cdp.send('Animation.setPlaybackRate', { playbackRate: rate }).catch(() => {})
+        await slow(0.2)
+        if (earlyClock) await page.clock.pauseAt(new Date(Date.now() + 250))
+        else {
+          let was = 0
+          for (const f of page.frames()) was = Math.max(was, await f.evaluate(() => performance.now()).catch(() => 0))
+          await page.clock.install()
+          await page.clock.pauseAt(new Date(Date.now() + 250))
+          await page.clock.fastForward(Math.ceil(was) + 1500)
+        }
+        rec = { t: 0, waiters: [], hooks: [], done: false }
+        const mine = rec
+        // the pointer starts on clear ground (the lower right of the frame), not on whatever the last step clicked
+        await page.mouse.move(clip.x + clip.width * 0.72, clip.y + clip.height * 0.8)
+        await page.evaluate(() => window.__omCursor?.show?.()).catch(() => {})
+        if (!patchedClick) {
+          // every click in a take: the pointer goes to the target first and gets a third of a second to arrive
+          patchedClick = true
+          const proto = Object.getPrototypeOf(page.locator('html'))
+          const click = proto.click
+          proto.click = async function (opts = {}) {
+            if (rec && !rec.done) {
+              await this.hover({ ...(opts.position ? { position: opts.position } : {}), timeout: opts.timeout ?? 15_000 }).catch(() => {})
+              await beat(380)
+            }
+            return click.call(this, opts)
+          }
+        }
+        filming = (async () => {
+          const t0 = Date.now()
+          try {
+            for (let i = 0; i < total; i++) {
+              for (const h of [...mine.hooks]) await h()
+              await page.clock.runFor(STEP)
+              writeFileSync(join(a.dir, `${String(i).padStart(4, '0')}.jpg`), await page.screenshot({ clip, type: 'jpeg', quality: 96 }))
+              mine.t = (i + 1) * STEP
+              if (i === 5) await slow(STEP / ((Date.now() - t0) / 6))
+              mine.waiters = mine.waiters.filter((w) => (w.at <= mine.t ? (w.go(), false) : true))
+            }
+          } finally {
+            mine.done = true
+            for (const w of mine.waiters) w.go()
+            await slow(1)
+            await page.evaluate(() => window.__omCursor?.hide?.()).catch(() => {})
+            await page.clock.resume().catch(() => {})
+            await cdp.detach().catch(() => {})
+          }
+          writeFileSync(join(a.dir, 'take.json'), JSON.stringify({ step: STEP, frames: total, width: clip.width, height: clip.height, dpr: Number(flags.dpr ?? 1) }))
+          return `loop: ${total} frames in ${a.dir} (${((Date.now() - t0) / total).toFixed(0)} ms a frame)${said}`
+        })()
+        filming.catch(() => {})
+        await beat(300) // a still third of a second first, so the loop shows the page before the change
+        return `loop: recording ${a.ms} ms of the page's time, ${total} frames`
+      }
+      case 'beat':
+        await beat(a.ms)
+        return `beat: ${a.ms} ms`
+      case 'orbit': {
+        // a slow, eased turn: the drag's steps ride the loop's frames when one records, the real clock otherwise
+        const canvas = app.locator('canvas').first()
+        const b = await canvas.boundingBox()
+        const x0 = b.x + b.width * 0.5, y0 = b.y + b.height * 0.82
+        const n = Math.max(2, Math.round(a.ms / 30))
+        const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
+        await page.mouse.move(x0, y0)
+        if (rec && !rec.done) await beat(380)
+        await page.mouse.down()
+        if (rec && !rec.done) {
+          let i = 0
+          await new Promise((go) => {
+            const h = async () => {
+              i++
+              await page.mouse.move(x0 + a.px * ease(i / n), y0)
+              if (i >= n) { rec.hooks.splice(rec.hooks.indexOf(h), 1); go() }
+            }
+            rec.hooks.push(h)
+            rec.waiters.push({ at: Infinity, go }) // the take ended first
+          })
+        } else for (let i = 1; i <= n; i++) { await page.mouse.move(x0 + a.px * ease(i / n), y0); await sleep(30) }
+        await page.mouse.up()
+        return `orbit: ${a.px} px over ${a.ms} ms`
+      }
+      case 'scroll': {
+        // the page's own scroller (the nearest one above the Office Map frame), moved a little every frame
+        const el = app && app !== page.mainFrame() ? await app.frameElement() : null
+        const by = (d) => (el
+          ? el.evaluate((f, d) => { let n = f.parentElement; while (n && !(n.scrollHeight > n.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement; (n ?? document.scrollingElement).scrollBy(0, d) }, d)
+          : page.evaluate((d) => document.scrollingElement.scrollBy(0, d), d))
+        const n = Math.max(2, Math.round(a.ms / 30))
+        const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
+        let done = 0
+        const step = async (i) => { const to = Math.round(a.px * ease(i / n)); await by(to - done); done = to }
+        if (rec && !rec.done) {
+          let i = 0
+          await new Promise((go) => {
+            const h = async () => { i++; await step(i); if (i >= n) { rec.hooks.splice(rec.hooks.indexOf(h), 1); go() } }
+            rec.hooks.push(h)
+            rec.waiters.push({ at: Infinity, go })
+          })
+        } else for (let i = 1; i <= n; i++) { await step(i); await sleep(30) }
+        return `scroll: ${a.px} px over ${a.ms} ms`
+      }
+      case 'ask': {
+        await needQueue()
+        if (!(await app.locator('[data-testid="agent-panel"]').count())) {
+          await app.locator('[data-testid="agent-open"]').click()
+          await app.locator('[data-testid="agent-panel"]').waitFor({ timeout: 10_000 })
+          await beat(400)
+        }
+        const input = app.locator('[data-testid="agent-input"]')
+        await input.click()
+        await input.pressSequentially(a.text, { delay: 45 })
+        await beat(250)
+        await input.press('Enter')
+        await app.locator('[data-testid="agent-panel"][data-busy="no"] [data-testid="agent-reply"]').first().waitFor({ timeout: 90_000 })
+        return `ask: "${a.text}"; it answered: "${(await app.locator('[data-testid="agent-reply"] p').first().textContent()).trim().slice(0, 120)}"`
+      }
+      case 'bare':
+        await needQueue()
+        await app.addStyleTag({ content: '[data-testid="repeat-problems"],[data-testid="agent-open"],[data-testid="om-floor-tabs"],.floorbar,.queue{visibility:hidden!important}' })
+        await sleep(400)
+        return 'bare: the map without its buttons'
+      case 'fold':
+      case 'unfold': {
+        await needQueue()
+        const folded = await app.locator('.queue.collapsed').count()
+        if ((a.name === 'fold') !== !!folded) {
+          await app.locator('.queue .queue-head').click()
+          await app.locator(a.name === 'fold' ? '.queue.collapsed' : '.queue:not(.collapsed)').waitFor({ timeout: 10_000 })
+          await sleep(1200) // the map takes its new width
+        }
+        return `${a.name}: the request list is ${a.name === 'fold' ? 'folded away' : 'showing'}`
+      }
+      case 'tap':
+        // a button by its name; failing that, the first thing with exactly that text (a tab, a radio)
+        await page.getByRole('button', { name: new RegExp(a.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }).first().click({ timeout: 5000 })
+          .catch(() => page.getByText(a.text, { exact: true }).first().click({ timeout: 10_000 }))
+        await sleep(1500)
+        return `tap: "${a.text}"`
+      case 'panel': {
+        const close = app.locator('[data-testid="room-panel"] button.close')
+        if (await close.count()) { await close.click(); await sleep(600) }
+        return 'panel: room panel closed'
+      }
+      case 'goto':
+        await page.goto(origin + a.path, { waitUntil: 'domcontentloaded', timeout })
+        checkLogin()
+        await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {})
+        await sleep(3000)
+        where = 'page'
+        return `goto: ${a.path.split('?')[0]}`
       case 'shot':
         mkdirSync(dirname(a.file), { recursive: true })
         await page.screenshot({ path: a.file })
@@ -1029,6 +1330,8 @@ async function main() {
         await page.locator('body').click({ position: { x: 700, y: 95 } }).catch(() => {}) // focus the page, not the frame
         await page.keyboard.press('[')
         await sleep(2500)
+        // where the key does nothing (the fresh site, brief 41), the sidebar's own button
+        if (await page.getByRole('button', { name: 'Collapse sidebar' }).count()) { await page.getByRole('button', { name: 'Collapse sidebar' }).first().click().catch(() => {}); await page.mouse.move(700, 400); await sleep(1500) }
         return 'nav: pressed [ (Jira sidebar toggled)'
       case 'top': {
         const el = await app.frameElement()
@@ -1046,7 +1349,7 @@ async function main() {
   for (const a of actions) {
     try {
       console.log(`ok   ${await run(a)}`)
-      if (filming && a.name !== 'film') { const f = filming; filming = null; console.log(`ok   ${await f}`) }
+      if (filming && !rec && a.name !== 'film') { const f = filming; filming = null; console.log(`ok   ${await f}`) }
     } catch (e) {
       console.error(`FAIL ${a.name}: ${e.message.split('\n')[0]}`)
       const failShot = resolve(process.env.TMPDIR ?? '/tmp', `drive-fail-${a.name}.png`)
@@ -1054,6 +1357,11 @@ async function main() {
       code = 1
       break
     }
+  }
+  // a loop: runs on to its last frame after the last action
+  if (rec) {
+    try { const f = filming; filming = null; const said = await f; if (code === 0) console.log(`ok   ${said}`) } catch (e) { console.error(`FAIL loop: ${e.message.split('\n')[0]}`); code = 1 }
+    rec = null
   }
   // put back what place: changed under --restore, last first, even after a failed action
   for (const [key, saved] of toRestore.reverse()) {

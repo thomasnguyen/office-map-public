@@ -1,2 +1,3 @@
 node_modules/
 static/office-map/build/
+.loops/
