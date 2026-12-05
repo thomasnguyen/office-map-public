@@ -50,10 +50,9 @@ html.in-portal #root {
   background: var(--panel);
 }
 @media (min-width: 820px) {
+  /* the rows and areas are set with the rail, at the end of this file */
   .portal-row:has(.portal-room-note) {
     grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-rows: 340px auto;
-    grid-template-areas: 'map note' 'foot foot';
   }
 }
 .portal-map {
@@ -186,58 +185,154 @@ html.in-portal .room-label {
   color: var(--ink-3);
 }
 
-/* ---------- an open request that may be the same problem ---------- */
-.portal .dup,
+/* ---------- an open request that may be the same problem ----------
+   The room note's sibling: the same card (a tinted header strip, a white body), in the request's blue instead of the
+   note's green. Inside, the request is drawn as the row it is in the help center, with JSM's status as a lozenge. */
 .portal-nearby {
   margin: -4px 0 0;
-  padding: 14px 16px 16px;
+  padding: 12px 16px;
   border-radius: 8px;
   background: var(--blue-soft);
-}
-.portal-nearby {
-  padding: 12px 16px;
   font-size: 13px;
   line-height: 1.45;
   color: var(--ink-2);
 }
+/* one soft block in the request's blue (joined: the note's green), and inside it the request as a white ticket row */
+.portal .dup {
+  --dup-line: #b8d2f8;
+  --dup-soft: var(--blue-soft);
+  --dup-ink: #0c3f8f;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: -4px 0 0;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--dup-soft);
+}
 .portal .dup-h {
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 0;
+  font-size: 13px;
   font-weight: 650;
+  line-height: 20px;
+  color: var(--dup-ink);
+}
+.portal .dup-h svg {
+  flex: none;
+}
+.portal .dup-h .category-icon {
+  display: inline-flex;
+  color: var(--blue) !important;
+}
+/* the request: key, what it says, its status and room */
+.portal .dup-t {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  margin: 10px 16px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--dup-line);
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 15px;
   line-height: 20px;
   color: var(--ink);
 }
-.portal .dup-t {
-  margin: 6px 0 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink);
-}
 .portal .dup-t b {
-  margin-right: 8px;
+  margin: 0;
+  font-size: 13px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--blue);
+}
+.portal .dup-t .sample-tag {
+  align-self: center;
+}
+.portal .dup-sum {
+  flex: 1 1 0;
+  min-width: 0;
+  font-weight: 650;
+  letter-spacing: -0.005em;
 }
 .portal .dup-meta {
-  margin-top: 1px;
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 6px;
   font-size: 12px;
-  line-height: 16px;
+  line-height: 20px;
   color: var(--ink-3);
 }
+/* JSM's own status name, as its lozenge */
+.portal .dup-status {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #dfe1e6;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.portal .dup-room {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .portal .dup-why {
-  max-width: 72ch;
-  margin: 10px 0 0;
+  max-width: 68ch;
+  margin: 12px 16px 0;
   font-size: 13px;
   line-height: 1.45;
   color: var(--ink-2);
+  text-wrap: pretty;
 }
 .portal .dup-err {
-  margin: 10px 0 0;
+  margin: 8px 16px 0;
   font-size: 13px;
   color: var(--alarm);
 }
 .portal .dup .actions {
-  margin-top: 14px;
+  margin: 12px 16px 14px;
   gap: 4px;
   align-items: center;
+}
+/* wide: the ticket row runs the card's width with its status and room at the right end; under it the reason, and the
+   choice beside it */
+@media (min-width: 820px) {
+  .portal .dup:not(.joined) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'h h' 't t' 'why act' 'err err';
+  }
+  .portal .dup:not(.joined) .dup-h {
+    grid-area: h;
+  }
+  .portal .dup:not(.joined) .dup-t {
+    grid-area: t;
+  }
+  .portal .dup:not(.joined) .dup-meta {
+    flex: none;
+    flex-wrap: nowrap;
+    margin-top: 0;
+    margin-left: auto;
+  }
+  .portal .dup:not(.joined) .dup-why {
+    grid-area: why;
+    align-self: center;
+    margin: 12px 16px 14px;
+  }
+  .portal .dup:not(.joined) .actions {
+    grid-area: act;
+    align-self: center;
+    margin: 12px 16px 14px 8px;
+  }
+  .portal .dup:not(.joined) .dup-err {
+    grid-area: err;
+    margin: -4px 16px 14px;
+  }
 }
 .portal .dup .primary,
 .portal .dup .secondary,
@@ -255,11 +350,24 @@ html.in-portal .room-label {
   background: rgb(9 30 66 / 0.06);
   color: var(--ink);
 }
+/* joined: the same card turns the note's green */
 .portal .dup.joined {
-  background: #dcfff1;
+  --dup-line: var(--memory-line);
+  --dup-soft: var(--memory-head);
+  --dup-ink: var(--memory-ink);
+}
+.portal .dup.joined .dup-h svg {
+  color: var(--memory);
 }
 .portal .dup.joined .dup-why {
   margin-top: 4px;
+  padding-left: 24px;
+}
+.portal .dup.joined .actions {
+  padding-left: 24px;
+}
+.portal .dup.joined > :last-child:not(.actions) {
+  margin-bottom: 14px;
 }
 .portal .dup.joined .secondary {
   background: #fff;
@@ -274,10 +382,14 @@ html.in-portal .room-label {
    The pane is structure and stays put; the card inside loses its own border and arrives. */
 .portal-room-note {
   grid-area: note;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   border-top: 1px solid var(--line);
+  background: var(--panel);
 }
 .portal-room-note .rnote {
+  flex: 1 0 auto;
   border: 0;
   border-radius: 0;
   animation: portal-dock var(--dur-arrive) var(--ease-glide) both;
@@ -287,17 +399,129 @@ html.in-portal .room-label {
   border-bottom: 1px solid var(--memory-line);
 }
 .portal-room-note .rnote-b {
-  padding: 12px 14px 14px;
+  padding: 14px 16px 16px;
 }
-.portal-room-note .rnote-m {
-  margin-top: 12px;
-  line-height: 1.45;
+.portal-room-note .rnote-lead {
+  text-wrap: balance;
+}
+.portal-room-note .rnote-rest {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+/* where the note came from: a ruled ledger at the foot of the column, like the title block on a drawing */
+.portal-note-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  column-gap: 24px;
+  margin: 0;
+  padding: 2px 16px 6px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 16px;
+  animation: portal-dock var(--dur-arrive) var(--ease-glide) 60ms both;
+}
+.portal-note-facts > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.portal-note-facts > div:first-child {
+  border-top: 0;
+}
+.portal-note-facts dt {
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.portal-note-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-2);
+}
+.portal-note-facts .category-icon {
+  display: inline-flex;
+  flex: none;
 }
 @media (min-width: 820px) {
   .portal-room-note {
     border-top: 0;
     border-left: 1px solid var(--line);
     overflow-y: auto;
+  }
+  .portal-room-note .rnote-lead {
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  .portal-note-facts {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1px 16px 4px;
+  }
+  .portal-note-facts > div {
+    grid-template-columns: 56px minmax(0, 1fr);
+    padding: 6px 0;
+  }
+  /* the rail's title already names the room, so the ledger starts at what the note is about */
+  .portal-note-facts > div:first-child {
+    display: none;
+  }
+  .portal-note-facts > div:nth-child(2) {
+    border-top: 0;
+  }
+
+  /* The rail is the picked spot's own card: the footer strip dissolves, the picked room titles the rail, the note
+     follows, the ledger closes it, and the floor tabs sit on the mat's bottom-left corner as they do in the guide.
+     The frame is exactly the map's height, so nothing is left empty under the note. */
+  .portal-row:has(.portal-room-note) {
+    box-sizing: border-box;
+    height: 342px; /* the 340px map and the frame's two hairlines */
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'map where' 'map note';
+  }
+  .portal-row:has(.portal-room-note) .portal-map {
+    isolation: isolate; /* the room labels stay under the floor tabs */
+  }
+  .portal-row:has(.portal-room-note) .portal-foot {
+    display: contents;
+  }
+  .portal-row:has(.portal-room-note) .portal-where {
+    grid-area: where;
+    align-content: center;
+    padding: 10px 12px 10px 16px;
+    border-left: 1px solid var(--line);
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .portal-row:has(.portal-room-note) .portal-where b {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .portal-row:has(.portal-room-note) .portal-clear {
+    margin-left: auto;
+  }
+  .portal-row:has(.portal-room-note) .portal-floors {
+    grid-area: map;
+    align-self: end;
+    justify-self: start;
+    position: relative;
+    z-index: 1;
+    margin: 0 0 12px 12px;
+    background: rgb(255 255 255 / 0.94);
+    box-shadow:
+      0 4px 12px rgb(9 30 66 / 0.12),
+      0 0 0 1px rgb(9 30 66 / 0.06);
+  }
+  .portal-row:has(.portal-room-note) .portal-room-note {
+    min-height: 0;
+  }
+  .portal-row:has(.portal-room-note) .rnote-h {
+    border-top: 1px solid var(--memory-line);
   }
 }
 @keyframes portal-dock {
@@ -313,7 +537,8 @@ html.in-portal .room-label {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .portal-room-note .rnote {
+  .portal-room-note .rnote,
+  .portal-note-facts {
     animation: none;
   }
 }

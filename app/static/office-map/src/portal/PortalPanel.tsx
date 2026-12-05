@@ -9,7 +9,7 @@ import { roomLabel } from '../insights'
 import { Scene } from '../scene/Scene'
 import { useStore } from '../store'
 import { PREVIEW } from '../preview'
-import { PinIcon } from '../ui/icons'
+import { CheckIcon, PinIcon } from '../ui/icons'
 import { CategoryIcon } from '../ui/Queue'
 import { PortalRoomNote } from './PortalRoomNote'
 import { LOCAL_PREVIEW, checkRoom, joinRequest, openRequest, shouldShow, submitSpot, type RoomCheck } from './api'
@@ -162,14 +162,21 @@ function MapPanel() {
 
       {dup && !different && join.state !== 'joined' && (
         <div className="dup" data-testid="portal-dup">
-          <div className="dup-h">An open request here may be the same problem</div>
+          <div className="dup-h">
+            {category && <CategoryIcon category={category} />}
+            <span>An open request here may be the same problem</span>
+          </div>
+          {/* the request itself, drawn as the row it is in the help center: key, what, JSM's status name, where */}
           <div className="dup-t">
             <b>{dup.key}</b>
             {/* a made-up request says so in a tag, the way the queue does */}
             {dup.summary.startsWith('Sample: ') && <span className="sample-tag">Sample</span>}
-            <span>{dup.summary.startsWith('Sample: ') ? dup.summary.slice(8) : dup.summary}</span>
+            <span className="dup-sum">{dup.summary.startsWith('Sample: ') ? dup.summary.slice(8) : dup.summary}</span>
             <div className="dup-meta">
-              {dup.status} · {roomLabel(dup.roomId)}
+              <span className="dup-status">{dup.status}</span>
+              <span className="dup-room">
+                <PinIcon size={12} /> {roomLabel(dup.roomId)}
+              </span>
             </div>
           </div>
           {dup.you === 'reporter' ? (
@@ -198,6 +205,7 @@ function MapPanel() {
       {join.state === 'joined' && (
         <div className="dup joined" data-testid="portal-joined">
           <div className="dup-h">
+            <CheckIcon size={16} />
             {PREVIEW
               ? `In the real app you're now a request participant on ${join.key}`
               : join.already === 'reporter'
