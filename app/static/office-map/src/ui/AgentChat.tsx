@@ -5,12 +5,14 @@ import { useEffect, useRef, useState } from 'react'
 import { askAgent, openInRovo, rovoAvailable, runAction, useChatAsk, type Card, type Reply } from '../agent/chat'
 import { PREVIEW } from '../preview'
 import { useStore } from '../store'
+import { computeInsights, roomLabel } from '../insights'
+import { tourStops } from '../agent/rules'
 import { CloseIcon, SendIcon, SparkleIcon } from './icons'
 import '../agent/agent.css'
 
-const STARTERS = ['What keeps breaking in the office?', 'The aircon in Harbour is freezing', 'What do we know about Harbour?', 'Write a brief for the plumber']
+const STARTERS = ['What keeps breaking in the office?', "What's going on upstairs?", 'The aircon in Harbour is freezing', 'What do we know about Harbour?', 'Write a brief for the plumber']
 
-type Msg = { id: number; role: 'user' | 'agent'; reply: Reply; done?: Record<number, string> }
+type Msg = { id: number; role: 'user' | 'agent'; reply: Reply; done?: Record<number, string>; stops?: string[] }
 
 let nextId = 1
 
@@ -24,6 +26,13 @@ export function AgentChat() {
   const selectTicket = useStore((s) => s.selectTicket)
   const activateInsight = useStore((s) => s.activateInsight)
   const loadRequests = useStore((s) => s.loadRequests)
+  const playAgentCue = useStore((s) => s.playAgentCue)
+
+  /** lane 45: an answer that names rooms walks the camera through them, in the order it names them */
+  const tourOf = (reply: Reply) => {
+    const tickets = useStore.getState().tickets
+    return tourStops(reply, tickets, computeInsights(tickets))
+  }
 
   useEffect(() => {
     void rovoAvailable().then(setRovo)
@@ -50,7 +59,10 @@ export function AgentChat() {
     push({ role: 'user', reply: { text: t, actions: [], cards: [] } })
     setBusy(true)
     try {
-      push({ role: 'agent', reply: await askAgent(t) })
+      const reply = await askAgent(t)
+      const stops = tourOf(reply)
+      push({ role: 'agent', reply, stops })
+      if (stops.length) playAgentCue({ kind: 'tour', stops })
     } catch (e) {
       push({ role: 'agent', reply: { text: `Office Map couldn't answer that: ${e instanceof Error ? e.message : String(e)}`, actions: [], cards: [] } })
     } finally {
@@ -66,6 +78,12 @@ export function AgentChat() {
       setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: PREVIEW ? 'Not in the preview' : 'Done' } } : x)))
       push({ role: 'agent', reply: { text: r.answer, actions: PREVIEW ? [] : [{ key: card.action, verb: card.verb }], cards: [] } })
       if (card.action === 'create-request' || card.action === 'add-participant') void loadRequests()
+      // place-on-map answers with the scene's cue (brief 43): the request into the store first, then the landing
+      const cue = (r as { cue?: unknown }).cue as { kind?: string; key?: string; roomId?: string; floor?: 1 | 2; repeat?: boolean } | undefined
+      if (cue?.kind === 'land' && cue.key && cue.roomId && cue.floor) {
+        await loadRequests(false, true)
+        playAgentCue({ kind: 'land', key: cue.key, roomId: cue.roomId, floor: cue.floor, repeat: !!cue.repeat })
+      }
     } catch (e) {
       setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, done: { ...x.done, [i]: `Failed: ${e instanceof Error ? e.message : String(e)}` } } : x)))
     }
@@ -133,6 +151,11 @@ export function AgentChat() {
                 </div>
               )}
               <p>{m.reply.text}</p>
+              {m.stops && m.stops.length > 0 && (
+                <button className="ag-tour" data-testid="om-chat-tour" data-stops={m.stops.join(',')} title="Show these rooms on the map again" onClick={() => playAgentCue({ kind: 'tour', stops: m.stops! })}>
+                  <SparkleIcon size={12} /> On the map: {m.stops.map((id) => roomLabel(id)).join(' → ')}
+                </button>
+              )}
               {m.reply.cards.map((c, i) => {
                 switch (c.type) {
                   case 'choice':

@@ -5,6 +5,7 @@ import { CATEGORIES, SEED_TICKETS, STATUS_LABEL, ageLabel, type Category, type T
 import { SAMPLE_LABEL } from '../data/sample'
 import { computeInsights, roomLabel } from '../insights'
 import { useStore } from '../store'
+import { useAgentLive, useLiveRequests } from '../agent/live'
 import { useSpaceName } from './SpacePicker'
 import { NARROW, useRepeatList } from './repeatList'
 import { BoltIcon, ChairIcon, ChevronLeftIcon, DropletIcon, HelpIcon, MailIcon, MonitorIcon, PinIcon, SprayBottleIcon, ThermometerIcon } from './icons'
@@ -47,6 +48,9 @@ export function useChatOpen(): boolean {
 }
 
 export function Queue() {
+  // lane 45: new requests arrive while the page is open, and the agent's pins land on the map
+  useLiveRequests()
+  const lastLand = useAgentLive((s) => s.last)
   const tickets = useStore((s) => s.tickets)
   const source = useStore((s) => s.source)
   const history = useStore((s) => s.history)
@@ -94,7 +98,7 @@ export function Queue() {
   const openCount = tickets.filter((t) => t.status !== 'done').length
 
   return (
-    <aside className={`queue ${open ? '' : 'collapsed'}`} data-testid="om-queue-list">
+    <aside className={`queue ${open ? '' : 'collapsed'}`} data-testid="om-queue-list" data-live-last={lastLand ? `${lastLand.key}@${lastLand.at}` : undefined}>
       <button className="queue-head" onClick={() => (aside ? setPeek(!open) : setOpen(!open))} aria-expanded={open} aria-label={open ? undefined : 'Show open requests'}>
         <span className="queue-title">Open requests</span>
         <span className="count">{source === 'loading' ? '…' : openCount}</span>

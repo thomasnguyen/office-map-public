@@ -36,6 +36,9 @@
 //   agent:place             WRITES (brief 43): raise "Sample: the sink upstairs is leaking again" with no map spot, wait for
 //                           the agent to pin it (placedBy agent), print the time and its internal note, delete it by key.
 //                           REST only, no page. Load the sample office first for the repeat-problem note
+//   agent:live:<dir>        WRITES (lane 45): the same raise, with the queue page already open: shoots the page every second
+//                           until the agent's pin lands on it with no reload, opens the request's card for the agent's
+//                           note (om-agent-note), shoots it, deletes the request by key. <dir>/live.json has the times
 //   automation              open the space's Automation list, find "Office Map agent: note on new requests", print its state
 //   office:open             queue page: open "Set up your office" (the room builder), read-only until you save
 //   office:setup            WRITES: draw the test office in the builder (one floor, 16 m x 10 m, five rooms, three
@@ -231,7 +234,8 @@ export function parseAction(s) {
   const arg = i === -1 ? '' : s.slice(i + 1)
   switch (name) {
     case 'agent':
-      if (arg !== 'place') throw new Error(`agent:place, got ${s}`)
+      if (arg.startsWith('live:') && arg.length > 5) return { name, live: resolve(arg.slice(5)) }
+      if (arg !== 'place') throw new Error(`agent:place or agent:live:<dir>, got ${s}`)
       return { name }
     case 'queue': case 'portal': case 'list': case 'automation': case 'nav': case 'top': case 'addme': return { name }
     case 'floor':
@@ -422,6 +426,70 @@ async function main() {
       await app.locator('.queue:not(.collapsed)').waitFor({ timeout: 10_000 })
       await sleep(800)
     }
+  }
+  /**
+   * Lane 45: on the queue page already open, raise the Sample request (agent:place's REST steps) and shoot the page
+   * every second until the agent's pin has landed with no reload; then open its card for the agent's note, shoot
+   * it, and delete the request by key. Writes <dir>/live-<s>s.png (seconds from the raise), note.png, live.json.
+   */
+  async function agentLive(dir) {
+    await needQueue()
+    mkdirSync(dir, { recursive: true })
+    const list = app.locator('[data-testid="om-queue-list"]')
+    const before = await list.getAttribute('data-live-last')
+    let t0 = null
+    let stop = false
+    const shots = []
+    const shooter = (async () => {
+      while (!stop) {
+        if (t0) {
+          const name = `live-${((Date.now() - t0) / 1000).toFixed(1).padStart(4, '0')}s.png`
+          await page.screenshot({ path: resolve(dir, name) })
+          shots.push(name)
+        }
+        await page.waitForTimeout(t0 ? 1000 : 100)
+      }
+    })()
+    const out = { shots }
+    const r = await runAgentPlaces({
+      origin,
+      authFile: flags.auth,
+      project: flags.project,
+      log: () => {},
+      onRaised: (key, at) => ((t0 = at), (out.key = key)),
+      whilePlaced: async (res) => {
+        out.pinnedAfter = res.seconds
+        try {
+          const until = Date.now() + 30_000
+          let live = before
+          while (Date.now() < until && !(live ?? '').startsWith(`${res.key}@`)) {
+            await page.waitForTimeout(250)
+            live = await list.getAttribute('data-live-last')
+          }
+          if (!(live ?? '').startsWith(`${res.key}@`)) throw new Error(`agent:live: the open page never landed ${res.key}`)
+          out.landedAfter = Math.round((Number(live.split('@')[1]) - t0) / 100) / 10
+          out.reloads = 0 // the same page from start to end: no navigation happened
+          await page.waitForTimeout(5500) // the landing plays (about 4.4 s, more with the glass view)
+        } finally {
+          stop = true
+          await shooter
+        }
+        await showList()
+        await app.locator(`.queue li[data-key="${res.key}"]`).click()
+        await app.locator('[data-testid="om-agent-note"]').waitFor({ timeout: 15_000 })
+        await page.waitForTimeout(600)
+        await page.screenshot({ path: resolve(dir, 'note-typing.png') })
+        await app.locator('[data-testid="om-agent-note"][data-typing="no"]').waitFor({ timeout: 15_000 }).catch(() => {})
+        await page.waitForTimeout(400)
+        await page.screenshot({ path: resolve(dir, 'note.png') })
+        out.note = (await app.locator('[data-testid="om-agent-note"]').innerText()).replace(/\s+/g, ' ').trim()
+      },
+    })
+    Object.assign(out, { location: r.location, comments: r.comments, deleted: r.deleted, url: page.url() })
+    writeFileSync(resolve(dir, 'live.json'), JSON.stringify(out, null, 2))
+    if (!r.deleted) throw new Error(`agent:live: ${r.key} was NOT deleted`)
+    if (out.landedAfter == null) throw new Error('agent:live: no landing on the open page')
+    return `WROTE agent:live: ${r.key} pinned after ${r.seconds} s, landed on the open page ${out.landedAfter} s after the raise (no reload), ${shots.length} shots; note card: "${(out.note ?? '').slice(0, 100)}"; deleted`
   }
   async function clickRoom(room, banner) {
     const canvas = app.locator('canvas').first()
@@ -759,6 +827,7 @@ async function main() {
         return `WROTE addme: ${(await app.locator('[data-testid="portal-joined"] .dup-h').textContent()).trim()} (checked: Jira lists you among ${parts.values.length} participant(s))`
       }
       case 'agent': {
+        if (a.live) return agentLive(a.live)
         const r = await runAgentPlaces({ origin, authFile: flags.auth, project: flags.project, log: () => {} })
         if (r.location?.placedBy !== 'agent') throw new Error(`agent:place: ${r.key} wasn't placed by the agent in time${r.deleted ? ' (deleted)' : ''}`)
         return `WROTE agent:place: ${r.key} pinned to ${r.location.roomId} after ${r.seconds} s (${r.location.reason})${r.comments?.[0] ? `; note${r.comments[0].internal ? ' (internal)' : ''}: ${r.comments[0].text}` : '; no note'}; ${r.deleted ? 'deleted' : 'NOT deleted'}`

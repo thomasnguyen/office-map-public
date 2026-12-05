@@ -221,7 +221,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
  * Brief 43: with no help center spot, `place` (src/placeOnMap.js) reads the request's words and pins it to
  * the room they name. Only in a Facilities project (`isFacilities(project)`).
  */
-export function copySpot(jira, { tries = 3, delayMs = 1500, place = null, isFacilities = async () => false } = {}) {
+export function copySpot(jira, { tries = 3, delayMs = 1500, place = null, isFacilities = async () => false, lateTries = 4, lateDelayMs = 2000 } = {}) {
   return async (event) => {
     const issue = event?.issue
     const id = String(issue?.id ?? '')
@@ -229,23 +229,42 @@ export function copySpot(jira, { tries = 3, delayMs = 1500, place = null, isFaci
     // only service projects have a help center; skip the rest without a single call
     const type = issue.fields?.project?.projectTypeKey
     if (type && type !== 'service_desk') return { copied: false, why: 'not a service project' }
+    /** the help center panel's spot, or null (not there yet: 404; there but no spot: false) */
+    const panelSpot = async () => {
+      const res = await jira(`/rest/api/3/issue/${id}/properties/${APP_PROPERTY_KEY}`, { headers: { Accept: 'application/json' } })
+      if (res.status === 404) return null
+      return locationFromPanel((await body(res, 'Reading the panel property')).value) ?? false
+    }
+    // Writes the person's spot. Never over a spot a person placed; over the agent's guess, yes (lane 45:
+    // the help center's spot can arrive after the ~3 s wait, and what the reporter clicked beats our reading of the words)
+    const copy = async (value) => {
+      const existing = await jira(`/rest/api/3/issue/${id}/properties/${LOCATION_PROPERTY}`, { headers: { Accept: 'application/json' } })
+      const was = existing.ok ? (await existing.json().catch(() => null))?.value : null
+      if (existing.ok && was?.placedBy !== 'agent') return { copied: false, why: 'already has a spot' }
+      const put = await jira(`/rest/api/3/issue/${id}/properties/${LOCATION_PROPERTY}`, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(value) })
+      if (!put.ok) throw new Error(`Saving the spot of issue ${id} failed (HTTP ${put.status})`)
+      console.log(`[office-map] copied the help center spot of ${issue.key ?? id} to ${LOCATION_PROPERTY}: ${value.roomId}${existing.ok ? ' (replaced the agent\'s spot)' : ''}`)
+      return { copied: true, value, ...(existing.ok ? { replaced: was } : {}) }
+    }
     const noSpot = async (why) => {
       if (!place || !(await isFacilities(issue.fields?.project ?? {}).catch(() => false))) return { copied: false, why }
       const placed = await place({ issue: id })
+      if (!placed?.placed || why !== 'no panel property') return { copied: false, why, placed }
+      // the panel's property may still come: keep looking a little longer, and let it win over the agent's spot
+      for (let n = 0; n < lateTries; n++) {
+        await wait(lateDelayMs)
+        const value = await panelSpot()
+        if (value === false) break
+        if (value) return { ...(await copy(value)), placed, late: true }
+      }
       return { copied: false, why, placed }
     }
     for (let n = 0; n < tries; n++) {
       if (n) await wait(delayMs)
-      const res = await jira(`/rest/api/3/issue/${id}/properties/${APP_PROPERTY_KEY}`, { headers: { Accept: 'application/json' } })
-      if (res.status === 404) continue
-      const value = locationFromPanel((await body(res, 'Reading the panel property')).value)
+      const value = await panelSpot()
+      if (value === null) continue
       if (!value) return noSpot('no spot in the panel property')
-      const existing = await jira(`/rest/api/3/issue/${id}/properties/${LOCATION_PROPERTY}`, { headers: { Accept: 'application/json' } })
-      if (existing.ok) return { copied: false, why: 'already has a spot' }
-      const put = await jira(`/rest/api/3/issue/${id}/properties/${LOCATION_PROPERTY}`, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(value) })
-      if (!put.ok) throw new Error(`Saving the spot of issue ${id} failed (HTTP ${put.status})`)
-      console.log(`[office-map] copied the help center spot of ${issue.key ?? id} to ${LOCATION_PROPERTY}: ${value.roomId}`)
-      return { copied: true, value }
+      return copy(value)
     }
     return noSpot('no panel property')
   }
