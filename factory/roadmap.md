@@ -42,4 +42,4 @@ Statuses: `gate` (owner does it; everything below waits), `human` (owner does it
 | 37-tour-polish | done | ui | The tour lands in one click each |
 | 37b-fresh-shots | done | ui | Guide screenshots from the fresh site (brief 37 item 6) |
 | 38-create-space | doing | ui hard | No service space? Office Map makes one |
-| 39-preview | doing | ui | A no-install preview of the 3D office |
+| 39-preview | done | ui | A no-install preview of the 3D office |
