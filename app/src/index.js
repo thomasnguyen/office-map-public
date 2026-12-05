@@ -11,7 +11,8 @@
 //   queue page's chat panel.
 // - the office plan (officePlan.js): the room builder's saved plan, read by every map; saved and reset
 //   from the queue page by admins and the project's agents.
-// - copySpotHandler: trigger that copies a help center request's spot to officeMap.location (portal.js).
+// - copySpotHandler: trigger that copies a help center request's spot to officeMap.location (portal.js), or,
+//   with none, has the agent place it by its words (placeOnMap.js, brief 43).
 // Named imports only: @forge/resolver is CommonJS, and a default import of it from this ES module
 // gives the module object, not the class ("Resolver is not a constructor" on the demo site, 4.3.0).
 import { makeResolver } from '@forge/resolver'
@@ -27,6 +28,7 @@ import { homeStore } from './home.js'
 import { setOffice } from '../shared/office.js'
 import { Queue } from '@forge/events'
 import { planTrace, proxyFromEnv } from './planTrace.js'
+import { placeOnMap } from './placeOnMap.js'
 
 // every path portal.js builds encodes its variable parts (keys, ids) itself
 const jiraAsApp = (path, init) => asApp().requestJira(assumeTrustedRoute(path), init)
@@ -75,7 +77,16 @@ const home = homeStore(kvs, jiraAsUser)
 export const handler = makeResolver({ ...sampleStorage(kvs, WhereConditions), ...notes, ...chat, ...plan, ...trace.resolvers, ...space, ...home })
 // the help center reads approved room notes only (getRoomNotes, listNotes); it can't write them
 export const portalHandler = makeResolver({ ...portalResolvers(jiraAsApp, jiraAsUser, { chosenSpace: () => readSpace(kvs) }), getRoomNotes: notes.getRoomNotes, listNotes: notes.listNotes, getOfficePlan: plan.getOfficePlan })
-export const copySpotHandler = copySpot(jiraAsApp)
+// brief 43: a request with no help center spot is placed by its words, in a Facilities project only (src/placeOnMap.js)
+const isFacilities = async (project) => {
+  const chosen = await readSpace(kvs).catch(() => null)
+  if (chosen?.projectKey) return project.key === chosen.projectKey
+  return project.key === DEFAULT_PROJECT || /facilit/i.test(`${project.key ?? ''} ${project.name ?? ''}`)
+}
+export const copySpotHandler = copySpot(jiraAsApp, {
+  isFacilities,
+  place: async (args) => placeOnMap({ jira: jiraAsApp, plan: (await readPlan(kvs).catch(() => null))?.plan ?? null })(args),
+})
 
 // Rovo `action` modules (manifest.yml), one function each. Rovo passes the inputs as the payload; who is
 // asking comes from the invocation context, never from an input the model filled in.
@@ -101,3 +112,4 @@ export const rovoCreateRequest = rovoAction('create-request')
 export const rovoAddParticipant = rovoAction('add-participant')
 export const rovoSaveRoomNote = rovoAction('save-room-note')
 export const rovoSaveConfluencePage = rovoAction('save-confluence-page')
+export const rovoPlaceOnMap = rovoAction('place-on-map')

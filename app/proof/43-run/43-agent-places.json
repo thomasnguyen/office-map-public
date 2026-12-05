@@ -1,0 +1,21 @@
+{
+  "site": "https://one-atlas-mxlo.atlassian.net",
+  "text": "Sample: the sink upstairs is leaking again",
+  "key": "FAC-1679",
+  "requestType": "Questions for facilities",
+  "seconds": 8.3,
+  "location": {
+    "roomId": "l2-bath",
+    "x": 11.75,
+    "z": 10,
+    "placedBy": "agent",
+    "reason": "The request says \"sink\" and \"upstairs\": Level 2 Bathrooms."
+  },
+  "comments": [
+    {
+      "text": "7th plumbing request in Level 2 Bathrooms in 90 days. 2 more in Level 1 Bathrooms directly below. The bathrooms below may share this pipe, so they may be one problem. (Office Map agent)",
+      "internal": true
+    }
+  ],
+  "deleted": true
+}

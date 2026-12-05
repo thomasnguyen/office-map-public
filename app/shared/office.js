@@ -19,6 +19,9 @@ export function setOffice(plan) {
   ROOMS = p.rooms
 }
 
+/** the plan in use, as matchRoom needs it (floors and rooms) */
+export const currentPlan = () => ({ floors: [1, 2].filter((id) => ROOMS.some((r) => r.floor === id)).map((id) => ({ id, name: FLOOR_NAMES[id] })), rooms: ROOMS })
+
 export const roomById = (id) => ROOMS.find((room) => room.id === id)
 export const roomName = (room) => `${FLOOR_NAMES[room.floor]} ${room.name}`
 

@@ -42,10 +42,10 @@ async function waitSettled(page, before, timeout = 120_000) {
 
 export { demoHost }
 
-export async function runRovo(context, { outDir, host, shot, path = '/jira/your-work' }) {
+export async function runRovo(context, { outDir, host, shot, path = '/jira/your-work', questions = QUESTIONS }) {
   const page = await context.newPage()
   const answers = []
-  for (const [n, q] of QUESTIONS.entries()) {
+  for (const [n, q] of questions.entries()) {
     await page.goto(`https://${host}${path}`, { waitUntil: 'domcontentloaded' })
     if (path !== '/jira/your-work') {
       // the chat docked beside a queue page (brief 41): Jira's sidebar folded, so the queue and the chat share the width
@@ -110,7 +110,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   try {
     // --path /jira/servicedesk/projects/FAC/queues/...: ask from that page instead of Your work
-    const answers = await runRovo(context, { outDir, host: demoHost(), shot, ...(get('--path') ? { path: get('--path') } : {}) })
+    // --ask "What keeps breaking?": one question of your own instead of the two judge questions (brief 43)
+    const answers = await runRovo(context, { outDir, host: demoHost(), shot, ...(get('--path') ? { path: get('--path') } : {}), ...(get('--ask') ? { questions: [get('--ask')] } : {}) })
     for (const a of answers) console.log(`\nQ: ${a.question}\n${a.panelText.slice(-1200)}`)
   } finally {
     await browser.close()

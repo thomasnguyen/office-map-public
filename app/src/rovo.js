@@ -6,9 +6,10 @@
 //
 // Written against injected calls so test/rovo.test.mjs runs it on a fake Jira, Confluence and note store.
 import { APP_PROPERTY_KEY, LOCATION_PROPERTY, SAMPLE_PROPERTY, categoryOfIssue, parsePanelProperty } from '../shared/portal.js'
-import { CATEGORY_LABEL, CATEGORY_NOUN, FLOOR_NAMES, ROOMS, categoryOf, floorOf, roomById, roomCentre, roomName, roomsIn, stackedRooms } from '../shared/office.js'
+import { CATEGORY_LABEL, CATEGORY_NOUN, FLOOR_NAMES, ROOMS, currentPlan, categoryOf, floorOf, roomById, roomCentre, roomName, roomsIn, stackedRooms } from '../shared/office.js'
 import { WINDOW_DAYS, computeInsights } from '../shared/insights.js'
 import { extraFields, extraSummary, extraValues } from '../shared/requestForm.js'
+import { placeOnMap } from './placeOnMap.js'
 
 /** only when no service space is chosen (src/space.js), so the demo site keeps working */
 export const DEFAULT_PROJECT = 'FAC'
@@ -31,6 +32,7 @@ export const ACTIONS = {
   'add-participant': 'UPDATE',
   'save-room-note': 'CREATE',
   'save-confluence-page': 'CREATE',
+  'place-on-map': 'UPDATE',
 }
 
 const STATUS = { new: 'Waiting for support', indeterminate: 'In progress', done: 'Resolved' }
@@ -334,6 +336,19 @@ export function officeAgent({ jira, confluence, notes, accountId, projectKey = D
       return { answer: `Added you as a request participant on ${key}. You'll get the same updates as the reporter.`, key, added: true }
     },
 
+    // brief 43: pin a request to the room its words (or the person) name; same code as the create trigger
+    'place-on-map': async ({ issueKey, room } = {}) => {
+      const key = String(issueKey ?? '').toUpperCase()
+      if (!ISSUE_KEY.test(key)) return { answer: 'Which request? I need its key, like FAC-131.' }
+      // a Rovo room input is just words; a room id from the chat panel is used as is
+      const r = await placeOnMap({ jira, plan: currentPlan(), now })({ issue: key, room: room ? String(room).slice(0, 80) : undefined, projectKey })
+      cache = null
+      if (r.placed) return { answer: `Put ${r.key} on the map in ${r.room}. ${r.reason}${r.comment ? ` Added an internal note: "${r.comment}"` : ''}`, ...r }
+      if (r.why === 'already has a spot') return { answer: `${r.key} is already on the map; I left its spot alone.`, ...r }
+      if (r.why === 'no room matched') return { answer: `I can't tell which room ${r.key} is about from its words. Which room is it in?`, ...r }
+      return { answer: `I didn't place ${r.key ?? key}: ${r.why}.`, ...r }
+    },
+
     'save-room-note': async ({ room, text, fromKey, category } = {}) => {
       const p = pickRoom(room)
       if (p.ask) return { answer: p.ask }
@@ -370,7 +385,7 @@ export function officeAgent({ jira, confluence, notes, accountId, projectKey = D
 // ---------- the in-app chat: picks actions from a sentence, the way Rovo's model would ----------
 
 const act = (...keys) => keys.map((key) => ({ key, verb: ACTIONS[key] }))
-export const STARTERS = ['What keeps breaking in the office?', 'The aircon in Harbour is freezing', 'What do we know about Harbour?', 'Write a brief for the plumber']
+export const STARTERS = ['What keeps breaking in the office?', "What's going on upstairs?", 'The aircon in Harbour is freezing', 'What do we know about Harbour?', 'Write a brief for the plumber']
 
 /** One turn of the in-app chat: { text, actions, cards }. Write actions come back as a confirm card; nothing is changed here. */
 export async function ask(agent, raw) {
@@ -415,6 +430,15 @@ export async function ask(agent, raw) {
   if (rooms.length && !wantsPattern) {
     const r = await a['get-open-requests']({ room: rooms.length > 1 && !floor ? rooms[0].id : rooms[0].id })
     return { text: r.answer, actions: act('get-open-requests'), cards: r.requests?.length ? [{ type: 'requests', requests: r.requests }] : [] }
+  }
+  // "What's going on upstairs?": the floor's open requests and any repeat problem there
+  if (floor && !rooms.length && isQuestion && !wantsPattern) {
+    const open = await a['get-open-requests']({ floor: String(floor) })
+    const rep = await a['get-repeat-problems']({ floor: String(floor) })
+    const top = rep.repeatProblems[0]
+    const lead = top ? ` Worth a look: ${top.requests} ${top.kind.toLowerCase()} requests in ${top.where}. ${top.worthChecking}` : ''
+    const cards = [...(open.requests?.length ? [{ type: 'requests', requests: open.requests }] : []), ...(rep.repeatProblems.length ? [{ type: 'insights', insights: rep.repeatProblems }] : [])]
+    return { text: `${open.answer}${lead}`.trim(), actions: act('get-open-requests', 'get-repeat-problems'), cards }
   }
   if (wantsPattern || /broken|wrong|problem|issue|faulty/i.test(text)) {
     const r = await a['get-repeat-problems']({ floor })

@@ -32,7 +32,8 @@ modules:
         Keep answers short: two or three sentences, then a list if there is one. Use the actions; never invent
         request keys, rooms, counts or notes.
         Never claim a cause. The requests show where and how often, not why. When an action returns worthChecking
-        text, quote it word for word, including "may be".
+        text, quote it word for word, including "may be". Never turn "may be one problem" into "is one problem" or
+        "is caused by"; keep "may be" and "worth checking" in every answer about repeat problems.
         When asked what caused something, say the requests show where and how often, not why, and suggest what is
         worth checking.
         When someone reports a problem, call find-matching-request first. If a request is already open, offer to
@@ -41,8 +42,11 @@ modules:
         Use JSM's status names as given: Waiting for support, In progress, Resolved.
         Room notes are what facilities wrote after past fixes; quote them, don't embellish them.
         Ask which room when it isn't clear, or which floor when a room name is on both floors.
+        When a request has no spot on the map, place-on-map pins it to the room its words name. Say which room and
+        why (the reason it returns). If it can't tell, ask which room; never guess one.
       conversationStarters:
         - What keeps breaking in the office?
+        - What's going on upstairs?
         - The aircon in Harbour is freezing
         - What do we know about Harbour?
         - Write a brief for the plumber
@@ -57,6 +61,7 @@ modules:
         - add-participant
         - save-room-note
         - save-confluence-page
+        - place-on-map
   # The agent's actions (src/rovo.js): GET ones read, CREATE/UPDATE ones change something. All run as the
   # person asking. The queue page's chat panel calls the same code through agentAsk / agentRun.
   action:
@@ -240,6 +245,23 @@ modules:
           type: string
           required: false
           description: "Optional. The Confluence space key. Leave empty for the Workplace or Facilities space."
+    - key: place-on-map
+      name: Place request on the map
+      function: fn-place-on-map
+      actionVerb: UPDATE
+      description: >
+        Puts a request that has no spot on the office map into the room its words name (or the room given), at the room's centre. Never moves a request that is already on the map. Adds a hedged internal note when the room now has a repeat problem.
+      inputs:
+        issueKey:
+          title: Request key
+          type: string
+          required: true
+          description: "The request key, e.g. FAC-131."
+        room:
+          title: Room
+          type: string
+          required: false
+          description: "Optional. The room name if the person said it, e.g. \"level 2 bathrooms\". Leave empty to use the request's own words."
   # The help center's raise-request form: the employee clicks where the problem is. JSM saves the
   # panel's view.submit fields as the issue property keyed by the app id; the trigger below copies the
   # spot to officeMap.location. Its resolver runs as the app (src/portal.js).
@@ -297,6 +319,8 @@ modules:
       handler: index.rovoSaveRoomNote
     - key: fn-save-confluence-page
       handler: index.rovoSaveConfluencePage
+    - key: fn-place-on-map
+      handler: index.rovoPlaceOnMap
   # Each request's spot on the map is the issue property officeMap.location = { roomId, x, z }.
   # Indexed so JQL can find requests by place: officeMapRoom = "l1-harbour"
   jira:entityProperty:
