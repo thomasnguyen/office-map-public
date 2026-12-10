@@ -21,7 +21,7 @@ const LABEL = 'office-map-sample'
 const adfText = (n) => (!n ? '' : n.type === 'text' ? n.text : (n.content ?? []).map(adfText).join(' '))
 
 // onRaised(key, t0) runs right after the raise; whilePlaced(result) after the pin and note are read, before the delete (lane 45)
-export async function runAgentPlaces({ origin, authFile, project = 'FAC', text = TEXT, log = console.log, waitMs = 30_000, onRaised = null, whilePlaced = null }) {
+export async function runAgentPlaces({ origin, authFile, project = 'FAC', text = TEXT, description = 'Raised by the brief 43 test run. Plain text, no map spot.', log = console.log, waitMs = 30_000, onRaised = null, whilePlaced = null }) {
   if (!text.startsWith('Sample:')) throw new Error('the test request must start with "Sample:"')
   const api = await request.newContext({ baseURL: origin, storageState: authFile, extraHTTPHeaders: { Accept: 'application/json', 'X-Atlassian-Token': 'no-check' } })
   const result = { site: origin, text, key: null }
@@ -50,7 +50,7 @@ export async function runAgentPlaces({ origin, authFile, project = 'FAC', text =
     const t0 = Date.now()
     const made = await json(
       await api.post('/rest/servicedeskapi/request', {
-        data: { serviceDeskId: desk.id, requestTypeId: type.id, requestFieldValues: { summary: text, ...(type.description ? { description: 'Raised by the brief 43 test run. Plain text, no map spot.' } : {}) } },
+        data: { serviceDeskId: desk.id, requestTypeId: type.id, requestFieldValues: { summary: text, ...(type.description ? { description } : {}) } },
       }),
       'Raising the request',
     )

@@ -105,6 +105,23 @@
 //   nav                     press "[": fold (or unfold) Jira's own sidebar, so the app gets the width
 //   top                     scroll the page so the Office Map frame sits near the top
 //
+// The demo video's takes (e2e/takes.mjs) add --fps <n> (loop: at that frame rate in real time, the pointer glides
+// 420-620 ms onto each target, emails and site names are blanked as they appear, live waits are jump cuts) and:
+//   hover:<testid> / hover:text:<words> move the pointer onto it and rest. Reads only
+//   rest:<x>,<y>            park the pointer at fractions of the window (clear of avatars and people fields)
+//   type:<testid>=<words>   click a field (Jira's own test ids too) and type a key at a time. Reads only on Jira's filters
+//   cursor:hide / cursor:show   the drawn pointer, for a take with no hand in it (the orbit)
+//   repeat:close            tuck the Repeat problems list back to its pill
+//   sidebar:fold / sidebar:open / sidebar:link:<name>   Jira's own sidebar; the last clicks a link in it (Office Map)
+//   appwait                 after sidebar:link: wait for the Office Map frame (a jump cut until it is on the page)
+//   resolve:<word>@<roomId>=<what_was_done> WRITES: the room panel's open sample request whose summary has the word:
+//                           Resolve, type the fix, hold on the drafted note, Approve and save. Removed at the end like note:make
+//   raise:Sample:_<summary> WRITES: a labelled Sample request through the JSM API, deleted by key when the chain ends
+//   issue:raised            open that request's issue view;  notewait  jump cut until Automation's note is on it
+//   rovo:open / rovo:ask:<question>  Ask Rovo with the Office Map agent; ask types it, jumps over the thinking, and
+//                           lets the answer play. Reads only (never clicks a confirm)
+//   testids[:<filter>]      print the data-testid values on screen, in every frame (for writing a take)
+//
 // Nothing is ever sent from the portal form. Exits 1 on the first failed action.
 import { chromium, request } from 'playwright'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -138,6 +155,11 @@ const CURSOR = () => {
   const c = (window.__omCursor = { x: 0, y: 0, tx: 0, ty: 0, el: null, shown: false, last: 0, rings: [] })
   if (!top) return
   c.on = (kind, x, y) => {
+    // a video take (--fps): a long move is one eased glide of 420-620 ms, as a hand moves a mouse; short ones (a drag's
+    // steps) follow at once
+    const d = Math.hypot(x - c.x, y - c.y)
+    if (window.__omCursorEase && c.shown && d > 24) { c.from = { x: c.x, y: c.y }; c.t0 = performance.now(); c.dur = Math.min(620, Math.max(420, 300 + d * 0.35)) }
+    else if (window.__omCursorEase) c.from = null
     c.tx = x; c.ty = y
     if (!c.shown) { c.x = x; c.y = y }
     if (kind === 'mousedown' && c.shown) c.rings.push({ x, y, t0: performance.now() })
@@ -171,8 +193,15 @@ const CURSOR = () => {
       const now = performance.now()
       const dt = Math.min(0.1, Math.max(0, (now - c.last) / 1000))
       c.last = now
-      const a = 1 - Math.exp(-dt * 13)
-      c.x += (c.tx - c.x) * a; c.y += (c.ty - c.y) * a
+      if (window.__omCursorEase) {
+        const k = c.from ? Math.min(1, (now - c.t0) / c.dur) : 1
+        const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+        c.x = c.from ? c.from.x + (c.tx - c.from.x) * e : c.tx; c.y = c.from ? c.from.y + (c.ty - c.from.y) * e : c.ty
+        if (k >= 1) c.from = null
+      } else {
+        const a = 1 - Math.exp(-dt * 13)
+        c.x += (c.tx - c.x) * a; c.y += (c.ty - c.y) * a
+      }
       const near = Math.abs(c.tx - c.x) < 0.3 && Math.abs(c.ty - c.y) < 0.3
       if (near) { c.x = c.tx; c.y = c.ty }
       c.draw()
@@ -180,6 +209,57 @@ const CURSOR = () => {
     }
     requestAnimationFrame(step)
   }
+}
+
+/**
+ * A video take (--fps) runs for many seconds on live Jira, where text arrives after the first check (Rovo's
+ * "Referencing" chip prints the page's address): every frame blanks an email address or a site name the moment it
+ * shows, in text and in input values. The page only; nothing is saved.
+ */
+const SCRUB = (names = []) => {
+  const re = /(https?:\/\/)?[a-z0-9-]+\.(atlassian\.net|jira\.com)\S*|[\w.+-]+@[\w-]+\.[a-z]{2,}/gi
+  // the signed-in person's name (Jira prints it as the reporter of the Sample requests they raised): blurred in place,
+  // as an editor would, never replaced with another name
+  const who = names.length ? new RegExp(names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi') : null
+  const blur = (t) => {
+    if (!who || t.parentNode?.closest?.('[data-om-blur]')) return
+    who.lastIndex = 0
+    if (!who.test(t.nodeValue)) return
+    const frag = document.createDocumentFragment()
+    let at = 0
+    who.lastIndex = 0
+    for (let m; (m = who.exec(t.nodeValue)); ) {
+      frag.append(t.nodeValue.slice(at, m.index))
+      const b = document.createElement('span')
+      b.dataset.omBlur = ''
+      b.style.cssText = 'filter:blur(5px);user-select:none'
+      b.textContent = m[0]
+      frag.append(b)
+      at = m.index + m[0].length
+    }
+    frag.append(t.nodeValue.slice(at))
+    t.replaceWith(frag)
+  }
+  // only what a person reads: never the text of a script (a page's inline JSON data carries the site's address, and
+  // changing it broke the help center), a style or a template
+  const shown = { acceptNode: (t) => (/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|TEXTAREA)$/.test(t.parentNode?.nodeName ?? '') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) }
+  const fix = (root) => {
+    if (/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(root.nodeName)) return
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, shown)
+    const named = []
+    for (let t; (t = walk.nextNode()); ) {
+      if ((re.lastIndex = 0, re.test(t.nodeValue))) t.nodeValue = t.nodeValue.replace(re, (m) => (m.includes('@') ? '' : 'this page'))
+      if (who) named.push(t)
+    }
+    named.forEach(blur)
+    for (const el of root.querySelectorAll?.('input') ?? []) if ((re.lastIndex = 0, re.test(el.value))) el.value = el.value.replace(re, '')
+  }
+  const start = () => {
+    fix(document.body)
+    new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType === 3) { re.lastIndex = 0; if (re.test(n.nodeValue)) fix(n.parentNode ?? document.body) } else if (n.nodeType === 1) fix(n) } for (const m of ms) if (m.type === 'characterData' && m.target.parentNode) fix(m.target.parentNode) })
+      .observe(document.body, { childList: true, subtree: true, characterData: true })
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start)
 }
 
 export const AUTOMATION_RULE = 'Office Map agent: note on new requests'
@@ -217,10 +297,11 @@ export function parseCli(argv) {
     else if (a === '--chrome') flags.chrome = true
     else if (a === '--restore') flags.restore = true
     else if (a === '--keep-note') flags.keepNote = true
+    else if (a === '--no-scrub') flags.noScrub = true
     else if (a === '--force') flags.force = true
     else if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=', 2)
-      if (!['site', 'project', 'timeout', 'auth', 'url', 'width', 'height', 'dpr'].includes(k)) throw new Error(`unknown flag ${a}`)
+      if (!['site', 'project', 'timeout', 'auth', 'url', 'width', 'height', 'dpr', 'fps'].includes(k)) throw new Error(`unknown flag ${a}`)
       flags[k] = inline ?? argv[++i]
     } else actions.push(parseAction(a))
   }
@@ -305,7 +386,8 @@ export function parseAction(s) {
       return { name, n: Number(m[1]), ...(m[2] ? { file: resolve(m[2]) } : {}) }
     }
     case 'repeat':
-      if (arg && !/^[1-9]$/.test(arg)) throw new Error(`repeat or repeat:<1-9>, got ${s}`)
+      if (arg === 'close') return { name, close: true }
+      if (arg && !/^[1-9]$/.test(arg)) throw new Error(`repeat or repeat:<1-9> (or repeat:close), got ${s}`)
       return { name, n: arg ? Number(arg) : 0 }
     case 'kind':
       if (!(arg in CATEGORY_LABELS)) throw new Error(`kind:<${Object.keys(CATEGORY_LABELS).join('|')}>, got ${s}`)
@@ -354,6 +436,48 @@ export function parseAction(s) {
     case 'click':
       if (!/^[\w-]+$/.test(arg)) throw new Error(`click:<testid>, got ${s}`)
       return { name, testid: arg }
+    case 'hover':
+      if (arg.startsWith('text:') && arg.length > 5) return { name, text: arg.slice(5).replace(/_/g, ' ') }
+      if (!/^[\w.-]+(\[[\w-]+="[^"]*"\])?$/.test(arg)) throw new Error(`hover:<testid>[ [attr="value"] ] or hover:text:<words>, got ${s}`)
+      return { name, testid: arg }
+    case 'rest': {
+      const m = arg.match(/^(0?\.\d+|1|0),(0?\.\d+|1|0)$/)
+      if (!m) throw new Error(`rest:<x>,<y> (fractions of the window), got ${s}`)
+      return { name, x: Number(m[1]), y: Number(m[2]) }
+    }
+    case 'type': {
+      const m = arg.match(/^([\w.-]+)=(.+)$/)
+      if (!m) throw new Error(`type:<testid>=<words_with_underscores>, got ${s}`)
+      return { name, testid: m[1], text: m[2].replace(/_/g, ' ') }
+    }
+    case 'cursor':
+      if (arg !== 'hide' && arg !== 'show') throw new Error(`cursor:hide or cursor:show, got ${s}`)
+      return { name, op: arg }
+    case 'testids': return { name, filter: arg }
+    case 'resolve': {
+      const m = arg.match(/^([\w]+)@(l[12]-[a-z0-9-]+)=(.+)$/)
+      if (!m) throw new Error(`resolve:<word in the summary>@<roomId>=<what_was_done>, got ${s}`)
+      return { name, word: m[1], room: m[2], text: m[3].replace(/_/g, ' ') }
+    }
+    case 'raise':
+      if (!/^Sample:_/.test(arg)) throw new Error(`raise:Sample:_<summary_with_underscores>, got ${s}`)
+      return { name, text: arg.replace(/_/g, ' ') }
+    case 'issue':
+      if (arg !== 'raised') throw new Error(`issue:raised, got ${s}`)
+      return { name }
+    case 'notewait': return { name }
+    case 'rovo': {
+      if (arg === 'open') return { name, op: 'open' }
+      const m = arg.match(/^ask:(.+)$/)
+      if (!m) throw new Error(`rovo:open or rovo:ask:<question_with_underscores>, got ${s}`)
+      return { name, op: 'ask', text: m[1].replace(/_/g, ' ') }
+    }
+    case 'sidebar': {
+      const m = arg.match(/^(open|fold|link:.+)$/)
+      if (!m) throw new Error(`sidebar:open, sidebar:fold or sidebar:link:<name_with_underscores>, got ${s}`)
+      return arg === 'open' || arg === 'fold' ? { name, op: arg } : { name, op: 'link', text: arg.slice(5).replace(/_/g, ' ') }
+    }
+    case 'appwait': return { name }
     case 'shot':
       if (!arg) throw new Error('shot:<file.png>')
       return { name, file: resolve(arg) }
@@ -387,7 +511,19 @@ async function main() {
   if (actions.some((a) => a.name === 'perf')) await context.addInitScript(PROBE) // counts draw calls and frames, in every frame
   await context.addInitScript(() => { window.__officeMapE2E = true }) // the map's screen probe, for room clicks
   const looping = actions.some((a) => a.name === 'loop')
+  // --fps: a video take (e2e/takes.mjs): real time at that frame rate, eased pointer moves, a live privacy scrub
+  const video = !!flags.fps
+  if (video) await context.addInitScript(() => { window.__omCursorEase = true })
   if (looping) await context.addInitScript(CURSOR)
+  // --no-scrub: the help center breaks under the live scrub; its takes keep the form's top (and the "on behalf of"
+  // field) out of frame instead, and the take's first check still blanks any address on the page
+  if (video && !flags.noScrub) {
+    // the signed-in person's display name, to blur wherever Jira prints it (read with the saved login, GET only)
+    const me = await request.newContext({ baseURL: new URL(queuePageUrl(flags)).origin, storageState: flags.auth, extraHTTPHeaders: { Accept: 'application/json' } })
+    const name = local ? null : await me.get('/rest/api/3/myself').then((r) => (r.ok() ? r.json() : null)).then((j) => j?.displayName ?? null).catch(() => null)
+    await me.dispose()
+    await context.addInitScript(SCRUB, name ? [name] : [])
+  }
   const page = await context.newPage()
   // loop: steps the page's clock. The clock goes in before the page loads and runs with real time until the take, so
   // performance.now() never restarts under the scene (it did once: every pin swelled to fill the frame two seconds in)
@@ -643,9 +779,74 @@ async function main() {
   }
   let filming = null // the frames being taken while the next action runs
   let patchedClick = false
+  let rested = null // rest:'s last spot, where a video take's pointer starts
   let rec = null // loop: the stepped take in progress: { t: page ms recorded, waiters, hooks }
   /** wait ms of the page's time while a loop records (its clock only moves when a frame is shot); a plain wait otherwise */
   const beat = (ms) => (rec && !rec.done ? new Promise((go) => rec.waiters.push({ at: rec.t + ms, go })) : sleep(ms))
+  /**
+   * A video take's jump cut: a live wait (the floor plan's trace, Rovo thinking, Automation's note) isn't filmed. The
+   * recorder stops after its current frame, the page's clock runs with real time while fn waits, then the clock stops
+   * again and the take goes on from the new picture: a visible jump, never a freeze. Outside a video take, just fn().
+   */
+  /**
+   * A video take on the help center: the app's frame grows when an answer comes back, the help center then shifts the
+   * page, and the software compositor draws the old frame twice for a moment. Cut the wait (jump) and, inside the cut,
+   * scroll the page so the frame sits where it was, or just high enough for all of it to show. Otherwise just fn().
+   */
+  async function holdFrame(what, fn) {
+    if (!video || !rec || rec.done || !app || app === page.mainFrame()) return fn()
+    const el = await app.frameElement()
+    const y0 = await el.evaluate((f) => f.getBoundingClientRect().top)
+    const h0 = await el.evaluate((f) => f.getBoundingClientRect().height)
+    return jump(what, async () => {
+      const r = await fn()
+      // the frame grows a while after the answer shows (Forge resizes it, sometimes in steps): wait until it is as tall
+      // as what it holds, and stays so
+      let fits = 0
+      for (let i = 0; i < 80 && fits < 3; i++) {
+        await page.waitForTimeout(250)
+        const h = await el.evaluate((f) => f.getBoundingClientRect().height)
+        const need = await app.evaluate(() => document.documentElement.scrollHeight).catch(() => 0)
+        fits = h >= need - 2 && h !== h0 ? fits + 1 : 0
+      }
+      // where it was, or higher if the grown frame would run past the bottom of the window (the page could only scroll
+      // that far once the frame had grown)
+      await el.evaluate((f, y0) => { const r = f.getBoundingClientRect(); const to = Math.max(8, Math.min(y0, innerHeight - r.height - 16)); const d = r.top - to; let n = f.parentElement; while (n && !(n.scrollHeight > n.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement; (n ?? document.scrollingElement).scrollBy(0, d) }, y0)
+      await page.waitForTimeout(600)
+      return r
+    })
+  }
+  /** type into the focused field a key at a time; in a take each key takes 55-115 ms of the page's time, like a person */
+  async function typeSlowly(text) {
+    if (!rec || rec.done) return page.keyboard.type(text, { delay: 40 })
+    for (const [i, ch] of [...text].entries()) {
+      await page.keyboard.type(ch)
+      await beat(ch === ' ' ? 115 : 55 + ((i * 37) % 45))
+    }
+  }
+  async function jump(what, fn) {
+    if (!video || !rec || rec.done) return fn()
+    const mine = rec
+    let stopped
+    const at = new Promise((go) => (stopped = go))
+    let resume
+    mine.pause = { until: new Promise((go) => (resume = go)), stopped }
+    await at
+    const t0 = Date.now()
+    await page.clock.resume().catch(() => {})
+    await mine.slow?.(1)
+    try {
+      return await fn()
+    } finally {
+      let now = 0
+      for (const f of page.frames()) now = Math.max(now, await f.evaluate(() => Date.now()).catch(() => 0))
+      await page.clock.pauseAt(new Date(now + 40)).catch(() => {})
+      mine.jumps.push({ frame: mine.i, what, seconds: Math.round((Date.now() - t0) / 100) / 10 })
+      console.log(`ok   jump: ${what}, ${((Date.now() - t0) / 1000).toFixed(1)} s cut at frame ${mine.i}`)
+      mine.pause = null
+      resume()
+    }
+  }
 
   async function run(a) {
     switch (a.name) {
@@ -682,6 +883,8 @@ async function main() {
         const byName = app.getByRole('tab', { name: FLOOR_TABS[a.floor], exact: true })
         const tab = (await byName.count()) ? byName : tabs.nth(a.floor === 'both' ? 2 : Number(a.floor) - 1)
         const label = (await tab.textContent()).trim()
+        // already there: no click (a take's pointer goes straight to what the shot is about)
+        if ((await tab.getAttribute('aria-selected')) === 'true') return `floor: ${label} (already showing)`
         await tab.click({ timeout: 10_000 })
         await app.waitForFunction((l) => [...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === l && t.getAttribute('aria-selected') === 'true'), label, { timeout: 10_000 })
         await sleep(1500) // the floor animation
@@ -862,6 +1065,13 @@ async function main() {
         await needQueue()
         const box = app.locator('[data-testid="repeat-problems"]')
         if (!(await box.count())) throw new Error('no repeat problems on the map (needs 3+ requests of one kind in one room within 90 days; sample:load has some)')
+        if (a.close) {
+          // a wide map opens the list by itself: tuck it back to its pill (a take that clicks the pill starts here)
+          if ((await box.getAttribute('data-state')) === 'open') await app.getByRole('button', { name: 'Hide repeat problems' }).click()
+          await app.locator('[data-testid="repeat-problems"][data-state="pill"]').waitFor({ timeout: 10_000 })
+          await sleep(1200)
+          return 'repeat:close: the list is a pill'
+        }
         // with a room panel open the list stays a pill (one supporting panel at a time): close the panel first
         const close = app.locator('[data-testid="room-panel"] button.close')
         if (await close.count()) { await close.click(); await sleep(600) }
@@ -898,16 +1108,22 @@ async function main() {
         if (where !== 'portal') throw new Error('kind: needs portal first')
         await app.getByRole('radio', { name: CATEGORY_LABELS[a.kind] }).click({ timeout: 10_000 })
         const panel = app.locator('[data-testid="portal-panel"]')
-        if (await app.locator('[data-testid="portal-where"]').getAttribute('data-room')) {
-          await app.locator('[data-testid="portal-panel"][data-check="done"]').waitFor({ timeout: 30_000 }).catch(() => {})
-        }
+        // the duplicate check, and the frame growing for its answer (a video take cuts it and keeps the framing)
+        await holdFrame('duplicate check', async () => {
+          if (await app.locator('[data-testid="portal-where"]').getAttribute('data-room')) {
+            await app.locator('[data-testid="portal-panel"][data-check="done"]').waitFor({ timeout: 30_000 }).catch(() => {})
+          }
+          // a room note or an open request shows under the chips and the frame grows: bring the panel's end into view
+          await sleep(1500)
+        })
         const dup = await panel.getAttribute('data-dup')
-        // a room note or an open request shows under the chips and the frame grows: bring the panel's end into view
-        await sleep(1500)
-        // "Where is it?" near the top of the picture, so the map, the kinds and the note are in one frame
-        await (await app.frameElement()).evaluate((el) => el.scrollIntoView({ block: 'start' }))
-        await page.mouse.wheel(0, -90)
-        if (dup) await app.locator('[data-testid="portal-dup"]').scrollIntoViewIfNeeded()
+        // "Where is it?" near the top of the picture, so the map, the kinds and the note are in one frame (a video take
+        // is framed before it starts: no jump in the middle of it)
+        if (!(video && rec && !rec.done)) {
+          await (await app.frameElement()).evaluate((el) => el.scrollIntoView({ block: 'start' }))
+          await page.mouse.wheel(0, -90)
+          if (dup) await app.locator('[data-testid="portal-dup"]').scrollIntoViewIfNeeded()
+        }
         await sleep(800)
         return `kind: ${CATEGORY_LABELS[a.kind]}; duplicate check: ${dup || 'none shown'}`
       }
@@ -922,13 +1138,16 @@ async function main() {
         const btn = app.getByRole('button', { name: `Add me to ${key}`, exact: true })
         if (!(await btn.count())) throw new Error(`addme: no "Add me to ${key}" button (the panel says: ${(await app.locator('[data-testid="portal-dup"] .dup-why').textContent().catch(() => '?')).trim()})`)
         await btn.click({ timeout: 10_000 })
-        await app.locator('[data-testid="portal-joined"], [data-testid="portal-panel"] .dup-err').first().waitFor({ timeout: 30_000 })
+        await holdFrame('Add me', async () => {
+          await app.locator('[data-testid="portal-joined"], [data-testid="portal-panel"] .dup-err').first().waitFor({ timeout: 30_000 })
+          await sleep(1200)
+        })
         const err = app.locator('[data-testid="portal-panel"] .dup-err')
         if (await err.count()) throw new Error(`addme: the panel says: ${(await err.textContent()).trim()}`)
         const me = (await getJson('/rest/api/3/myself')).accountId
         const parts = await getJson(`/rest/servicedeskapi/request/${encodeURIComponent(key)}/participant?limit=50`)
         if (!(parts.values ?? []).some((u) => u.accountId === me)) throw new Error(`addme: Jira doesn't list you as a request participant on ${key}`)
-        await app.locator('[data-testid="portal-joined"]').scrollIntoViewIfNeeded()
+        if (!(video && rec && !rec.done)) await app.locator('[data-testid="portal-joined"]').scrollIntoViewIfNeeded()
         await sleep(800)
         return `WROTE addme: ${(await app.locator('[data-testid="portal-joined"] .dup-h').textContent()).trim()} (checked: Jira lists you among ${parts.values.length} participant(s))`
       }
@@ -1063,7 +1282,8 @@ async function main() {
         const opener = app.locator('[data-testid="tour-open"]')
         if (a.op === 'hide') {
           await row.getByRole('button', { name: 'Hide tour', exact: true }).click({ timeout: 10_000 })
-          await opener.waitFor({ timeout: 10_000 })
+          // the opener where the build has it; the row gone, either way
+          await row.waitFor({ state: 'detached', timeout: 10_000 })
           return 'tour:hide: hidden; "Take the tour" is in the app\'s bar'
         }
         if (!(await row.count()) && (await opener.count())) await opener.click()
@@ -1146,7 +1366,9 @@ async function main() {
           await dialog.getByRole('button', { name: 'Trace rooms', exact: true }).click()
           const traced = app.locator('[data-testid="builder-traced"]')
           const failed = dialog.locator('.b-upload-status.is-error')
-          await Promise.race([traced.waitFor({ timeout: 220_000 }), failed.waitFor({ timeout: 220_000 })])
+          // a video take cuts the reader's wait with a jump; the first second of "Tracing…" stays on camera
+          await beat(1200)
+          await jump('floor plan trace', () => Promise.race([traced.waitFor({ timeout: 220_000 }), failed.waitFor({ timeout: 220_000 })]))
           if (await failed.count()) throw new Error(`the reader said: ${(await failed.textContent()).trim()}`)
           const seconds = Math.round((Date.now() - t0) / 100) / 10
           await sleep(1500)
@@ -1280,6 +1502,219 @@ async function main() {
         await sleep(3000) // the requests are read again against the new plan, the pins land
         return `WROTE office:setup: saved "${T.building}" (${rooms} rooms, ${doors} doors: ${T.rooms.map((r) => r.id).join(', ')})${warned ? `; the builder warned first: ${warned}` : ''}`
       }
+      case 'hover': {
+        // a video take: the pointer glides to the element and rests there (no click)
+        if (a.text) {
+          let hit = null
+          for (const f of page.frames()) {
+            const l = f.getByText(a.text, { exact: false }).filter({ visible: true }).first()
+            if (await l.count().catch(() => 0)) { hit = l; break }
+          }
+          if (!hit) throw new Error(`hover: no "${a.text}" on screen`)
+          await hit.hover({ timeout: 10_000 })
+        } else {
+          const sel = a.testid.includes('[') ? `[data-testid="${a.testid.split('[')[0]}"][${a.testid.split('[')[1]}` : `[data-testid="${a.testid}"]`
+          const f = await frameWith(sel)
+          await f.locator(sel).first().hover({ timeout: 10_000 })
+        }
+        await beat(720)
+        return `hover: ${a.text ?? a.testid}`
+      }
+      case 'rest': {
+        const vp = page.viewportSize()
+        rested = [vp.width * a.x, vp.height * a.y]
+        await page.mouse.move(...rested)
+        await beat(720)
+        return `rest: pointer at ${a.x}, ${a.y} of the window`
+      }
+      case 'type': {
+        // click the field (the pointer goes there first in a take), then type a key at a time in the page's time
+        const f = await frameWith(`[data-testid="${a.testid}"]`)
+        const el = f.locator(`[data-testid="${a.testid}"]`).first()
+        await el.click({ timeout: 10_000 })
+        await typeSlowly(a.text)
+        return `type: "${a.text}" into ${a.testid}`
+      }
+      case 'cursor':
+        await page.evaluate((op) => (op === 'hide' ? window.__omCursor?.hide?.() : window.__omCursor?.show?.()), a.op).catch(() => {})
+        return `cursor: ${a.op}`
+      case 'testids': {
+        // a probe for writing a take: the data-testid values on screen (in every frame), optionally only those containing filter
+        const out = []
+        for (const f of page.frames()) {
+          const ids = await f.evaluate((flt) => [...new Set([...document.querySelectorAll('[data-testid]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => `${e.getAttribute('data-testid')} "${(e.innerText ?? e.value ?? '').replace(/\s+/g, ' ').slice(0, 40)}"`).filter((t) => !flt || t.toLowerCase().includes(flt.toLowerCase())))], a.filter).catch(() => [])
+          if (ids.length) out.push(`[${f === page.mainFrame() ? 'page' : 'frame'}] ${ids.slice(0, 60).join('\n  ')}`)
+        }
+        return `testids:\n  ${out.join('\n  ')}`
+      }
+      case 'resolve': {
+        // WRITES: the room panel, the open sample request whose summary has the word: Resolve, type what fixed it, hold on
+        // the drafted note, Approve and save. Sample requests only. The note is removed when the run ends (--keep-note keeps it)
+        if (where !== 'queue') await run({ name: 'queue' })
+        const panel = app.locator(`[data-testid="room-panel"][data-room="${a.room}"]`)
+        if (!(await panel.count())) await run({ name: 'room', room: a.room })
+        const card = panel.locator('.card[data-key]', { hasText: new RegExp(a.word, 'i') }).first()
+        await card.waitFor({ timeout: 15_000 })
+        const key = await card.getAttribute('data-key')
+        const issue = await getJson(`/rest/api/3/issue/${encodeURIComponent(key)}?fields=summary,labels`)
+        if (!issue.fields.summary?.startsWith('Sample: ') || !issue.fields.labels?.includes('office-map-sample')) throw new Error(`resolve: ${key} isn't a sample request; not resolving it`)
+        if (!(await card.locator('.resolve-btn').count())) { await card.click(); await beat(900) }
+        await card.locator('.resolve-btn').click({ timeout: 10_000 })
+        const dialog = app.locator('[data-testid="resolve-dialog"]')
+        await dialog.locator('textarea').first().waitFor({ timeout: 10_000 })
+        await beat(500)
+        await dialog.locator('textarea').first().click()
+        await typeSlowly(a.text)
+        await beat(700)
+        await dialog.getByRole('button', { name: 'Resolve', exact: true }).click()
+        await app.locator('[data-testid="resolve-dialog"][data-step="note"], [data-testid="resolve-dialog"] [role="alert"]').first().waitFor({ timeout: 60_000 })
+        const err = dialog.locator('[role="alert"]')
+        if (await err.count()) throw new Error(`the app says: ${(await err.textContent()).trim()}`)
+        // the pointer to Approve and save first, off the drafted note, then hold on the note and its repeat line
+        await dialog.getByRole('button', { name: 'Approve and save', exact: true }).hover()
+        await beat(3600)
+        await dialog.getByRole('button', { name: 'Approve and save', exact: true }).click()
+        const saved = app.locator(`[data-testid="room-panel"] [data-testid="room-note"][data-approved="yes"]`).first()
+        await saved.waitFor({ timeout: 30_000 })
+        note = { id: await saved.getAttribute('data-note'), room: a.room, key }
+        return `WROTE resolve: ${key} resolved ("${a.text}"), approved room note ${note.id} on ${a.room}`
+      }
+      case 'raise': {
+        // WRITES: a Sample request (labelled office-map-sample) through the JSM request API, kept until the chain ends,
+        // then deleted by key (agent:hold's way, without waiting for the agent's pin)
+        let release
+        const gate = new Promise((go) => (release = go))
+        let raised
+        const got = new Promise((go) => (raised = go))
+        held = { key: null, release, done: null }
+        held.done = runAgentPlaces({
+          origin, authFile: flags.auth, project: flags.project, text: a.text, log: () => {}, waitMs: 1000,
+          description: `${a.text.replace(/^Sample: /, '')}. (A labelled sample request for the Office Map demo.)`,
+          onRaised: (key) => { held.key = key; raised(key) },
+          whilePlaced: () => gate,
+        }).catch((e) => (raised(null), { error: e }))
+        const key = await got
+        if (!key) throw new Error(`raise: the request wasn't raised (${(await held.done)?.error?.message ?? '?'})`)
+        return `WROTE raise: ${key} "${a.text}", held until the chain ends, then deleted by key`
+      }
+      case 'issue': {
+        if (!held?.key) throw new Error('issue:raised needs raise: earlier in the chain')
+        // /browse/<KEY> in a fresh browser lands on Jira's onboarding question ("What kind of work do you do?"): open
+        // the request in the space's queue instead (the agent view), as a person working the queue would
+        await page.goto(`${origin}/jira/servicedesk/projects/${flags.project}/queues`, { waitUntil: 'domcontentloaded', timeout })
+        checkLogin()
+        await page.waitForURL(/\/queues\/custom\/\d+/, { timeout: 30_000 })
+        const queue = page.url().match(/^(.*\/queues\/custom\/\d+)/)[1]
+        await page.goto(`${queue}/${held.key}`, { waitUntil: 'domcontentloaded', timeout })
+        checkLogin()
+        await page.getByText(/Add internal note/).first().waitFor({ timeout: 60_000 })
+        await sleep(2500)
+        where = 'issue'
+        return `issue: ${held.key} open`
+      }
+      case 'notewait': {
+        // a video take's jump: Automation's internal note takes a while; wait for it off camera (reloading the request
+        // until it shows), then the take goes on with the note in view
+        if (!held?.key) throw new Error('notewait needs raise: earlier in the chain')
+        const r = await jump('Automation note', async () => {
+          const until = Date.now() + 360_000
+          let by = null, seen = []
+          while (Date.now() < until && !by) {
+            const c = await getJson(`/rest/api/3/issue/${held.key}/comment`)
+            seen = (c.comments ?? []).map((x) => x.author?.displayName ?? '?')
+            by = (c.comments ?? []).find((x) => /automation/i.test(x.author?.displayName ?? ''))?.author?.displayName ?? null
+            if (!by) await page.waitForTimeout(3000)
+          }
+          if (!by) throw new Error(`notewait: no note from Automation on ${held.key} after 6 minutes (comments by: ${seen.join(', ') || 'nobody'})`)
+          await page.reload({ waitUntil: 'domcontentloaded' })
+          const n = page.getByText(by, { exact: true }).last()
+          await n.waitFor({ timeout: 60_000 })
+          await n.scrollIntoViewIfNeeded()
+          await page.mouse.wheel(0, 480) // the whole note in view, not just its author
+          await page.waitForTimeout(2500)
+          return by
+        })
+        return `notewait: a note from ${r} on ${held.key}`
+      }
+      case 'rovo': {
+        if (a.op === 'open') {
+          // Ask Rovo in Jira's bar, then the Office Map agent (rovo-path.mjs's steps)
+          await page.getByRole('button', { name: 'Ask Rovo' }).first().waitFor({ timeout: 45_000 })
+          await sleep(2000)
+          if (!(await page.getByRole('button', { name: /Change agent/ }).count())) await page.getByRole('button', { name: 'Ask Rovo' }).first().click()
+          await page.getByRole('button', { name: /Change agent/ }).click({ timeout: 30_000 })
+          await page.getByPlaceholder('Search agents').fill('Office Map')
+          await page.getByRole('button', { name: /^Office Map agent/ }).first().click({ timeout: 30_000 })
+          await sleep(2500)
+          where = where ?? 'page'
+          return 'rovo: chat open with Office Map agent'
+        }
+        const box = page.locator('[contenteditable=true]').last()
+        await box.click()
+        await typeSlowly(a.text)
+        await beat(500)
+        const before = await page.evaluate(() => document.body.innerText.length)
+        // Rovo's suggested follow-ups ("Is the tap fully working now?") are Rovo's, not the agent's answer: kept out of
+        // the picture as a crop would (hidden in place, so nothing moves). They have no test id: buttons in the chat
+        // column whose text is a question
+        await page.evaluate(() => {
+          const hide = () => document.querySelectorAll('button').forEach((b) => { if (/\?\s*$/.test(b.innerText ?? '') && b.getBoundingClientRect().left > innerWidth * 0.7) b.style.visibility = 'hidden' })
+          new MutationObserver(hide).observe(document.body, { childList: true, subtree: true })
+        })
+        await page.keyboard.press('Enter')
+        await beat(900)
+        // off camera until the answer starts; it then plays out on camera
+        await jump('Rovo thinking', async () => {
+          const until = Date.now() + 120_000
+          let last = before
+          while (Date.now() < until) {
+            await page.waitForTimeout(700)
+            const n = await page.evaluate(() => document.body.innerText.length)
+            if (n > last + 200) break
+            last = Math.max(last, n - 200)
+          }
+        })
+        // the rest streams on camera: wait (in the take) until the panel stops changing
+        let prev = '', still = 0
+        for (let i = 0; i < 60 && still < 3; i++) {
+          await beat(600)
+          const now = await page.evaluate(() => document.body.innerText)
+          still = now === prev && !(await page.getByRole('button', { name: /stop/i }).count()) ? still + 1 : 0
+          prev = now
+        }
+        return `rovo: asked "${a.text}"`
+      }
+      case 'sidebar': {
+        if (a.op === 'fold') {
+          // Jira remembers the sidebar per person: fold it only if it shows
+          const btn = page.getByRole('button', { name: /Collapse sidebar/i })
+          if (await btn.count()) { await btn.first().click().catch(() => {}); await sleep(1500) }
+          await page.mouse.move(900, 500)
+          return 'sidebar: Jira sidebar folded'
+        }
+        if (a.op === 'open') {
+          const btn = page.getByRole('button', { name: /Expand sidebar/i })
+          if (await btn.count()) { await btn.first().click(); await sleep(1500) }
+          else if (!(await page.getByRole('link', { name: 'Office Map' }).count())) await run({ name: 'nav' })
+          await page.mouse.move(900, 500)
+          return 'sidebar: Jira sidebar open'
+        }
+        await page.getByRole('link', { name: a.text, exact: true }).first().click({ timeout: 15_000 })
+        return `sidebar: clicked "${a.text}"`
+      }
+      case 'appwait': {
+        // the Office Map frame on the page just opened: off camera until its map has drawn (a jump in a video take)
+        // the jump ends as soon as the app's frame is on the page, so its own load (the office drawing in, the pins
+        // landing) plays on camera
+        await jump('Office Map loading', async () => {
+          await page.waitForSelector('iframe[src*="forge"], iframe[src*="cdn.prod.atlassian-dev.net"], iframe[id*="forge"]', { timeout }).catch(() => {})
+          for (let i = 0; i < 40 && !page.frames().some((f) => /atlassian-dev\.net|forge/.test(f.url())); i++) await page.waitForTimeout(250)
+        })
+        app = await frameWith('[data-source="jira"], [data-source="sample"]')
+        await app.locator('canvas').first().waitFor({ timeout })
+        where = 'queue'
+        return 'appwait: Office Map is up'
+      }
       case 'click': {
         const f = await frameWith(`[data-testid="${a.testid}"]`)
         await f.locator(`[data-testid="${a.testid}"]`).first().click({ timeout: 10_000 })
@@ -1349,7 +1784,9 @@ async function main() {
         clip.height = Math.min(Math.round(box.height), vp.height - clip.y)
         rmSync(a.dir, { recursive: true, force: true })
         mkdirSync(a.dir, { recursive: true })
-        const STEP = 30 // ms of page time per frame: 33.3 fps, and exactly 3 hundredths of a second, a GIF's own unit
+        // ms of page time per frame: 33.3 fps, and exactly 3 hundredths of a second, a GIF's own unit; a video take's own
+        // rate with --fps (33.33 ms at 30 fps, stepped 33/33/34 so the clock never drifts)
+        const STEP = video ? 1000 / Number(flags.fps) : 30
         const total = Math.round(a.ms / STEP)
         // CSS transitions run on the real clock, which is several times slower than the stepped one: slow them to match
         const cdp = await context.newCDPSession(page)
@@ -1364,10 +1801,11 @@ async function main() {
           await page.clock.pauseAt(new Date(Date.now() + 250))
           await page.clock.fastForward(Math.ceil(was) + 1500)
         }
-        rec = { t: 0, waiters: [], hooks: [], done: false }
+        rec = { t: 0, i: 0, waiters: [], hooks: [], jumps: [], pause: null, slow: null, done: false }
         const mine = rec
-        // the pointer starts on clear ground (the lower right of the frame), not on whatever the last step clicked
-        await page.mouse.move(clip.x + clip.width * 0.72, clip.y + clip.height * 0.8)
+        // the pointer starts on clear ground (the lower right of the frame), not on whatever the last step clicked; a video
+        // take starts where rest: parked it (clear of avatars and people fields)
+        await page.mouse.move(...(video && rested ? rested : [clip.x + clip.width * 0.72, clip.y + clip.height * 0.8]))
         await page.evaluate(() => window.__omCursor?.show?.()).catch(() => {})
         if (!patchedClick) {
           // every click in a take: the pointer goes to the target first and gets a third of a second to arrive
@@ -1377,31 +1815,36 @@ async function main() {
           proto.click = async function (opts = {}) {
             if (rec && !rec.done) {
               await this.hover({ ...(opts.position ? { position: opts.position } : {}), timeout: opts.timeout ?? 15_000 }).catch(() => {})
-              await beat(380)
+              await beat(video ? 720 : 380) // a video take: the glide (up to 620 ms), then a breath before the press
             }
             return click.call(this, opts)
           }
         }
         filming = (async () => {
           const t0 = Date.now()
+          let rate = 0.2
           try {
+            mine.slow = slow
             for (let i = 0; i < total; i++) {
+              mine.i = i
+              if (mine.pause) { mine.pause.stopped(); await mine.pause.until; await slow(rate) }
               for (const h of [...mine.hooks]) await h()
-              await page.clock.runFor(STEP)
+              await page.clock.runFor(Math.round((i + 1) * STEP) - Math.round(i * STEP))
               writeFileSync(join(a.dir, `${String(i).padStart(4, '0')}.jpg`), await page.screenshot({ clip, type: 'jpeg', quality: 96 }))
               mine.t = (i + 1) * STEP
-              if (i === 5) await slow(STEP / ((Date.now() - t0) / 6))
+              if (i === 5) await slow((rate = STEP / ((Date.now() - t0) / 6)))
               mine.waiters = mine.waiters.filter((w) => (w.at <= mine.t ? (w.go(), false) : true))
             }
           } finally {
             mine.done = true
+            mine.pause?.stopped() // a jump asked for after the last frame: let it run
             for (const w of mine.waiters) w.go()
             await slow(1)
             await page.evaluate(() => window.__omCursor?.hide?.()).catch(() => {})
             await page.clock.resume().catch(() => {})
             await cdp.detach().catch(() => {})
           }
-          writeFileSync(join(a.dir, 'take.json'), JSON.stringify({ step: STEP, frames: total, width: clip.width, height: clip.height, dpr: Number(flags.dpr ?? 1) }))
+          writeFileSync(join(a.dir, 'take.json'), JSON.stringify({ step: STEP, frames: total, width: clip.width, height: clip.height, dpr: Number(flags.dpr ?? 1), jumps: mine.jumps }))
           return `loop: ${total} frames in ${a.dir} (${((Date.now() - t0) / total).toFixed(0)} ms a frame)${said}`
         })()
         filming.catch(() => {})
