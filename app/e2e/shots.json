@@ -430,7 +430,7 @@
   "takes": [
     {"id": "queue-list", "gpu": true, "steps": ["goto:/jira/servicedesk/projects/FAC/queues", "sidebar:fold", "type:jql-builder-basic.common.ui.text-field.search-field=Sample", "wait:3500", "rest:.8,.12"], "acts": ["beat:2400", "hover:text:Something_smells_burnt_near_the_printers", "beat:3500"]},
     {"id": "open-office-map", "steps": ["queue", "tour:hide", "goto:/jira/servicedesk/projects/FAC/queues", "sidebar:open", "type:jql-builder-basic.common.ui.text-field.search-field=Sample", "wait:3500", "rest:.72,.105"], "acts": ["beat:1500", "sidebar:link:Office_Map", "appwait", "beat:7000"]},
-    {"id": "place-on-map", "writes": true, "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500"], "acts": ["beat:1200", "place:sample@l1-it", "beat:5000"]},
+    {"id": "place-on-map", "writes": true, "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat:close"], "acts": ["beat:1200", "place:sample@l1-it", "beat:5000"]},
     {"id": "repeat-list", "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat:close"], "acts": ["beat:1200", "repeat", "beat:4000"]},
     {"id": "repeat-pipe", "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat"], "acts": ["beat:1500", "repeat:1", "beat:12000"]},
     {"id": "both-floors-lift", "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat"], "acts": ["beat:1200", "repeat:1", "beat:1200", "rest:.97,.62", "beat:11000"]},
