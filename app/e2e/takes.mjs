@@ -3,8 +3,10 @@
 // stepped a frame at a time on the real demo site (software WebGL, so slow takes are still smooth), Jira at 110% (a 1745 x 982 window at 1.1x = 1920 x 1080), the pointer
 // drawn and eased onto every click, live waits cut with a visible jump (no freeze). Untrimmed: every frame is kept.
 //
-//   node e2e/takes.mjs [--only id,id] [--no-reset] [--keep]
+//   node e2e/takes.mjs [--only id,id] [--no-reset] [--keep] [--scale 2]
 // (--no-reset: no sample office reload before or after, for a take that cleans up after itself, like automation-note)
+// (--scale 2: masters for the polish pass's camera, docs/local/video/polish/camera.mjs: the same window at 2.2 device
+//  pixels per CSS pixel, 3840 x 2160, into takes/4k/<id>.mp4, so a push-in stays sharp. The 1080p takes are left alone)
 //
 // Writes docs/local/video/takes/<id>.mp4 (1920 x 1080, 30 fps, H.264, no audio) and takes/sheets/<id>.jpg (four
 // frames across the take, to look at). The session, around all the takes:
@@ -16,7 +18,7 @@
 //      it started (the sample office loaded, as it was before the shoot), then the census, then the lock goes
 // Writes only to sample things: Sample: requests, the sample office, the app's saved office plan (Reset to sample after).
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -31,23 +33,24 @@ const FPS = 30
 export const VIDEO = { width: 1745, height: 982, dpr: 1.1 }
 
 export function parseTakesCli(argv) {
-  const o = { only: null, reset: true, keep: false }
+  const o = { only: null, reset: true, keep: false, scale: 1 }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--only') o.only = argv[++i].split(',')
     else if (a === '--no-reset') o.reset = false
     else if (a === '--keep') o.keep = true
+    else if (a === '--scale') { o.scale = Number(argv[++i]); if (!(o.scale >= 1 && o.scale <= 3)) throw new Error('--scale is 1 to 3') }
     else throw new Error(`unknown argument ${a}`)
   }
   return o
 }
 
 /** drive.mjs's command line for one take: ms is the shot's length plus a handle at each end */
-export function takeArgs(take, dir) {
+export function takeArgs(take, dir, scale = 1) {
   const ms = Math.round(take.ms ?? (take.dur + 3) * 1000)
   // the software renderer, as the Jira loops use: headless on the GPU with a device scale other than 1 misplaces clicks
   // inside the app's cross-origin frame (and draws it at half size at 2x). "gpu": true for a take that only clicks Jira
-  return ['--site', 'demo', ...(take.gpu ? ['--gpu'] : []), '--fps', String(FPS), '--dpr', String(VIDEO.dpr), '--width', String(VIDEO.width), '--height', String(VIDEO.height),
+  return ['--site', 'demo', ...(take.gpu ? ['--gpu'] : []), '--fps', String(FPS), '--dpr', String(Math.round(VIDEO.dpr * scale * 100) / 100), '--width', String(VIDEO.width), '--height', String(VIDEO.height),
     ...(take.flags ?? []), ...(take.steps ?? []), `loop:${dir}@${ms}`, ...(take.acts ?? [])]
 }
 
@@ -67,18 +70,24 @@ function run(cmd, args) {
   return r.stdout
 }
 
-/** the frames -> <id>.mp4 at 1920 x 1080, 30 fps, H.264 (yuv420p, faststart), no audio; and a sheet of four frames */
-export function encodeTake(id, dir) {
+/** where a scale's takes go: takes/ at 1, takes/4k/ at 2 (takes/<n>x/ otherwise) */
+export const outDir = (scale = 1) => (scale === 1 ? OUT : join(OUT, scale === 2 ? '4k' : `${scale}x`))
+
+/** the frames -> <id>.mp4 at 1920 x 1080 (times scale), 30 fps, H.264 (yuv420p, faststart), no audio; and a sheet of four frames */
+export function encodeTake(id, dir, scale = 1) {
+  const OUT = outDir(scale), W = Math.round(1920 * scale / 2) * 2, H = Math.round(1080 * scale / 2) * 2
   const files = readdirSync(dir).filter((f) => /^\d+\.jpg$/.test(f)).sort()
   if (files.length < FPS) throw new Error(`only ${files.length} frames in ${dir}`)
   mkdirSync(join(OUT, 'sheets'), { recursive: true })
   const mp4 = join(OUT, `${id}.mp4`)
   run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(dir, '%04d.jpg'),
     // the JPEG frames are full range: to TV range BT.709, what every editor and player expects of H.264
-    '-vf', 'scale=1920:1080:flags=lanczos:force_original_aspect_ratio=decrease:in_range=full:out_range=tv:out_color_matrix=bt709,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:white,format=yuv420p',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-tune', 'film', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+    '-vf', `scale=${W}:${H}:flags=lanczos:force_original_aspect_ratio=decrease:in_range=full:out_range=tv:out_color_matrix=bt709,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:white,format=yuv420p`,
+    '-c:v', 'libx264', '-preset', scale > 1 ? 'medium' : 'slow', '-crf', '15', '-tune', 'film', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
     '-r', String(FPS), '-an', '-movflags', '+faststart', mp4])
   const take = JSON.parse(readFileSync(join(dir, 'take.json'), 'utf8'))
+  // a master keeps its take's facts (the jump cuts' frames) beside it, for the camera
+  if (scale !== 1) writeFileSync(join(OUT, `${id}.json`), JSON.stringify(take))
   const picks = [0.08, 0.38, 0.68, 0.97].map((k) => files[Math.min(files.length - 1, Math.round(k * (files.length - 1)))])
   run('ffmpeg', ['-y', '-loglevel', 'error', ...picks.flatMap((p) => ['-i', join(dir, p)]),
     '-filter_complex', `${picks.map((_, i) => `[${i}:v]scale=960:-2[v${i}]`).join(';')};[v0][v1]hstack[a];[v2][v3]hstack[b];[a][b]vstack`,
@@ -105,7 +114,7 @@ async function main() {
   const mine = screen.filter((s) => byId.has(s.id) && (!o.only || o.only.includes(s.id))).map((s) => ({ ...byId.get(s.id), dur: s.dur }))
   if (!mine.length) throw new Error('no takes match')
   mkdirSync(WORK, { recursive: true })
-  mkdirSync(OUT, { recursive: true })
+  mkdirSync(outDir(o.scale), { recursive: true })
   const census = (name) => node([join(here, 'census.mjs'), '--site', 'demo', '--out', join(WORK, `census-${name}.json`)])
   const t0 = Date.now()
   let failed = 0
@@ -124,7 +133,9 @@ async function main() {
       const dir = join(WORK, t.id)
       const s = Date.now()
       console.log(`take ${t.id} (${t.dur} s in the cut)`)
-      const r = await drive(takeArgs(t, dir))
+      // a 4K take can run past the lock's 15 minutes: keep it fresh while the take films
+      const alive = setInterval(() => lock('take'), 5 * 60e3)
+      const r = await drive(takeArgs(t, dir, o.scale)).finally(() => clearInterval(alive))
       for (const m of r.out.matchAll(/kept room note (note-[a-z0-9-]+) on (l[12]-[a-z0-9-]+)/g)) notes.push([m[1], m[2]])
       if (r.code !== 0 || !existsSync(join(dir, 'take.json'))) {
         console.log(`FAIL ${t.id}  ${(r.out.match(/FAIL .*/g) ?? ['drive.mjs exited ' + r.code]).join(' | ')}`)
@@ -132,7 +143,7 @@ async function main() {
         continue
       }
       try {
-        console.log(`ok   ${encodeTake(t.id, dir)}  ${((Date.now() - s) / 1000).toFixed(0)}s`)
+        console.log(`ok   ${encodeTake(t.id, dir, o.scale)}  ${((Date.now() - s) / 1000).toFixed(0)}s`)
       } catch (e) {
         console.log(`FAIL ${t.id}  ${e.message}`)
         failed++
@@ -154,7 +165,7 @@ async function main() {
     lock('release')
     if (!o.keep) for (const t of mine) rmSync(join(WORK, t.id), { recursive: true, force: true })
   }
-  console.log(`${failed ? 'FAIL' : 'ok  '} ${mine.length - failed}/${mine.length} takes in ${((Date.now() - t0) / 60000).toFixed(1)} min -> docs/local/video/takes/`)
+  console.log(`${failed ? 'FAIL' : 'ok  '} ${mine.length - failed}/${mine.length} takes in ${((Date.now() - t0) / 60000).toFixed(1)} min -> docs/local/video/takes/${o.scale === 1 ? '' : outDir(o.scale).split('/').pop() + '/'}`)
   process.exit(failed ? 1 : 0)
 }
 

@@ -27,7 +27,13 @@ test('a take is a stepped loop at 30 fps, 1920 x 1080 as Jira at 110%', () => {
   assert.equal(Math.round(VIDEO.width * VIDEO.dpr), 1920)
   assert.equal(Math.round(VIDEO.height * VIDEO.dpr), 1080)
   assert.ok(takeArgs({ dur: 5, gpu: true }, '/tmp/x').includes('--gpu'))
-  assert.deepEqual(parseTakesCli(['--only', 'a,b', '--no-reset']), { only: ['a', 'b'], reset: false, keep: false })
+  assert.deepEqual(parseTakesCli(['--only', 'a,b', '--no-reset']), { only: ['a', 'b'], reset: false, keep: false, scale: 1 })
+  // --scale 2: the same window at twice the pixels (3840 x 2160 masters for the polish pass's camera)
+  assert.equal(parseTakesCli(['--scale', '2']).scale, 2)
+  assert.throws(() => parseTakesCli(['--scale', '9']))
+  const big = takeArgs({ dur: 5 }, '/tmp/x', 2)
+  assert.equal(big[big.indexOf('--dpr') + 1], '2.2')
+  assert.equal(big[big.indexOf('--width') + 1], '1745')
 })
 
 test('every take in shots.json parses', () => {
