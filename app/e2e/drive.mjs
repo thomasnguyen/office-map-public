@@ -58,6 +58,11 @@
 //                           building's width in metres; waits for the traced draft. Saves nothing. Writes the draft to
 //                           $TRACE_OUT/<name>.traced.json when TRACE_OUT is set (e2e/plan-trace-eval.mjs --provider site)
 //   office:fix              builder: renames the first traced room the office didn't have to "Training room", a quiet room
+//   office:correct          builder, after office:upload: fixes what the trace really got wrong. The traced room furthest from
+//                           the picture's answer file (<plan>.truth.json, rooms by name, more than 0.08 of the plan off) is
+//                           clicked and dragged onto the spot the faint picture draws it (and one edge handle, before or
+//                           after, if its size is more than 0.5 m off), in slow eased glides a take films. No room that far off (or no
+//                           answer file): the typed rename of office:fix instead. Saves nothing; says which it did
 //   office:save             WRITES: "Save office" (says yes if the builder lists requests in removed rooms). office:reset after
 //   office:cancel           builder: Cancel, nothing saved
 //   space                   queue page: what Office Map's service space is (brief 31): the prompt "Use this space for
@@ -286,6 +291,132 @@ export const TEST_OFFICE = {
 }
 
 /** Split argv into flags and actions. Exported for the unit check. */
+/**
+ * office:correct's plan, worked out before anything moves on camera (exported for the unit check).
+ * A traced room is matched to the answer file's room by name ("&" and "and" alike, any case); centres are compared in
+ * plan fractions (x / planW, z / planD), because a trace can come back 20 x 14 m for a 20 x 12 m plan. The room
+ * furthest off, if more than 0.08 off on either axis, is the one to fix. Its target is where the plan picture draws it:
+ * through the faint picture's placement (draft.image) and the building's walls found in the picture (walls, image
+ * pixels), or by plan fractions when there are no walls. The target is cut back off any other traced room (the spot
+ * the trace left empty) and snapped inward to the builder's half metres. Then the moves: a drag of the room (its
+ * top-left onto the target's) and, for a size more than 0.5 m off, a drag of one edge handle, before or after, in the
+ * order that ends closest to the target and that the builder accepts at every step. Returns null when no room is off, else { room, truth, from, to, steps, err, errTo }.
+ */
+export function planCorrection(draft, truth, walls = null, grid = 0.5) {
+  const key = (s) => String(s).toLowerCase().replace(/\band\b/g, '&').replace(/\s*&\s*/g, ' & ').replace(/\s+/g, ' ').trim()
+  const W = draft.plan.planW, D = draft.plan.planD, tW = truth.planW, tD = truth.planD
+  const floor = draft.plan.floors?.[0]?.id ?? 1
+  const rooms = draft.plan.rooms.filter((r) => r.floor === floor)
+  const off = (r, t) => {
+    const dx = Math.abs((r.x0 + r.x1) / 2 / W - (t.x0 + t.x1) / 2 / tW)
+    const dz = Math.abs((r.z0 + r.z1) / 2 / D - (t.z0 + t.z1) / 2 / tD)
+    return { dx, dz, e: Math.hypot(dx, dz) }
+  }
+  let pick = null
+  for (const r of rooms) {
+    const t = truth.rooms.find((x) => key(x.name) === key(r.name))
+    if (!t) continue
+    const o = off(r, t)
+    if ((o.dx > 0.08 || o.dz > 0.08) && (!pick || o.e > pick.o.e)) pick = { r, t, o }
+  }
+  if (!pick) return null
+  const { r, t } = pick
+  // truth metres -> draft metres: through the picture when its walls are known, else by plan fractions
+  const im = draft.image
+  const useWalls = walls && im && Math.abs((walls.x1 - walls.x0) / (walls.z1 - walls.z0) / (tW / tD) - 1) < 0.1
+  const mx = (x) => (useWalls ? im.x + ((walls.x0 + (x / tW) * (walls.x1 - walls.x0)) / walls.w) * im.w : (x / tW) * W)
+  const mz = (z) => (useWalls ? im.z + ((walls.z0 + (z / tD) * (walls.z1 - walls.z0)) / walls.h) * im.d : (z / tD) * D)
+  const EPS = 1e-6
+  const others = rooms.filter((o) => o.id !== r.id)
+  const hits = (a, b) => a.x0 < b.x1 - EPS && a.x1 > b.x0 + EPS && a.z0 < b.z1 - EPS && a.z1 > b.z0 + EPS
+  const fits = (q) => q.x0 >= -EPS && q.z0 >= -EPS && q.x1 <= W + EPS && q.z1 <= D + EPS && q.x1 - q.x0 >= 1 - EPS && q.z1 - q.z0 >= 1 - EPS && !others.some((o) => hits(q, o))
+  const snapIn = (q) => ({ x0: Math.ceil(q.x0 / grid - EPS) * grid, z0: Math.ceil(q.z0 / grid - EPS) * grid, x1: Math.floor(q.x1 / grid + EPS) * grid, z1: Math.floor(q.z1 / grid + EPS) * grid })
+  const snap = (v) => Math.round(v / grid) * grid
+  // cut the target back off whatever traced room it runs into, keeping the most floor
+  const clear = (q) => {
+    q = { x0: Math.max(0, q.x0), z0: Math.max(0, q.z0), x1: Math.min(W, q.x1), z1: Math.min(D, q.z1) }
+    for (let k = 0; k < 20; k++) {
+      const o = others.find((o) => hits(q, o))
+      if (!o) return q
+      const cuts = [{ ...q, z0: o.z1 }, { ...q, z1: o.z0 }, { ...q, x0: o.x1 }, { ...q, x1: o.x0 }]
+        .filter((c) => c.x1 - c.x0 >= 1 && c.z1 - c.z0 >= 1 && c.x0 >= q.x0 && c.x1 <= q.x1 && c.z0 >= q.z0 && c.z1 <= q.z1)
+      if (!cuts.length) return null
+      q = cuts.sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0))[0]
+    }
+    return null
+  }
+  const from = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1 }
+  const area = (q) => (q.x1 - q.x0) * (q.z1 - q.z0)
+  const iou = (p, q) => {
+    const i = Math.max(0, Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0)) * Math.max(0, Math.min(p.z1, q.z1) - Math.max(p.z0, q.z0))
+    return i / (area(p) + area(q) - i)
+  }
+  // at most two drags, as a person would: the room dragged (its top-left onto the target's, where the builder's own
+  // clamp to the footprint lets it), and one edge handle, before or after. The order that ends closest to the target
+  // (overlap over union) and that the builder takes at every step wins; a drag first when they tie
+  const route = (T) => {
+    const move = (cur) => {
+      const w = cur.x1 - cur.x0, d = cur.z1 - cur.z0
+      const x0 = Math.min(W - w, Math.max(0, T.x0)), z0 = Math.min(D - d, Math.max(0, T.z0))
+      return { op: 'move', rect: { x0, z0, x1: x0 + w, z1: z0 + d } }
+    }
+    // after the drag an edge goes to the target's edge; before it, it gives the room the target's size
+    const edge = (cur, e, sized) => {
+      const v = sized ? snap(e === 'x1' ? cur.x0 + T.x1 - T.x0 : e === 'z1' ? cur.z0 + T.z1 - T.z0 : e === 'x0' ? cur.x1 - (T.x1 - T.x0) : cur.z1 - (T.z1 - T.z0)) : T[e]
+      return { op: e, rect: { ...cur, [e]: v } }
+    }
+    const plans = [[move]]
+    const offW = Math.abs(T.x1 - T.x0 - (from.x1 - from.x0)) > 0.5, offD = Math.abs(T.z1 - T.z0 - (from.z1 - from.z0)) > 0.5
+    for (const e of ['x1', 'z1', 'x0', 'z0'].filter((e) => (e[0] === 'x' ? offW : offD))) plans.push([move, (c) => edge(c, e, false)], [(c) => edge(c, e, true), move])
+    let best = null
+    for (const p of plans) {
+      let cur = from
+      const steps = []
+      for (const f of p) {
+        const st = f(cur)
+        if (!fits(st.rect) || ['x0', 'z0', 'x1', 'z1'].every((k) => Math.abs(st.rect[k] - cur[k]) < 1e-6)) { steps.length = 0; break }
+        steps.push(st)
+        cur = st.rect
+      }
+      if (!steps.length || steps.length < p.length) continue
+      const score = iou(cur, T) - (steps[0].op === 'move' ? 0 : 0.03) - 0.01 * steps.length
+      if (!best || score > best.score + 1e-9) best = { score, steps }
+    }
+    return best && best.score + 0.03 > 0.3 ? best.steps : null
+  }
+  let target = clear({ x0: mx(t.x0), z0: mz(t.z0), x1: mx(t.x1), z1: mz(t.z1) })
+  // the nearest half metres, or inward when rounding out would run into a neighbour
+  const near = target && { x0: snap(target.x0), z0: snap(target.z0), x1: snap(target.x1), z1: snap(target.z1) }
+  target = target && (fits(near) ? near : snapIn(target))
+  let steps = target && fits(target) ? route(target) : null
+  if (!steps && target) {
+    // a spot the builder would refuse: one grid step smaller on every side, once
+    const small = { x0: target.x0 + grid, z0: target.z0 + grid, x1: target.x1 - grid, z1: target.z1 - grid }
+    if (fits(small)) { target = small; steps = route(small) }
+  }
+  if (!steps) return { room: r, truth: t, from, to: null, steps: null, err: pick.o.e, errTo: null }
+  const end = steps.at(-1).rect
+  return { room: r, truth: t, from, to: end, steps, err: pick.o.e, errTo: off(end, t).e, mapped: useWalls ? 'picture' : 'fractions' }
+}
+
+/** The building's outer walls in a plan picture, in image pixels: the first and last long dark rows and columns. */
+export function planWalls(gray, w, h) {
+  if (!gray || gray.length < w * h) return null
+  const rows = [], cols = []
+  for (let y = 0; y < h; y++) { let n = 0; for (let x = 0; x < w; x++) if (gray[y * w + x] < 96) n++; if (n > 0.4 * w) rows.push(y) }
+  for (let x = 0; x < w; x++) { let n = 0; for (let y = 0; y < h; y++) if (gray[y * w + x] < 96) n++; if (n > 0.4 * h) cols.push(x) }
+  const ends = (a) => {
+    if (a.length < 2) return null
+    const runs = []
+    for (const v of a) (runs.length && v - runs.at(-1).at(-1) <= 1 ? runs.at(-1).push(v) : runs.push([v]))
+    if (runs.length < 2) return null
+    const mid = (run) => (run[0] + run.at(-1)) / 2
+    return [mid(runs[0]), mid(runs.at(-1))]
+  }
+  const xs = ends(cols), zs = ends(rows)
+  return xs && zs ? { w, h, x0: xs[0], x1: xs[1], z0: zs[0], z1: zs[1] } : null
+}
+
 export function parseCli(argv) {
   const flags = { site: 'demo', project: 'FAC', headed: false, restore: false, force: false, timeout: 90_000, auth: DEFAULT_AUTH }
   const actions = []
@@ -344,7 +475,7 @@ export function parseAction(s) {
     case 'office': {
       const up = arg.match(/^upload:(.+)@(\d+(?:\.\d+)?)$/)
       if (up) return { name, op: 'upload', file: up[1], width: up[2] }
-      if (!['open', 'setup', 'reset', 'fix', 'save', 'cancel'].includes(arg)) throw new Error(`office:open, office:setup, office:reset, office:upload:<file>@<width>, office:fix, office:save or office:cancel, got ${s}`)
+      if (!['open', 'setup', 'reset', 'fix', 'correct', 'save', 'cancel'].includes(arg)) throw new Error(`office:open, office:setup, office:reset, office:upload:<file>@<width>, office:fix, office:correct, office:save or office:cancel, got ${s}`)
       return { name, op: arg }
     }
     case 'room':
@@ -545,6 +676,7 @@ async function main() {
     while (Date.now() < until) {
       for (const f of page.frames()) if (await f.locator(selector).count().catch(() => 0)) return f
       await sleep(500)
+  let uploadedPlan = null // the picture office:upload traced (office:correct reads its answer file)
     }
     throw new Error(`nothing matching ${selector} in any frame after ${timeout} ms`)
   }
@@ -1384,6 +1516,7 @@ async function main() {
           return `office:upload: ${await traced.getAttribute('data-rooms')} rooms, ${await traced.getAttribute('data-doors')} doors traced from ${file.split('/').pop()} in ${seconds}s (unsaved draft): ${names}`
         }
         if (a.op === 'fix') {
+          uploadedPlan = file
           const draft = await app.evaluate(() => window.__officeMapDraft?.())
           const before = new Set(['l1-kitchen', 'l1-hall', 'l1-reception', 'l1-open', 'l1-harbour', 'l1-summit', 'l1-booths', 'l1-bath', 'l1-it', 'l1-open-office', 'l1-corridor', 'l1-bathrooms'])
           const pick = draft?.plan.rooms.find((r) => !before.has(r.id)) ?? draft?.plan.rooms[0]
@@ -1419,6 +1552,124 @@ async function main() {
           if (!hasSaved) {
             await app.getByRole('button', { name: /^(Close|Cancel)$/ }).click()
             await builder.waitFor({ state: 'detached', timeout: 15_000 })
+        if (a.op === 'correct') {
+          const draft = await app.evaluate(() => window.__officeMapDraft?.())
+          if (!draft) throw new Error('office:correct: no draft in the builder (office:upload first)')
+          const truthFile = uploadedPlan?.replace(/\.\w+$/, '.truth.json')
+          const truth = truthFile && existsSync(truthFile) ? JSON.parse(readFileSync(truthFile, 'utf8')) : null
+          let walls = null
+          if (truth && /\.(png|jpe?g)$/i.test(uploadedPlan)) {
+            const px = spawnSync('ffmpeg', ['-v', 'error', '-i', uploadedPlan, '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 26 })
+            if (px.status === 0) walls = planWalls(px.stdout, truth.width, truth.height)
+          }
+          const fix = truth ? planCorrection(draft, truth, walls) : null
+          const radio = app.getByRole('radio', { name: 'Rooms', exact: true })
+          if ((await radio.getAttribute('aria-checked')) !== 'true') await radio.click()
+          const fields = app.locator('[data-testid="builder-room"]')
+          const m2 = (v) => String(Math.round(v * 100) / 100)
+          const box4 = (q) => `(${[q.x0, q.z0, q.x1, q.z1].map(m2).join(',')})`
+          if (fix?.steps) {
+            const grid = app.locator('[data-testid="builder-grid"]')
+            const at = async (x, z) => {
+              const box = await grid.boundingBox()
+              const s = Number(await grid.getAttribute('data-px-per-m'))
+              return { x: box.x + Number(await grid.getAttribute('data-origin-x')) + x * s, y: box.y + Number(await grid.getAttribute('data-origin-y')) + z * s }
+            }
+            const now = async () => (await app.evaluate((id) => window.__officeMapDraft?.().plan.rooms.find((r) => r.id === id), fix.room.id)) ?? null
+            // one eased glide with the button held: its steps ride the take's frames, each small enough that the drawn
+            // pointer follows at once (no glide of its own), so the room and the pointer move together
+            let here = null // where the pointer is
+            const drag = async (p0, p1, ms = 900) => {
+              const ease = (k) => 0.5 - Math.cos(Math.PI * k) / 2
+              // the drawn pointer glides to the press first (it measures each move from where it is drawn: a press
+              // before it arrives would keep restarting its glide, and it would trail the room)
+              if (!here || Math.hypot(here.x - p0.x, here.y - p0.y) > 3) { await page.mouse.move(p0.x, p0.y); await beat(720) }
+              const n = Math.max(2, Math.round(ms / 33.34), Math.ceil((Math.hypot(p1.x - p0.x, p1.y - p0.y) * Math.PI) / 2 / 18))
+              const to = (k) => page.mouse.move(p0.x + (p1.x - p0.x) * ease(k), p0.y + (p1.y - p0.y) * ease(k))
+              await page.mouse.move(p0.x, p0.y)
+              await page.mouse.down()
+              if (rec && !rec.done) {
+                rec.presses?.push(rec.i) // the frame of the press, for take.json
+                let i = 0
+                await new Promise((go) => {
+                  const h = async () => {
+                    await to(++i / n)
+                    if (i >= n) { rec.hooks.splice(rec.hooks.indexOf(h), 1); go() }
+                  }
+                  rec.hooks.push(h)
+                  rec.waiters.push({ at: Infinity, go }) // the take ended first
+                })
+              } else for (let i = 1; i <= n; i++) { await to(i / n); await sleep(30) }
+              await page.mouse.up()
+              here = p1
+              await beat(300)
+            }
+            const same = (q, w) => q && ['x0', 'z0', 'x1', 'z1'].every((k) => Math.abs(q[k] - w[k]) < 0.01)
+            const run = async (steps) => {
+              for (const st of steps) {
+                const cur = await now()
+                if (st.op === 'move') {
+                  const p0 = await at((cur.x0 + cur.x1) / 2, (cur.z0 + cur.z1) / 2)
+                  const p1 = await at((cur.x0 + cur.x1) / 2 + st.rect.x0 - cur.x0, (cur.z0 + cur.z1) / 2 + st.rect.z0 - cur.z0)
+                  await drag(p0, p1)
+                } else {
+                  // the far edge's handle: the pointer goes to it first, as to a click
+                  const h = await app.locator(`[data-edge="${st.op}"] .b-handle`).first().boundingBox()
+                  if (!h) throw new Error(`office:correct: no ${st.op} handle on ${fix.room.name}`)
+                  const p0 = { x: h.x + h.width / 2, y: h.y + h.height / 2 }
+                  const isX = st.op[0] === 'x'
+                  const e = await at(isX ? st.rect[st.op] : 0, isX ? 0 : st.rect[st.op])
+                  await drag(p0, isX ? { x: e.x, y: p0.y } : { x: p0.x, y: e.y })
+                }
+                const got = await now()
+                if (!same(got, st.rect)) {
+                  const hint = (await app.locator('.b-hint').textContent().catch(() => '')).trim()
+                  return `the builder kept ${got ? box4(got) : 'nothing'} for ${st.op} to ${box4(st.rect)}: ${hint}`
+                }
+              }
+              return null
+            }
+            const rect = app.locator(`[data-room-id="${fix.room.id}"] .b-room-rect`)
+            await rect.click()
+            const rb = await rect.boundingBox()
+            here = rb && { x: rb.x + rb.width / 2, y: rb.y + rb.height / 2 } // a click lands in the middle
+            await fields.waitFor({ timeout: 5000 })
+            await beat(600) // the app's selection handles show
+            let refused = await run(fix.steps)
+            let plan = fix
+            if (refused) {
+              // refused (an overlap the plan didn't see): one grid step smaller on every side, from where it is now, once
+              const d2 = await app.evaluate(() => window.__officeMapDraft?.())
+              const t = plan.truth, g = 0.5
+              const smaller = { ...t, x0: t.x0 + g, z0: t.z0 + g, x1: t.x1 - g, z1: t.z1 - g }
+              plan = planCorrection(d2, { ...truth, rooms: truth.rooms.map((x) => (x === t ? smaller : x)) }, walls)
+              if (!plan?.steps || plan.room.id !== fix.room.id) throw new Error(`office:correct: ${refused}, and no smaller spot fits`)
+              refused = await run(plan.steps)
+              if (refused) throw new Error(`office:correct: ${refused} (twice)`)
+            }
+            const end = await now()
+            const t = fix.truth
+            const W = draft.plan.planW, D = draft.plan.planD
+            const errTo = Math.hypot((end.x0 + end.x1) / 2 / W - (t.x0 + t.x1) / 2 / truth.planW, (end.z0 + end.z1) / 2 / D - (t.z0 + t.z1) / 2 / truth.planD)
+            await sleep(400)
+            return `office:correct: moved ${fix.room.name} from ${box4(fix.from)} to ${box4(end)} m; centre error ${fix.err.toFixed(2)} -> ${errTo.toFixed(2)} (${plan.steps.map((s) => (s.op === 'move' ? 'drag' : `${s.op} edge`)).join(', ')}; target by the ${fix.mapped}; draft ${m2(W)} x ${m2(D)} m)`
+          }
+          // the trace was right (or there is no answer file, or no spot fits): office:fix's rename, typed on camera
+          const before = new Set(['l1-kitchen', 'l1-hall', 'l1-reception', 'l1-open', 'l1-harbour', 'l1-summit', 'l1-booths', 'l1-bath', 'l1-it', 'l1-open-office', 'l1-corridor', 'l1-bathrooms'])
+          const pick = draft.plan.rooms.find((r) => !before.has(r.id)) ?? draft.plan.rooms[0]
+          if (!pick) throw new Error('no room on the draft to fix')
+          await app.locator(`[data-room-id="${pick.id}"] .b-room-rect`).click()
+          await fields.waitFor({ timeout: 5000 })
+          const name = fields.getByLabel('Name', { exact: true })
+          await name.click()
+          await beat(900) // the old name, held
+          await page.keyboard.press('ControlOrMeta+A')
+          await typeSlowly('Training room')
+          await fields.getByLabel('Kind of room', { exact: true }).selectOption('library')
+          await sleep(800)
+          const why = !truth ? 'no answer file' : fix ? `no spot fits ${fix.room.name}` : 'trace right'
+          return `office:correct: ${why}, renamed ${pick.name} to Training room (${await fields.getAttribute('data-room')})`
+        }
             return 'office:reset: no saved plan, the sample office already shows'
           }
           await app.getByRole('button', { name: 'Reset to sample', exact: true }).click()
