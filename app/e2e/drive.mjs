@@ -114,6 +114,7 @@
 // 420-620 ms onto each target, emails and site names are blanked as they appear, live waits are jump cuts) and:
 //   hover:<testid> / hover:text:<words> move the pointer onto it and rest. Reads only
 //   rest:<x>,<y>            park the pointer at fractions of the window (clear of avatars and people fields)
+//   rest:by:<testid>        park it just left of that element (a button shown, not pressed: the help center's Send)
 //   type:<testid>=<words>   click a field (Jira's own test ids too) and type a key at a time. Reads only on Jira's filters
 //   cursor:hide / cursor:show   the drawn pointer, for a take with no hand in it (the orbit)
 //   repeat:close            tuck the Repeat problems list back to its pill
@@ -290,7 +291,6 @@ export const TEST_OFFICE = {
   doors: [[5, 2], [12.5, 10], [5, 5], [7, 6]],
 }
 
-/** Split argv into flags and actions. Exported for the unit check. */
 /**
  * office:correct's plan, worked out before anything moves on camera (exported for the unit check).
  * A traced room is matched to the answer file's room by name ("&" and "and" alike, any case); centres are compared in
@@ -417,6 +417,7 @@ export function planWalls(gray, w, h) {
   return xs && zs ? { w, h, x0: xs[0], x1: xs[1], z0: zs[0], z1: zs[1] } : null
 }
 
+/** Split argv into flags and actions. Exported for the unit check. */
 export function parseCli(argv) {
   const flags = { site: 'demo', project: 'FAC', headed: false, restore: false, force: false, timeout: 90_000, auth: DEFAULT_AUTH }
   const actions = []
@@ -434,7 +435,7 @@ export function parseCli(argv) {
       const [k, inline] = a.slice(2).split('=', 2)
       if (!['site', 'project', 'timeout', 'auth', 'url', 'width', 'height', 'dpr', 'fps'].includes(k)) throw new Error(`unknown flag ${a}`)
       flags[k] = inline ?? argv[++i]
-    } else actions.push(parseAction(a))
+    } else actions.push({ ...parseAction(a), raw: a })
   }
   flags.timeout = Number(flags.timeout)
   return { flags, actions }
@@ -572,8 +573,9 @@ export function parseAction(s) {
       if (!/^[\w.-]+(\[[\w-]+="[^"]*"\])?$/.test(arg)) throw new Error(`hover:<testid>[ [attr="value"] ] or hover:text:<words>, got ${s}`)
       return { name, testid: arg }
     case 'rest': {
+      if (/^by:[\w.-]+$/.test(arg)) return { name, by: arg.slice(3) }
       const m = arg.match(/^(0?\.\d+|1|0),(0?\.\d+|1|0)$/)
-      if (!m) throw new Error(`rest:<x>,<y> (fractions of the window), got ${s}`)
+      if (!m) throw new Error(`rest:<x>,<y> (fractions of the window) or rest:by:<testid>, got ${s}`)
       return { name, x: Number(m[1]), y: Number(m[2]) }
     }
     case 'type': {
@@ -597,6 +599,12 @@ export function parseAction(s) {
       if (arg !== 'raised') throw new Error(`issue:raised, got ${s}`)
       return { name }
     case 'notewait': return { name }
+    case 'resolved':
+      if (arg !== 'on' && arg !== 'off') throw new Error(`resolved:on or resolved:off, got ${s}`)
+      return { name, on: arg === 'on' }
+    case 'details':
+      if (arg !== 'fold') throw new Error(`details:fold, got ${s}`)
+      return { name }
     case 'rovo': {
       if (arg === 'open') return { name, op: 'open' }
       const m = arg.match(/^ask:(.+)$/)
@@ -668,6 +676,7 @@ async function main() {
   const toRestore = [] // [key, saved officeMap.location], put back when the run ends
   let note = null // { id, room, key }: the room note this session saved with note:make, until note:remove
   let officeSaved = false // office:setup saved a plan in this session, and office:reset hasn't removed it yet
+  let uploadedPlan = null // the picture office:upload traced (office:correct reads its answer file)
 
   // (while a loop records, the fixed waits inside an action are only pacing: halved, so a take isn't mostly waiting)
   const sleep = (ms) => page.waitForTimeout(rec && !rec.done ? ms * 0.5 : ms)
@@ -676,7 +685,6 @@ async function main() {
     while (Date.now() < until) {
       for (const f of page.frames()) if (await f.locator(selector).count().catch(() => 0)) return f
       await sleep(500)
-  let uploadedPlan = null // the picture office:upload traced (office:correct reads its answer file)
     }
     throw new Error(`nothing matching ${selector} in any frame after ${timeout} ms`)
   }
@@ -867,6 +875,15 @@ async function main() {
   }
   async function clickRoom(room, banner) {
     const canvas = app.locator('canvas').first()
+    // the camera may still be flying (Place on map reframes the map): wait, in the page's time, until the room's middle
+    // stays put on screen. A 4K take shoots few frames per real second, so a real-time wait isn't enough there
+    const at = () => app.evaluate((r) => window.__officeMapScreenPoint?.(r, 0.5, 0.5), room)
+    for (let i = 0, was = await at(); i < 40; i++) {
+      await beat(250)
+      const now = await at()
+      if (was && now && Math.hypot(now.x - was.x, now.y - was.y) < 1.5) break
+      was = now
+    }
     for (const [fx, fz] of [[0.5, 0.5], [0.35, 0.6], [0.6, 0.4], [0.25, 0.3]]) {
       const pt = await app.evaluate(([r, a, b]) => window.__officeMapScreenPoint?.(r, a, b), [room, fx, fz])
       if (!pt) throw new Error(`no screen point for ${room} (unknown room, or the map has no probe)`)
@@ -1000,6 +1017,7 @@ async function main() {
         const rows = await app.locator('.queue li').evaluateAll((lis) => lis.map((li) => [
           li.getAttribute('data-key'), li.getAttribute('data-pin'), li.querySelector('.where')?.textContent.trim(),
           li.querySelector('.sample-tag') ? 'sample' : 'real', li.querySelector('button.place')?.textContent.trim() ?? '',
+          li.querySelector('.summary')?.textContent.trim() ?? '',
         ].join('\t')))
         return `list: ${rows.length} rows\n${rows.join('\n')}`
       }
@@ -1055,6 +1073,10 @@ async function main() {
         await showList()
         await app.waitForFunction((k) => document.querySelector(`.queue li[data-key="${k}"]`)?.getAttribute('data-pin') === 'placed', a.key, { timeout: 20_000 })
         const after = (await row.locator('.where').textContent()).trim()
+        // the room panel the app opens on the new spot says which room took the pin: a click that landed in the room
+        // next door fails the take (the pin is a sample request's, and goes with the next sample reload)
+        const landed = await app.locator('[data-testid="room-panel"]').first().getAttribute('data-room', { timeout: 3000 }).catch(() => null)
+        if (landed && landed !== a.room) throw new Error(`place: ${a.key} landed in ${landed} ("${after}"), not ${a.room}`)
         return `WROTE ${a.key} officeMap.location: "${before}" -> "${after}" (undo: DELETE /rest/api/3/issue/${a.key}/properties/officeMap.location)`
       }
       case 'sample': {
@@ -1494,6 +1516,7 @@ async function main() {
           await app.getByTestId('upload-thumb').waitFor({ timeout: 30_000 })
           await app.getByLabel('Building width in metres', { exact: true }).fill(a.width)
           await app.getByLabel('Building depth in metres', { exact: true }).fill('')
+          uploadedPlan = file
           const t0 = Date.now()
           await dialog.getByRole('button', { name: 'Trace rooms', exact: true }).click()
           const traced = app.locator('[data-testid="builder-traced"]')
@@ -1516,7 +1539,6 @@ async function main() {
           return `office:upload: ${await traced.getAttribute('data-rooms')} rooms, ${await traced.getAttribute('data-doors')} doors traced from ${file.split('/').pop()} in ${seconds}s (unsaved draft): ${names}`
         }
         if (a.op === 'fix') {
-          uploadedPlan = file
           const draft = await app.evaluate(() => window.__officeMapDraft?.())
           const before = new Set(['l1-kitchen', 'l1-hall', 'l1-reception', 'l1-open', 'l1-harbour', 'l1-summit', 'l1-booths', 'l1-bath', 'l1-it', 'l1-open-office', 'l1-corridor', 'l1-bathrooms'])
           const pick = draft?.plan.rooms.find((r) => !before.has(r.id)) ?? draft?.plan.rooms[0]
@@ -1530,28 +1552,6 @@ async function main() {
           await sleep(800)
           return `office:fix: ${pick.name} (${pick.id}) is now "Training room" (${await fields.getAttribute('data-room')}), a quiet room`
         }
-        if (a.op === 'cancel') {
-          await app.getByRole('button', { name: /^(Close|Cancel)$/ }).first().click()
-          await builder.waitFor({ state: 'detached', timeout: 15_000 })
-          return 'office:cancel: builder closed, nothing saved'
-        }
-        if (a.op === 'save') {
-          const rooms = await builder.getAttribute('data-rooms')
-          await app.getByRole('button', { name: 'Save office', exact: true }).click()
-          const ask = app.locator('[data-testid="builder-confirm"][data-kind="save"]')
-          const closed = app.locator('.app[data-office="saved"]')
-          await Promise.race([ask.waitFor({ timeout: 20_000 }), closed.waitFor({ timeout: 20_000 })]).catch(() => {})
-          if (await ask.count()) await ask.getByRole('button', { name: 'Save anyway', exact: true }).click()
-          await closed.waitFor({ timeout: 30_000 })
-          officeSaved = true
-          await app.locator('[data-testid="data-source"][data-source="jira"]').waitFor({ timeout }).catch(() => {})
-          await sleep(3000)
-          return `WROTE office:save: saved the office plan (${rooms} rooms); the map shows ${await app.locator('.app').getAttribute('data-office-rooms')} rooms`
-        }
-        if (a.op === 'reset') {
-          if (!hasSaved) {
-            await app.getByRole('button', { name: /^(Close|Cancel)$/ }).click()
-            await builder.waitFor({ state: 'detached', timeout: 15_000 })
         if (a.op === 'correct') {
           const draft = await app.evaluate(() => window.__officeMapDraft?.())
           if (!draft) throw new Error('office:correct: no draft in the builder (office:upload first)')
@@ -1670,6 +1670,28 @@ async function main() {
           const why = !truth ? 'no answer file' : fix ? `no spot fits ${fix.room.name}` : 'trace right'
           return `office:correct: ${why}, renamed ${pick.name} to Training room (${await fields.getAttribute('data-room')})`
         }
+        if (a.op === 'cancel') {
+          await app.getByRole('button', { name: /^(Close|Cancel)$/ }).first().click()
+          await builder.waitFor({ state: 'detached', timeout: 15_000 })
+          return 'office:cancel: builder closed, nothing saved'
+        }
+        if (a.op === 'save') {
+          const rooms = await builder.getAttribute('data-rooms')
+          await app.getByRole('button', { name: 'Save office', exact: true }).click()
+          const ask = app.locator('[data-testid="builder-confirm"][data-kind="save"]')
+          const closed = app.locator('.app[data-office="saved"]')
+          await Promise.race([ask.waitFor({ timeout: 20_000 }), closed.waitFor({ timeout: 20_000 })]).catch(() => {})
+          if (await ask.count()) await ask.getByRole('button', { name: 'Save anyway', exact: true }).click()
+          await closed.waitFor({ timeout: 30_000 })
+          officeSaved = true
+          await app.locator('[data-testid="data-source"][data-source="jira"]').waitFor({ timeout }).catch(() => {})
+          await sleep(3000)
+          return `WROTE office:save: saved the office plan (${rooms} rooms); the map shows ${await app.locator('.app').getAttribute('data-office-rooms')} rooms`
+        }
+        if (a.op === 'reset') {
+          if (!hasSaved) {
+            await app.getByRole('button', { name: /^(Close|Cancel)$/ }).click()
+            await builder.waitFor({ state: 'detached', timeout: 15_000 })
             return 'office:reset: no saved plan, the sample office already shows'
           }
           await app.getByRole('button', { name: 'Reset to sample', exact: true }).click()
@@ -1773,6 +1795,17 @@ async function main() {
       }
       case 'rest': {
         const vp = page.viewportSize()
+        if (a.by) {
+          // beside a button, never on it: the pointer's tip 56 px left of its left edge, level with its middle (the
+          // help center's Send: shown, not pressed)
+          const f = await frameWith(`[data-testid="${a.by}"]`)
+          const b = await f.locator(`[data-testid="${a.by}"]`).first().boundingBox()
+          if (!b) throw new Error(`rest:by:${a.by}: not on screen`)
+          rested = [Math.max(8, b.x - 56), b.y + b.height / 2]
+          await page.mouse.move(...rested)
+          await beat(720)
+          return `rest: pointer beside ${a.by} (at ${Math.round(rested[0])}, ${Math.round(rested[1])} of ${vp.width} x ${vp.height}; it sits at ${Math.round(b.x)}, ${Math.round(b.y)})`
+        }
         rested = [vp.width * a.x, vp.height * a.y]
         await page.mouse.move(...rested)
         await beat(720)
@@ -1859,6 +1892,7 @@ async function main() {
         await page.goto(`${queue}/${held.key}`, { waitUntil: 'domcontentloaded', timeout })
         checkLogin()
         await page.getByText(/Add internal note/).first().waitFor({ timeout: 60_000 })
+        await page.getByRole('button', { name: 'Only necessary' }).click({ timeout: 1500 }).then(() => sleep(800), () => {}) // cookie banner
         await sleep(2500)
         where = 'issue'
         return `issue: ${held.key} open`
@@ -1877,11 +1911,17 @@ async function main() {
             if (!by) await page.waitForTimeout(3000)
           }
           if (!by) throw new Error(`notewait: no note from Automation on ${held.key} after 6 minutes (comments by: ${seen.join(', ') || 'nobody'})`)
-          await page.reload({ waitUntil: 'domcontentloaded' })
           const n = page.getByText(by, { exact: true }).last()
-          await n.waitFor({ timeout: 60_000 })
-          await n.scrollIntoViewIfNeeded()
-          await page.mouse.wheel(0, 480) // the whole note in view, not just its author
+          // a note Jira already shows needs no reload (a reload brings back the cookie banner and Jira's own folds)
+          if (!(await n.isVisible().catch(() => false))) {
+            await page.reload({ waitUntil: 'domcontentloaded' })
+            await page.getByRole('button', { name: 'Only necessary' }).click({ timeout: 4000 }).then(() => page.waitForTimeout(800), () => {})
+            await n.waitFor({ timeout: 60_000 })
+          }
+          // the whole note in view, scrolled no further than that (the title stays on screen when both fit)
+          const box = await n.boundingBox()
+          const vh = page.viewportSize().height
+          if (box && box.y + 140 > vh) await page.mouse.wheel(0, box.y + 160 - vh)
           await page.waitForTimeout(2500)
           return by
         })
@@ -2052,7 +2092,7 @@ async function main() {
           await page.clock.pauseAt(new Date(Date.now() + 250))
           await page.clock.fastForward(Math.ceil(was) + 1500)
         }
-        rec = { t: 0, i: 0, waiters: [], hooks: [], jumps: [], pause: null, slow: null, done: false }
+        rec = { t: 0, i: 0, waiters: [], hooks: [], jumps: [], marks: [], presses: [], pause: null, slow: null, done: false }
         const mine = rec
         // the pointer starts on clear ground (the lower right of the frame), not on whatever the last step clicked; a video
         // take starts where rest: parked it (clear of avatars and people fields)
@@ -2067,6 +2107,7 @@ async function main() {
             if (rec && !rec.done) {
               await this.hover({ ...(opts.position ? { position: opts.position } : {}), timeout: opts.timeout ?? 15_000 }).catch(() => {})
               await beat(video ? 720 : 380) // a video take: the glide (up to 620 ms), then a breath before the press
+              rec?.presses.push(rec.i) // the frame of the press, for take.json
             }
             return click.call(this, opts)
           }
@@ -2095,7 +2136,7 @@ async function main() {
             await page.clock.resume().catch(() => {})
             await cdp.detach().catch(() => {})
           }
-          writeFileSync(join(a.dir, 'take.json'), JSON.stringify({ step: STEP, frames: total, width: clip.width, height: clip.height, dpr: Number(flags.dpr ?? 1), jumps: mine.jumps }))
+          writeFileSync(join(a.dir, 'take.json'), JSON.stringify({ step: STEP, frames: total, width: clip.width, height: clip.height, dpr: Number(flags.dpr ?? 1), jumps: mine.jumps, marks: mine.marks, presses: mine.presses }))
           return `loop: ${total} frames in ${a.dir} (${((Date.now() - t0) / total).toFixed(0)} ms a frame)${said}`
         })()
         filming.catch(() => {})
@@ -2182,6 +2223,31 @@ async function main() {
           .catch(() => page.getByText(a.text, { exact: true }).first().click({ timeout: 10_000 }))
         await sleep(1500)
         return `tap: "${a.text}"`
+      case 'resolved': {
+        // the map bar's "Show resolved" (a view setting in the page: nothing is saved anywhere)
+        await needQueue()
+        const box = app.locator('.history-toggle input')
+        await box.waitFor({ state: 'attached', timeout: 10_000 })
+        if ((await box.isChecked()) !== a.on) {
+          await app.locator('.history-toggle').click()
+          await app.waitForFunction((on) => document.querySelector('.history-toggle input')?.checked === on, a.on, { timeout: 10_000 })
+          await sleep(1200)
+        }
+        return `resolved: Show resolved ${a.on ? 'on' : 'off'}`
+      }
+      case 'details': {
+        // a request's issue view: fold Jira's own "Summary" (the AI summary) and "Key details" sections with their
+        // chevrons, so the title and the comments sit close together. Only how this browser shows the page: reads only
+        const folded = []
+        for (const [id, label] of [['JSM_AI_SUMMARY_PANEL_SERVICEDESK', 'Summary'], ['DESCRIPTION', 'Key details']]) {
+          const t = page.locator(`[data-testid="issue.views.common.collapsible-section.${id}.toggle"]`).first()
+          if (!(await t.count()) || (await t.getAttribute('aria-expanded')) !== 'true') continue
+          await t.click({ timeout: 10_000 })
+          await sleep(700)
+          folded.push(label)
+        }
+        return `details: folded ${folded.length ? folded.join(' and ') : 'nothing (none open)'}`
+      }
       case 'panel': {
         const close = app.locator('[data-testid="room-panel"] button.close')
         if (await close.count()) { await close.click(); await sleep(600) }
@@ -2233,7 +2299,11 @@ async function main() {
   let code = 0
   for (const a of actions) {
     try {
-      console.log(`ok   ${await run(a)}`)
+      // a take: each action's first and last frame go into take.json's marks, for the camera and the report
+      const mark = rec && !rec.done ? { act: a.raw, from: rec.i } : null
+      const said = await run(a)
+      if (mark && rec && !rec.done) rec.marks.push({ ...mark, to: rec.i })
+      console.log(`ok   ${said}`)
       if (filming && !rec && a.name !== 'film') { const f = filming; filming = null; console.log(`ok   ${await f}`) }
     } catch (e) {
       console.error(`FAIL ${a.name}: ${e.message.split('\n')[0]}`)

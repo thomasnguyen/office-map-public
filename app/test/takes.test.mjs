@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parseAction, parseCli } from '../e2e/drive.mjs'
-import { parseTakesCli, takeArgs, VIDEO } from '../e2e/takes.mjs'
+import { keysFromList, parseTakesCli, takeArgs, VIDEO } from '../e2e/takes.mjs'
 
 test('the video actions parse', () => {
   assert.deepEqual(parseAction('hover:text:Something_smells_burnt'), { name: 'hover', text: 'Something smells burnt' })
@@ -40,4 +40,10 @@ test('every take in shots.json parses', () => {
   const { takes } = JSON.parse(readFileSync(new URL('../e2e/shots.json', import.meta.url), 'utf8'))
   assert.ok(takes.length >= 14)
   for (const t of takes) for (const a of [...(t.steps ?? []), ...(t.acts ?? [])]) assert.doesNotThrow(() => parseAction(a), `${t.id}: ${a}`)
+})
+
+test("the session's keys come from the queue list's summary column", () => {
+  const out = 'ok   queue page: Sample office\nok   list: 3 rows\nFAC-9\tnone\tNo location yet\tsample\tPlace on map\tSample: Something smells burnt near the printers\nFAC-7\tplaced\tLevel 1 · Kitchen\tsample\t\tSample: Kitchen tap drips all night\nFAC-1\tplaced\tx\treal\t\tOther'
+  assert.deepEqual(keysFromList(out), { printers: 'FAC-9', tap: 'FAC-7' })
+  assert.throws(() => keysFromList('ok   list: 0 rows'), /no "Something smells burnt/)
 })

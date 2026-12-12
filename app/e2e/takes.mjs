@@ -8,12 +8,17 @@
 // (--scale 2: masters for the polish pass's camera, docs/local/video/polish/camera.mjs: the same window at 2.2 device
 //  pixels per CSS pixel, 3840 x 2160, into takes/4k/<id>.mp4, so a push-in stays sharp. The 1080p takes are left alone)
 //
+// A contract shot with "from" (repeat-list, pipe-reveal, ...) is cut from another shot's take and is not filmed itself;
+// a take that feeds several shots sets its own "ms". take.json beside a master has "marks" (each action's first and
+// last frame) and "presses" (the frame of every click), for the camera.
 // Writes docs/local/video/takes/<id>.mp4 (1920 x 1080, 30 fps, H.264, no audio) and takes/sheets/<id>.jpg (four
 // frames across the take, to look at). The session, around all the takes:
 //   1. the env lock (refreshed before each take: a lock older than 15 minutes counts as abandoned)
 //   2. census of the demo site before; the real (non-sample) requests must be the same after
 //   3. with any take that writes ("writes": true), the sample office is reloaded first (Remove sample requests, Load
-//      sample office), so Place on map, Add me and Resolve find their requests as the script needs them
+//      sample office), so Place on map, Add me and Resolve find their requests as the script needs them; then the keys
+//      of the printers and tap requests go to <VIDEO_DIR>/anim/keys.json ({"printers":"FAC-…","tap":"FAC-…"}) for the
+//      scenes that print one (the closing reload makes new keys, so only takes filmed in this session agree with it)
 //   4. after: the room notes the takes kept are deleted, and the sample office is reloaded again, so the site ends as
 //      it started (the sample office loaded, as it was before the shoot), then the census, then the lock goes
 // Writes only to sample things: Sample: requests, the sample office, the app's saved office plan (Reset to sample after).
@@ -104,10 +109,28 @@ function realKeys(file) {
   return c.project.filter((i) => !sample.has(i.key) && !/^Sample:/.test(i.summary)).map((i) => `${i.key}|${i.summary}|${i.status}`).sort()
 }
 
+/** the sample requests the scenes print a key for, by summary, from drive.mjs's list (key ... summary, tab separated) */
+export const KEY_ROWS = { printers: 'Something smells burnt near the printers', tap: 'Kitchen tap drips all night' }
+export function keysFromList(out) {
+  const keys = {}
+  for (const [name, words] of Object.entries(KEY_ROWS)) {
+    const row = out.split('\n').map((l) => l.trim().split('\t')).find((c) => /^[A-Z]+-\d+$/.test(c[0]) && c.at(-1).includes(words))
+    if (!row) throw new Error(`no "${words}" row in the queue list`)
+    keys[name] = row[0]
+  }
+  return keys
+}
+async function sessionKeys() {
+  const r = await drive(['--site', 'demo', 'queue', 'list'])
+  if (r.code !== 0) throw new Error('could not list the queue for anim/keys.json')
+  return keysFromList(r.out)
+}
+
 async function main() {
   const o = parseTakesCli(process.argv.slice(2))
   const contract = JSON.parse(readFileSync(CONTRACT, 'utf8'))
-  const screen = Object.values(contract.beats).flat().filter((s) => s.type === 'screen')
+  // a shot with "from" is cut from another shot's take (repeat-list from repeat-pipe, ...): it has no take of its own
+  const screen = Object.values(contract.beats).flat().filter((s) => s.type === 'screen' && !s.from)
   const { takes } = JSON.parse(readFileSync(join(here, 'shots.json'), 'utf8'))
   const byId = new Map(takes.map((t) => [t.id, t]))
   const missing = screen.filter((s) => !byId.has(s.id)).map((s) => s.id)
@@ -127,8 +150,17 @@ async function main() {
     if ((await census('before')).code !== 0) throw new Error('census before failed')
     if (writes && o.reset) {
       lock('take')
-      const r = await drive(['--site', 'demo', 'queue', 'sample:remove', 'sample:load'])
+      // a second try when the first fails (Load sample office can come back "Failed to fetch" with the requests made:
+      // the retry removes them and loads again)
+      let r = await drive(['--site', 'demo', 'queue', 'sample:remove', 'sample:load'])
+      if (r.code !== 0) { lock('take'); r = await drive(['--site', 'demo', 'queue', 'sample:remove', 'sample:load']) }
       if (r.code !== 0) throw new Error('could not reload the sample office')
+      // this session's request keys, for the scenes that print one (anim/keys.json): the closing reload makes new ones,
+      // so they are read here, inside the session, and every take filmed after agrees with them
+      const keys = await sessionKeys()
+      mkdirSync(join(VIDEO_ROOT, 'anim'), { recursive: true })
+      writeFileSync(join(VIDEO_ROOT, 'anim/keys.json'), JSON.stringify(keys) + '\n')
+      console.log(`ok   anim/keys.json: printers ${keys.printers}, tap ${keys.tap}`)
     }
     for (const t of mine) {
       lock('take') // refresh: a take can run for many minutes
@@ -167,7 +199,7 @@ async function main() {
     lock('release')
     if (!o.keep) for (const t of mine) rmSync(join(WORK, t.id), { recursive: true, force: true })
   }
-  console.log(`${failed ? 'FAIL' : 'ok  '} ${mine.length - failed}/${mine.length} takes in ${((Date.now() - t0) / 60000).toFixed(1)} min -> docs/local/video/takes/${o.scale === 1 ? '' : outDir(o.scale).split('/').pop() + '/'}`)
+  console.log(`${failed ? 'FAIL' : 'ok  '} ${mine.length - failed}/${mine.length} takes in ${((Date.now() - t0) / 60000).toFixed(1)} min -> ${OUT.slice(root.length + 1)}/${o.scale === 1 ? '' : outDir(o.scale).split('/').pop() + '/'}`)
   process.exit(failed ? 1 : 0)
 }
 
