@@ -24,8 +24,10 @@ import { fileURLToPath } from 'node:url'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const root = resolve(here, '../..')
-const OUT = join(root, 'docs/local/video/takes')
-const CONTRACT = join(root, 'docs/local/video/shots.json')
+// VIDEO_DIR picks the video workspace (default docs/local/video), e.g. VIDEO_DIR=docs/local/video-astra
+const VIDEO_ROOT = join(root, process.env.VIDEO_DIR || 'docs/local/video')
+const OUT = join(VIDEO_ROOT, 'takes')
+const CONTRACT = join(VIDEO_ROOT, 'shots.json')
 const WORK = join(root, 'app/.loops/takes') // the frames; gitignored, removed unless --keep
 const LOCK = 'takes'
 const FPS = 30
