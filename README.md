@@ -179,11 +179,10 @@ The **Office Map guide** macro puts the live map on a Confluence page with Known
 
 ### 7. Your own office
 
-**Next.** Today the app draws one sample office, two floors, defined in the code (`app/static/office-map/src/data/office.ts`). A room builder, where an admin draws their own floors and rooms, is being built now ([brief 19](factory/briefs/19-room-builder.md)) and isn't merged.
+The app starts on a sample office with two floors. Under **Set up your office**, an admin draws their own floors and rooms in the room builder ([brief 19](factory/briefs/19-room-builder.md)), or uploads a picture of a floor plan and checks the rooms a vision model traces from it before saving ([brief 20](factory/briefs/20-plan-upload.md)).
 
 ![On the public preview: Set up your office, Upload a floor plan, Trace rooms, and the sample floor plan picture comes back as a draft of rooms with their sizes, to check before saving. The preview replays a recorded tracing; no model runs there.](docs/readme/floor-plan-traced.avif)
 
-<!-- Brief 19 (room builder) slots in here when it merges: replace the "Next" paragraph with what shipped, and add its demo-site shots (the builder grid with the 3D preview, then the drawn office on the queue page). Also remove "Your own floor plan" from What's next. -->
 
 ## How it was built
 
@@ -191,16 +190,16 @@ Office Map was built by an overnight factory of agents, one brief at a time. The
 
 | What | Count | Where |
 |---|---|---|
-| Briefs | 24 one-page briefs, each ending in "Done when" lines | [`factory/briefs`](factory/briefs) |
-| Roadmap | 20 done (18 lanes merged by the factory, 2 owner rows), 3 running, 1 queued | [`factory/roadmap.md`](factory/roadmap.md) |
+| Briefs | 45 one-page briefs, each ending in "Done when" lines | [`factory/briefs`](factory/briefs) |
+| Roadmap | 46 rows done | [`factory/roadmap.md`](factory/roadmap.md) |
 | Models | 5: Claude Opus 5.5, Sonnet 5.5, Fable 5.2 and Haiku 5.5, and Astra (gpt-6-astra) on OpenAI | [`factory/lib.mjs`](factory/lib.mjs) |
 | Two-family review rounds | 8, on 5 briefs, with 4 split votes settled by Fable | review notes in [`factory/briefs`](factory/briefs) |
 | Scripted gate | 10 checks per lane, 8 of them blocking: install, typecheck, build, `forge lint`, unit tests, deploy, the real-site judge path and the help center panel | [`factory/checks.json`](factory/checks.json) |
-| Unit tests | 90, all passing in the last merged lane's gate run | [`app/test`](app/test) |
-| Browser scripts | 13, from the judge path on the real site to the census that counts real requests before and after | [`app/e2e`](app/e2e) |
-| Proof | 19 reports and 217 screenshots | [`app/proof`](app/proof) |
+| Unit tests | 222, all passing | [`app/test`](app/test) |
+| Browser scripts | 26, from the judge path on the real site to the census that counts real requests before and after | [`app/e2e`](app/e2e) |
+| Proof | 42 reports and 956 screenshots | [`app/proof`](app/proof) |
 
-<!-- Counts as of 2026-12-04 14:40 UTC, after brief 21 merged, with briefs 19 and 22 still running. Recount after they merge: the commands are in app/proof/23-REPORT.md and FOR-REVIEWERS.md. -->
+<!-- Counts as of 2026-12-18. Recount: the commands are in app/proof/23-REPORT.md and FOR-REVIEWERS.md. -->
 
 How a change gets proven:
 
@@ -231,7 +230,6 @@ The **Lead** (Claude Opus) writes the briefs and builds the hard ones. **Builder
 
 Then:
 
-- **Your own floor plan.** The room builder ([brief 19](factory/briefs/19-room-builder.md)), then uploading a floor-plan picture for a model to trace ([brief 20](factory/briefs/20-plan-upload.md), queued).
 - **Pricing, planned, not live.** Per JSM agent, not per Jira user. A company with 500 Jira users and 3 JSM agents, all in facilities, pays for 3 seats; if IT agents work in JSM on the same site, they count too. Atlassian lets apps that only use JSM bill this way ([Atlassian Developer docs](https://developer.atlassian.com/platform/marketplace/setting-the-price-for-jsm-only-apps)). The price isn't set, and the app isn't on the Marketplace yet.
 
 ## Run it locally
