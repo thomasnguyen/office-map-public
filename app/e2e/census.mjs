@@ -24,7 +24,9 @@ async function search(jql) {
     const res = await api.get(`/rest/api/3/search/jql?${q}`)
     if (!res.ok()) throw new Error(`JQL ${jql} -> HTTP ${res.status()}`)
     const body = await res.json()
-    out.push(...body.issues.map((i) => ({ key: i.key, summary: i.fields.summary, labels: i.fields.labels, status: i.fields.status?.name })))
+    // a real request's summary stays on the site: the file keeps only the app's own "Sample:" summaries
+    const summary = (s) => (s?.startsWith('Sample:') ? s : '(real request: summary not kept)')
+    out.push(...body.issues.map((i) => ({ key: i.key, summary: summary(i.fields.summary), labels: i.fields.labels, status: i.fields.status?.name })))
     token = body.isLast === false ? body.nextPageToken : undefined
   } while (token)
   return out
