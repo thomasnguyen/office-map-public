@@ -1,4 +1,4 @@
-SPEED MODE: this is a hackathon entry. What matters is that it looks like the prototype (../office-map-poc/) and works on the real site. Skip exhaustive edge cases and big test suites; a few unit tests are enough. Aim for about 30 minutes.
+SPEED MODE: this is a hackathon entry. What matters is that it looks like the prototype (.-poc/) and works on the real site. Skip exhaustive edge cases and big test suites; a few unit tests are enough. Aim for about 30 minutes.
 
 Standing context:
 - Skills in `.claude/skills/`: `run-office-map` (how to see, drive and shoot anything; never write a one-off Playwright script), `perf` (before any 3D scene change), and for `ui` briefs `design-lead` and `eye-candy`.

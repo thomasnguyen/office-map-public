@@ -20,7 +20,7 @@ if (!topic || !label || !angle || !surface || !files) {
   process.exit(2);
 }
 const read = (p) => fs.readFileSync(path.isAbsolute(p) ? p : path.join(ROOT, p), "utf8");
-const design = read("../office-map-poc/DESIGN.md");
+const design = read(path.join(ROOT, "../office-map-poc/DESIGN.md")) // the prototype, beside this repo;
 const eye = read(".claude/skills/eye-candy/SKILL.md");
 const sources = files.split(",").map((f) => `${f}:\n${read(f)}`).join("\n\n");
 

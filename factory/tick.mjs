@@ -20,10 +20,10 @@ process.on('exit', () => rmSync(LOCK, { force: true }))
 
 /** folders builders may read for reference: the prototype, the fact-check, the earlier entries' writing */
 const READ_ONLY_REFS = [
-  '../office-map-poc',
-  '../research_notes',
-  '../../hauntplan-kiro',
-  '../../ourspaces-app',
+  join(REPO, '../office-map-poc'),
+  join(REPO, '../research_notes'),
+  join(REPO, '../../hauntplan-kiro'),
+  join(REPO, '../../ourspaces-app'),
 ]
 const BUILDER_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Bash(npm:*)', 'Bash(npx:*)', 'Bash(node:*)', 'Bash(git:*)', 'Bash(forge:*)', 'Bash(ls:*)', 'Bash(mkdir:*)', 'Bash(cp:*)', 'Bash(mv:*)', 'Bash(cat:*)']
 

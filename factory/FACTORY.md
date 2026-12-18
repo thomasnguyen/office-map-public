@@ -5,7 +5,7 @@ Agents build Office Map overnight, one brief at a time. Every agent reads this f
 ## What we're building
 Office Map: an Atlassian Forge app for Jira Service Management facilities teams, plus a Confluence macro and a Rovo agent. It puts facilities requests on a 3D model of the office, flags repeat problems by place, and keeps what fixed a room as a room note that the next reporter sees. Codegeist 2026, Business Teams category, going for the Rovo bonus. Deadline Dec 22, 2026, 12:00 PST.
 
-- The prototype that defines the look and the behaviour: `../office-map-poc/` (read its `PRODUCT.md`, `DESIGN.md`, `src/`). Port from it; don't reinvent it.
+- The prototype that defines the look and the behaviour: `.-poc/` (read its `PRODUCT.md`, `DESIGN.md`, `src/`). Port from it; don't reinvent it.
 - Platform facts, checked against Atlassian docs: `../research_notes/Facilities tickets on 3D floor plans/platform_fact_check.md`.
 - The Forge app lives in `app/`. Never edit `factory/` (the roadmap, briefs and scripts are the lead's).
 
