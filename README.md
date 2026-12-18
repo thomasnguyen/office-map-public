@@ -1,5 +1,4 @@
-<!-- Banner: the app icon for now. A wide banner cut from the polished 3D office replaces it after brief 22 (scene to a 9) merges. -->
-<h1 align="center"><img src="app/assets/app-icon.svg" alt="Office Map: a teal marker over one amber room on an office floor" width="96"><br>Office Map</h1>
+<h1 align="center"><img src="docs/readme/banner.avif" alt="Office Map: the two-floor sample office turns slowly one way and back, every open request pinned to its room" width="880"><br>Office Map</h1>
 
 <p align="center">
   <a href="https://codegeist.devpost.com/"><img src="https://img.shields.io/badge/Codegeist%202026-Business%20Teams-0e9f9f?style=for-the-badge&labelColor=172b4d" alt="Codegeist 2026, Business Teams"></a>
@@ -30,14 +29,20 @@ New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo.
 
 No site handy? Preview the 3D office: https://officemap-1pt.pages.dev/preview/ (a preview with sample data, nothing to install; the real app runs inside Jira Service Management).
 
-<!-- Hero: a still for now. An animated capture of the 3D office (floors lifting, the pipe between stacked bathrooms) replaces it after brief 22 merges. -->
-![Both floors on the queue page: Level 2 Bathrooms lifts over Level 1 Bathrooms, a pipe joins them, and the hint says the 8 plumbing requests may be one problem. Sample data.](docs/img/both-floors.png)
+![A click on the stacked bathrooms in Repeat problems: the rest of the office turns to glass, a pipe joins Level 2 Bathrooms to Level 1 Bathrooms, the requests drop in, and a card counts 8 plumbing requests, one spot, two floors. Sample data.](docs/readme/repeat-pipe-preview.avif)
 
 ### Try it in a minute
 
 1. **[Install it][install]** on a Jira Service Management site where you're an admin.
 2. Open **Apps › Office Map**. Click **Open Office Map** on a service space, or **Create a Facilities space for me** if the site has none. Then click **Try it with sample data**. It adds 25 made-up requests, each labelled Sample, and one sample room note. **Remove sample requests** takes them all out again.
 3. Click the five steps of **Take the tour**: both floors, the repeat problem, a room note, the help center's report form, and "What keeps breaking in the office?" asked for you.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/try-it.avif" alt="An empty map in a new space: one click on Load sample office, and 25 labelled sample requests fill the list and drop onto their rooms. Public preview."></td>
+<td width="50%"><img src="docs/readme/tour.avif" alt="Take the tour: step 3 opens Harbour's room panel and its note, step 5 asks the Office Map agent what keeps breaking and the stacked bathrooms light up with their 8 requests. Public preview, sample data."></td>
+</tr>
+</table>
 
 ### Keeping it running for judging
 
@@ -84,18 +89,32 @@ All requests in the screenshots below are sample data, made by **Load sample off
 
 ![The queue page on the demo site: the open requests list on the left, the 3D office on the right, and 3 repeat problems flagged. Sample data.](docs/img/queue.png)
 
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/place-on-map.avif" alt="A request with no location: Place on map, a click on the open office, and the pin drops into the room while the request's row gains its place. Public preview, sample data."></td>
+<td width="50%"><img src="docs/readme/floor-lift.avif" alt="Both floors: Level 2 lifts off Level 1 and its pins drop in as the walls rise, then Level 2 is shown on its own. Public preview, sample data."></td>
+</tr>
+</table>
+
 ### 2. Repeat problems
 
 - **By room.** Three or more requests of one kind in one room in 90 days. The sample office has three: Level 2 Bathrooms (plumbing), Level 1 Harbour (heating and cooling) and Level 1 Kitchen (plumbing).
 - **Stacked rooms.** When bathrooms on two floors both have plumbing requests, the hint says they "may be one problem" and it's worth a plumber checking the drain stack. Click it and everything outside that column turns to glass, a pipe joins the two rooms, and their requests drop back in, oldest first.
 
-![The Repeat problems panel: L2 Bathrooms with 6 requests and 2 more directly below on Level 1, L1 Harbour with 4, L1 Kitchen with 3. Sample data.](app/proof/15-shots/2-repeat-problems.png)
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/repeat-list.avif" alt="The Repeat problems pill opens the list, and a click on L1 Kitchen flies the camera to the kitchen with its 3 plumbing requests. Public preview, sample data."></td>
+<td width="50%"><img src="app/proof/15-shots/2-repeat-problems.png" alt="The Repeat problems panel: L2 Bathrooms with 6 requests and 2 more directly below on Level 1, L1 Harbour with 4, L1 Kitchen with 3. Sample data."></td>
+</tr>
+</table>
 
 ### 3. The help center
 
 - **Where is it?** A map panel on the Facilities help center's form. Click the room, pick the kind (Plumbing, Heating & cooling, Electrical and so on).
 - **Already reported.** If an open request of that kind is in that room and the person can already open it in the help center, the panel shows it with **Add me**. If they can't open it, the panel only says "An open request about this in this room may already cover it." No key, no summary.
 - **Only on Facilities.** Other help centers get no map.
+
+![On the demo site's help center form, Level 1 Kitchen and Plumbing are picked: the open sample request FAC-2017 "Kitchen tap drips all night" shows up, a click on Add me, and the form says you're now a request participant on FAC-2017. Sample data.](docs/readme/help-center.avif)
 
 <table>
 <tr>
@@ -108,6 +127,13 @@ All requests in the screenshots below are sample data, made by **Load sample off
 
 - **Written when it's fixed.** When facilities resolve a request from the room panel, the app drafts a room note on what fixed it. A person saves it as a draft or approves it. Reporters only ever see approved notes.
 - **Shown where it helps.** On the room panel, on the help center form once someone picks that room and kind, and in the Confluence guide's Known issues.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/room-note.avif" alt="A click on Harbour: the camera flies in and the room panel opens on its approved room note about the shared air zone, above the room's requests. Public preview, sample data."></td>
+<td width="50%"><img src="docs/readme/resolve-note.avif" alt="Resolve on a Harbour request: the fix is typed, the app drafts it as a room note, and Approve saves it on the room. Public preview, sample data; nothing is saved there."></td>
+</tr>
+</table>
 
 <table>
 <tr>
@@ -134,6 +160,13 @@ Ask it in Rovo chat, or click **Ask Office Map** on the queue page. Every action
 
 With the sample office loaded, Rovo answered "What keeps breaking in the office?" on the demo site with three repeat problems: Level 2 Bathrooms (8 plumbing requests, 6 on Level 2 and 2 directly below on Level 1), Level 1 Harbour (4, heating and cooling) and Level 1 Kitchen (3, plumbing). Asked "The aircon in Harbour is freezing", it found the open sample request and offered to add me as a request participant.
 
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/rovo-answer.avif" alt="Rovo chat beside the queue on the demo site: &quot;What's been fixed in the kitchen?&quot; is sent, and the Office Map agent answers from the room note: the washer on the kitchen tap was swapped, and 3 plumbing requests make it a repeat problem. Sample data."></td>
+<td width="50%"><img src="docs/readme/ask-office-map.avif" alt="Ask Office Map on the queue page, for sites without Rovo: &quot;What keeps breaking?&quot; is asked, the answer names the three repeat problems, and the map visits the stacked bathrooms. Public preview, sample data."></td>
+</tr>
+</table>
+
 ![Rovo chat in Jira answering "What keeps breaking in the office?" with three repeat problems. Sample data.](docs/img/rovo.png)
 
 **Rovo in Automation.** A flow, "Office Map agent: note on new requests", runs on the demo site. Every new Facilities request gets an internal note from the agent: anything like it already open, and the room's note. In Automation the agent may only use its read actions. Tested on the demo site on 2026-12-04: a new request about Harbour got an internal note from "Automation for Jira" about 10 seconds later, reading "Nothing like this is open in Harbour. No room notes on Level 1 Harbour yet." ([screenshot](docs/img/automation-note.png)). The test request was deleted afterwards. Setup steps: [docs/setup.md](docs/setup.md).
@@ -147,6 +180,8 @@ The **Office Map guide** macro puts the live map on a Confluence page with Known
 ### 7. Your own office
 
 **Next.** Today the app draws one sample office, two floors, defined in the code (`app/static/office-map/src/data/office.ts`). A room builder, where an admin draws their own floors and rooms, is being built now ([brief 19](factory/briefs/19-room-builder.md)) and isn't merged.
+
+![On the public preview: Set up your office, Upload a floor plan, Trace rooms, and the sample floor plan picture comes back as a draft of rooms with their sizes, to check before saving. The preview replays a recorded tracing; no model runs there.](docs/readme/floor-plan-traced.avif)
 
 <!-- Brief 19 (room builder) slots in here when it merges: replace the "Next" paragraph with what shipped, and add its demo-site shots (the builder grid with the 3D preview, then the drawn office on the queue page). Also remove "Your own floor plan" from What's next. -->
 

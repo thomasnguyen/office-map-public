@@ -1,5 +1,5 @@
 {
-  "about": "The Devpost image set (brief 40), in story order. npm run shots makes the preview ones, npm run shots:site the Jira ones. Each shot: n (file number), name, target (preview | site | copy), steps (drive.mjs actions, run in a fresh page), crop (a data-testid, or omitted for the whole 1440x900 window), size (WxH), caption (Devpost story and gallery). A copy shot reuses an existing image (from). A loop (brief 41) has \"loop\": true: steps run first, then acts are filmed for ms of the page's time, five seconds at most (beat:<ms> waits in that time, orbit:<px>@<ms> turns the camera, scroll:<px>@<ms> scrolls the page). target still is a slow push-in on a picture (from, window, to, zoom), taken first on the fresh site when it has shoot. card is [kicker, sentence], burned in as a bar under the frame. npm run loops makes each as docs/legal/media/<name>.avif and .gif, and a gallery GIF that starts on its last frame in docs/img/devpost/loops/. \"gallery\" is the upload order; the first gallery image is docs/img/devpost/thumb.jpg (npm run cover). The story also has two designed stills, docs/legal/media/still-*.png (npm run stills). \"takes\" are the demo video's screen takes (e2e/takes.mjs): id (a \"type\": \"screen\" shot in docs/local/video/shots.json; its dur plus 3 s of handles is the length unless ms is given), steps and acts as a loop's, writes (true when the take writes to sample things), flags (more drive.mjs flags).",
+  "about": "The Devpost image set (brief 40), in story order. npm run shots makes the preview ones, npm run shots:site the Jira ones. Each shot: n (file number), name, target (preview | site | copy), steps (drive.mjs actions, run in a fresh page), crop (a data-testid, or omitted for the whole 1440x900 window), size (WxH), caption (Devpost story and gallery). A copy shot reuses an existing image (from). A loop (brief 41) has \"loop\": true: steps run first, then acts are filmed for ms of the page's time, five seconds at most (beat:<ms> waits in that time, orbit:<px>@<ms> turns the camera, scroll:<px>@<ms> scrolls the page). target still is a slow push-in on a picture (from, window, to, zoom), taken first on the fresh site when it has shoot. card is [kicker, sentence], burned in as a bar under the frame. npm run loops makes each as docs/legal/media/<name>.avif and .gif, and a gallery GIF that starts on its last frame in docs/img/devpost/loops/. \"gallery\" is the upload order; the first gallery image is docs/img/devpost/thumb.jpg (npm run cover). The story also has two designed stills, docs/legal/media/still-*.png (npm run stills). \"takes\" are the demo video's screen takes (e2e/takes.mjs): id (a \"type\": \"screen\" shot in docs/local/video/shots.json; its dur plus 3 s of handles is the length unless ms is given), steps and acts as a loop's, writes (true when the take writes to sample things), flags (more drive.mjs flags). npm run loops -- --hq films the same loops at 60 fps for the README and the story (docs/readme/<name>.avif bare, the story copy with its bar, a 30 fps 800 px GIF); hold (seconds on the last frame, default 1), wide (the AVIF width, default 1320) and trim ([left, top, right, bottom] pixels cut off the take) tune one. target take cuts a loop from a recorded 4K video take instead: from (the video), at ([start, end] seconds), box ([x, y, w, h] in its pixels).",
   "shots": [
     {
       "n": 1,
@@ -147,6 +147,45 @@
       "caption": "The Rovo agent, asked about the aircon in Harbour."
     },
     {
+      "n": 43,
+      "name": "banner",
+      "loop": true,
+      "target": "preview",
+      "steps": [
+        "queue",
+        "tour:hide",
+        "fold",
+        "floor:both",
+        "bare",
+        "dolly:-40",
+        "wait:1500"
+      ],
+      "acts": [
+        "cursor:hide",
+        "sway:70@5200"
+      ],
+      "ms": 5700,
+      "crop": "om-queue-stage",
+      "size": "1320x640",
+      "hold": 0,
+      "wide": 1760,
+      "trim": [
+        80,
+        24,
+        0,
+        128
+      ],
+      "card": [
+        "Office Map",
+        "Facilities requests on a 3D map of your office."
+      ],
+      "caption": "The two-floor sample office turns slowly one way and back, with every open request pinned to its room.",
+      "mb": 3,
+      "skip": 0.75,
+      "xfade": 0.4,
+      "story": false
+    },
+    {
       "n": 21,
       "name": "rovo-repeat",
       "loop": true,
@@ -261,6 +300,32 @@
       "size": "1100x720"
     },
     {
+      "n": 44,
+      "name": "repeat-pipe-preview",
+      "loop": true,
+      "target": "preview",
+      "steps": [
+        "queue",
+        "tour:hide",
+        "fold",
+        "repeat",
+        "wait:1500"
+      ],
+      "acts": [
+        "repeat:1",
+        "beat:2600"
+      ],
+      "ms": 4800,
+      "crop": "om-queue-stage",
+      "size": "1100x720",
+      "story": false,
+      "card": [
+        "Repeat problem",
+        "8 plumbing requests, one spot, two floors."
+      ],
+      "caption": "Bathrooms stacked on two floors on the public preview: the office turns to glass and a pipe joins them."
+    },
+    {
       "n": 23,
       "name": "try-it",
       "loop": true,
@@ -361,26 +426,24 @@
       "n": 27,
       "name": "help-center",
       "loop": true,
-      "target": "site",
-      "steps": [
-        "queue",
-        "portal",
-        "wait:2500"
+      "target": "take",
+      "from": "docs/local/video/takes/4k/help-center.mp4",
+      "at": [
+        5,
+        10
       ],
-      "acts": [
-        "scroll:430@1100",
-        "room:l1-kitchen",
-        "beat:300",
-        "kind:plumbing",
-        "beat:1400"
+      "box": [
+        780,
+        610,
+        2280,
+        1550
       ],
       "ms": 5000,
-      "size": "1000x760",
       "card": [
         "Help center",
         "Click the room, pick the problem. Already reported? Add me."
       ],
-      "caption": "On the help center form you click the room and pick the problem, and Add me replaces a duplicate."
+      "caption": "On the help center form: the room and the problem picked, the open request that may be the same, and Add me instead of a duplicate."
     },
     {
       "n": 28,
@@ -453,6 +516,30 @@
         "The agent finds the open request and offers Add me."
       ],
       "caption": "The Office Map agent in Rovo, told the aircon in Harbour is freezing: it finds the open request and offers Add me."
+    },
+    {
+      "n": 42,
+      "name": "rovo-answer",
+      "loop": true,
+      "target": "take",
+      "from": "docs/local/video/takes/4k/rovo.mp4",
+      "at": [
+        2,
+        7
+      ],
+      "box": [
+        1400,
+        150,
+        2420,
+        1990
+      ],
+      "ms": 5000,
+      "hold": 2,
+      "card": [
+        "Rovo, beside the queue",
+        "What was fixed in the kitchen? The room note says."
+      ],
+      "caption": "Asked what has been fixed in the kitchen, the Office Map agent in Rovo answers from the room note: the washer on the tap."
     },
     {
       "n": 31,
@@ -1107,6 +1194,7 @@
     "resolve-note",
     "rovo",
     "rovo-repeat",
+    "rovo-answer",
     "ask-office-map",
     "automation-note",
     "confluence-guide",

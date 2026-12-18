@@ -21,10 +21,11 @@ test('every shot in the list is well formed, and every step parses', () => {
     assert.ok(!ns.has(s.n), `duplicate n ${s.n}`)
     ns.add(s.n)
     assert.match(s.name, /^[a-z0-9-]+$/)
-    assert.ok(['preview', 'site', 'copy', 'still'].includes(s.target), s.name)
+    assert.ok(['preview', 'site', 'copy', 'still', 'take'].includes(s.target), s.name)
     assert.ok(s.caption && s.caption.length < 200, s.name)
-    // a still loop (brief 41) is a push-in on a picture: no page, no steps (test/loops.test.mjs checks the loops)
-    if (s.target === 'copy' || s.target === 'still') continue
+    // a still loop (brief 41) is a push-in on a picture, a take loop a cut of a recorded video: no page, no steps
+    // (test/loops.test.mjs checks the loops)
+    if (s.target === 'copy' || s.target === 'still' || s.target === 'take') continue
     assert.match(s.size, /^\d+x\d+$/)
     for (const step of s.steps) parseAction(step)
   }

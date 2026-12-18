@@ -59,7 +59,7 @@
     },
     {
       "src": "../img/devpost/loops/help-center.gif",
-      "caption": "On the help center form you click the room and pick the problem, and Add me replaces a duplicate."
+      "caption": "On the help center form: the room and the problem picked, the open request that may be the same, and Add me instead of a duplicate."
     },
     {
       "src": "../img/devpost/loops/room-note.gif",
@@ -76,6 +76,10 @@
     {
       "src": "../img/devpost/loops/rovo-repeat.gif",
       "caption": "Asked what keeps breaking, the agent names three repeat problems and what is worth checking."
+    },
+    {
+      "src": "../img/devpost/loops/rovo-answer.gif",
+      "caption": "Asked what has been fixed in the kitchen, the Office Map agent in Rovo answers from the room note: the washer on the tap."
     },
     {
       "src": "../img/devpost/loops/ask-office-map.gif",

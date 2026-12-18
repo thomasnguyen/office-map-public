@@ -91,12 +91,15 @@
 //   loop:<dir>@<ms>[#<testid>] a smooth loop's frames (brief 41): the same text check as snap:, then the page's clock is
 //                           stepped 30 ms at a time and each frame is shot, while the actions after it run. Every frame is
 //                           drawn, so the take is smooth however slow the machine is. Frames go to <dir>; e2e/loops.mjs
-//                           (npm run loops) makes the AVIF and the GIF. Ends when ms of the page's time have passed
+//                           (npm run loops) makes the AVIF and the GIF. Ends when ms of the page's time have passed.
+//                           --loop-fps <n> steps the clock 1000/n ms instead (60 for the README loops: npm run loops -- --hq)
 //   cue:<land:roomId|tour:a,b,c> queue page: play an agent cue on the map (brief 44) the way the agent's chat does:
 //                           cue:land:l2-bath (the room's newest open request lands again; add :once for no glass view),
 //                           cue:tour:l1-harbour,l2-bath,l1-kitchen. The page only: nothing is written anywhere
 //   beat:<ms>               while loop: records, wait that long in the page's time (a plain wait otherwise)
 //   orbit:<px>@<ms>         drag the map sideways by px over ms of the page's time, eased (a slow turn of the camera)
+//   sway:<px>@<ms>          orbit out by px and back in one held drag, never resting (a seamless loop)
+//   dolly:<px>              the mouse wheel over the map (negative: the camera moves in), then a settle
 //   scroll:<px>@<ms>        scroll the page that holds the Office Map frame down by px over ms of the page's time, eased
 //   fold / unfold           queue page: fold the request list away (the map gets the width), or bring it back
 //   goto:<path>             open another page of the same site (e.g. /issues/?jql=...), wait for it to settle. Reads only
@@ -433,7 +436,7 @@ export function parseCli(argv) {
     else if (a === '--force') flags.force = true
     else if (a.startsWith('--')) {
       const [k, inline] = a.slice(2).split('=', 2)
-      if (!['site', 'project', 'timeout', 'auth', 'url', 'width', 'height', 'dpr', 'fps'].includes(k)) throw new Error(`unknown flag ${a}`)
+      if (!['site', 'project', 'timeout', 'auth', 'url', 'width', 'height', 'dpr', 'fps', 'loop-fps'].includes(k)) throw new Error(`unknown flag ${a}`)
       flags[k] = inline ?? argv[++i]
     } else actions.push({ ...parseAction(a), raw: a })
   }
@@ -555,6 +558,14 @@ export function parseAction(s) {
       if (!m) throw new Error(`scroll:<px>@<ms>, got ${s}`)
       return { name, px: Number(m[1]), ms: Number(m[2]) }
     }
+    case 'sway': {
+      const m = arg.match(/^(-?\d+)@(\d+)$/)
+      if (!m) throw new Error(`sway:<px>@<ms>, got ${s}`)
+      return { name, px: Number(m[1]), ms: Number(m[2]) }
+    }
+    case 'dolly':
+      if (!/^-?\d+$/.test(arg)) throw new Error(`dolly:<px>, got ${s}`)
+      return { name, px: Number(arg) }
     case 'ask':
       if (!arg) throw new Error('ask:<question, with _ for spaces>')
       return { name, text: arg.replace(/_/g, ' ') }
@@ -1584,7 +1595,7 @@ async function main() {
               // the drawn pointer glides to the press first (it measures each move from where it is drawn: a press
               // before it arrives would keep restarting its glide, and it would trail the room)
               if (!here || Math.hypot(here.x - p0.x, here.y - p0.y) > 3) { await page.mouse.move(p0.x, p0.y); await beat(720) }
-              const n = Math.max(2, Math.round(ms / 33.34), Math.ceil((Math.hypot(p1.x - p0.x, p1.y - p0.y) * Math.PI) / 2 / 18))
+              const n = Math.max(2, Math.round(ms / ((rec && !rec.done && rec.step) || 33.34)), Math.ceil((Math.hypot(p1.x - p0.x, p1.y - p0.y) * Math.PI) / 2 / 18))
               const to = (k) => page.mouse.move(p0.x + (p1.x - p0.x) * ease(k), p0.y + (p1.y - p0.y) * ease(k))
               await page.mouse.move(p0.x, p0.y)
               await page.mouse.down()
@@ -2076,8 +2087,9 @@ async function main() {
         rmSync(a.dir, { recursive: true, force: true })
         mkdirSync(a.dir, { recursive: true })
         // ms of page time per frame: 33.3 fps, and exactly 3 hundredths of a second, a GIF's own unit; a video take's own
-        // rate with --fps (33.33 ms at 30 fps, stepped 33/33/34 so the clock never drifts)
-        const STEP = video ? 1000 / Number(flags.fps) : 30
+        // rate with --fps (33.33 ms at 30 fps, stepped 33/33/34 so the clock never drifts). --loop-fps <n>: the same
+        // stepped take at n frames a second (60 for the README loops: 16/17/17 ms), with none of a video take's extras
+        const STEP = video ? 1000 / Number(flags.fps) : flags['loop-fps'] ? 1000 / Number(flags['loop-fps']) : 30
         const total = Math.round(a.ms / STEP)
         // CSS transitions run on the real clock, which is several times slower than the stepped one: slow them to match
         const cdp = await context.newCDPSession(page)
@@ -2092,12 +2104,15 @@ async function main() {
           await page.clock.pauseAt(new Date(Date.now() + 250))
           await page.clock.fastForward(Math.ceil(was) + 1500)
         }
-        rec = { t: 0, i: 0, waiters: [], hooks: [], jumps: [], marks: [], presses: [], pause: null, slow: null, done: false }
+        // step: --loop-fps's frame length, so a drag or scroll that moves once a frame still lasts its ms (older takes keep 30)
+        rec = { t: 0, i: 0, step: flags['loop-fps'] ? STEP : 0, waiters: [], hooks: [], jumps: [], marks: [], presses: [], pause: null, slow: null, done: false }
         const mine = rec
         // the pointer starts on clear ground (the lower right of the frame), not on whatever the last step clicked; a video
         // take starts where rest: parked it (clear of avatars and people fields)
         await page.mouse.move(...(video && rested ? rested : [clip.x + clip.width * 0.72, clip.y + clip.height * 0.8]))
-        await page.evaluate(() => window.__omCursor?.show?.()).catch(() => {})
+        // (a take whose first act is cursor:hide never shows it: no pointer in the first frames)
+        const next = actions[actions.indexOf(a) + 1]
+        if (!(next?.name === 'cursor' && next.op === 'hide')) await page.evaluate(() => window.__omCursor?.show?.()).catch(() => {})
         if (!patchedClick) {
           // every click in a take: the pointer goes to the target first and gets a third of a second to arrive
           patchedClick = true
@@ -2154,13 +2169,24 @@ async function main() {
       case 'beat':
         await beat(a.ms)
         return `beat: ${a.ms} ms`
-      case 'orbit': {
-        // a slow, eased turn: the drag's steps ride the loop's frames when one records, the real clock otherwise
+      case 'dolly': {
+        // the mouse wheel over the map: negative moves the camera in (the README banner's framing); then it settles
+        const b = await app.locator('canvas').first().boundingBox()
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+        await page.mouse.wheel(0, a.px)
+        await sleep(1500)
+        return `dolly: ${a.px} px of wheel`
+      }
+      case 'orbit':
+      case 'sway': {
+        // a slow, eased turn: the drag's steps ride the loop's frames when one records, the real clock otherwise.
+        // sway: out by px and back in one held drag (1 - cos), so the camera never rests at the turn (a rest redraws
+        // the shadows in one go, a visible pop): the README banner's seamless loop
         const canvas = app.locator('canvas').first()
         const b = await canvas.boundingBox()
         const x0 = b.x + b.width * 0.5, y0 = b.y + b.height * 0.82
-        const n = Math.max(2, Math.round(a.ms / 30))
-        const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
+        const n = Math.max(2, Math.round(a.ms / ((rec && !rec.done && rec.step) || 30))) // one step a frame
+        const ease = a.name === 'sway' ? (k) => (1 - Math.cos(2 * Math.PI * k)) / 2 : (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
         await page.mouse.move(x0, y0)
         if (rec && !rec.done) await beat(380)
         await page.mouse.down()
@@ -2177,7 +2203,7 @@ async function main() {
           })
         } else for (let i = 1; i <= n; i++) { await page.mouse.move(x0 + a.px * ease(i / n), y0); await sleep(30) }
         await page.mouse.up()
-        return `orbit: ${a.px} px over ${a.ms} ms`
+        return `${a.name}: ${a.px} px over ${a.ms} ms`
       }
       case 'scroll': {
         // the page's own scroller (the nearest one above the Office Map frame), moved a little every frame
@@ -2185,7 +2211,7 @@ async function main() {
         const by = (d) => (el
           ? el.evaluate((f, d) => { let n = f.parentElement; while (n && !(n.scrollHeight > n.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement; (n ?? document.scrollingElement).scrollBy(0, d) }, d)
           : page.evaluate((d) => document.scrollingElement.scrollBy(0, d), d))
-        const n = Math.max(2, Math.round(a.ms / 30))
+        const n = Math.max(2, Math.round(a.ms / ((rec && !rec.done && rec.step) || 30))) // one step a frame
         const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
         let done = 0
         const step = async (i) => { const to = Math.round(a.px * ease(i / n)); await by(to - done); done = to }

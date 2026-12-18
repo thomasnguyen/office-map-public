@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { parseAction } from '../e2e/drive.mjs'
+import { parseAction, parseCli } from '../e2e/drive.mjs'
 import { loopArgs, MAX_MS, parseLoopsCli, trimIdle } from '../e2e/loops.mjs'
 import { galleryItems, syncCaptions, MEDIA_URL } from '../e2e/shots.mjs'
 
@@ -14,10 +14,14 @@ test('the loop list: enough of them, unique names, captions Devpost will not cut
   assert.ok(loops.length >= 12, `${loops.length} loops`)
   assert.equal(new Set(loops.map((s) => s.name)).size, loops.length)
   for (const s of loops) {
-    assert.ok(['preview', 'site', 'still'].includes(s.target), s.name)
+    assert.ok(['preview', 'site', 'still', 'take'].includes(s.target), s.name)
+    // a take entry: a recorded video, a window of it in seconds, and a box inside its frame
+    if (s.target === 'take') assert.ok(s.from && s.at?.length === 2 && s.at[0] < s.at[1] && s.box?.length === 4, `${s.name}: from, at, box`)
     assert.ok(s.caption.length <= 140, `${s.name}: ${s.caption.length} characters`)
-    // five seconds of take at most: six with the one-second hold on the last frame
-    assert.ok((s.ms ?? 4200) <= MAX_MS, `${s.name}: ${s.ms} ms is over ${MAX_MS}`)
+    // five seconds of take at most: six with the one-second hold on the last frame (a seamless loop, hold 0, may
+    // take the whole six)
+    const most = MAX_MS + (s.hold === 0 ? 1000 : 0)
+    assert.ok((s.ms ?? 4200) <= most, `${s.name}: ${s.ms} ms is over ${most}`)
     // the bar burned in under the frame: a kicker and one short sentence
     assert.ok(Array.isArray(s.card) && s.card.length === 2 && s.card[0].length <= 36 && s.card[1].length <= 72, `${s.name}: card`)
   }
@@ -35,7 +39,7 @@ test('every filmed step is an action drive.mjs knows, and the command films befo
   assert.deepEqual(parseAction('list'), { name: 'list' })
   assert.throws(() => parseAction('loop:/tmp/take'))
   for (const s of loops.filter((x) => x.target === 'still')) for (const a of s.shoot ?? []) parseAction(a)
-  for (const s of loops.filter((x) => x.target !== 'still')) {
+  for (const s of loops.filter((x) => x.target !== 'still' && x.target !== 'take')) {
     for (const a of [...s.steps, ...s.acts]) parseAction(a)
     const args = loopArgs(s, '/tmp/take', s.target === 'preview' ? { url: 'http://127.0.0.1:1/preview/' } : { site: 'demo' })
     const at = args.findIndex((a) => a.startsWith('loop:/tmp/take@'))
@@ -60,6 +64,12 @@ test('cli, gallery and captions', () => {
   assert.equal(parseLoopsCli([]).site, 'fresh')
   assert.deepEqual(parseLoopsCli(['--only', 'tour,rovo', '--keep']).only, ['tour', 'rovo'])
   assert.throws(() => parseLoopsCli(['--fast']))
+  assert.equal(parseLoopsCli(['--hq']).hq, true)
+  // --hq films at 60 fps: drive.mjs steps the page's clock 1000/60 ms a frame
+  const hq = loopArgs(loops.find((x) => x.target === 'preview'), '/tmp/take', { url: 'http://127.0.0.1:1/preview/', fps: 60 })
+  assert.equal(hq[hq.indexOf('--loop-fps') + 1], '60')
+  assert.equal(parseCli(['--loop-fps', '60', 'queue']).flags['loop-fps'], '60')
+  assert.deepEqual(parseAction('dolly:-400'), { name: 'dolly', px: -400 })
   const g = galleryItems(shots, gallery)
   assert.ok(g.length >= 15, `${g.length} gallery items`)
   // the designed still first (Devpost shows it until the video is in), then the loops as GIFs

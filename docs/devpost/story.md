@@ -62,7 +62,7 @@ The numbers behind it:
 
 ### Report by clicking the map
 
-![On the help center form you click the room and pick the problem, and Add me replaces a duplicate.](https://officemap-1pt.pages.dev/media/help-center.avif)
+![On the help center form: the room and the problem picked, the open request that may be the same, and Add me instead of a duplicate.](https://officemap-1pt.pages.dev/media/help-center.avif)
 
 - **Click the room, pick the kind of problem.** The panel sits in the help center's own request form, under Jira's fields. The spot is saved with the request.
 - **Add me, not a duplicate.** If an open request of that kind is in that room and the person can open it, they see it with **Add me**, which makes them a request participant. On the site in the loop I clicked it, and Jira's own API listed me as a participant.
@@ -163,7 +163,7 @@ I built it, with an overnight factory of coding agents doing the typing.
 
 ![The factory, counted: 42 briefs written, 38 lanes merged, 305 commits, 174 tests.](https://officemap-1pt.pages.dev/media/still-factory.png)
 
-**The pictures come from commands.** `npm run loops` makes the loops on this page: it steps the page's clock 30 milliseconds at a time and shoots every frame, so the motion you see is the app's own at 33 frames a second. The loops framed by Jira, the help center and Confluence are the production app on an Atlassian site. Rovo and the Automation note come from a second site that has Rovo. The rest are the public preview, which runs the same office on sample data.
+**The pictures come from commands.** `npm run loops` makes the loops on this page: it steps the page's clock one frame at a time and shoots every frame, so the motion you see is the app's own. The public preview's loops step a sixtieth of a second and play at 60 frames a second; the others step 30 milliseconds. The loops framed by Jira and Confluence are the production app on an Atlassian site. Rovo, the Automation note and the help center loop come from a second site that has Rovo; the help center loop is cut from a 30 frames a second screen recording of it. The rest are the public preview, which runs the same office on sample data.
 
 | Atlassian piece | The job it does |
 |---|---|

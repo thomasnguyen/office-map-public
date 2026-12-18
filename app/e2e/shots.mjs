@@ -77,7 +77,8 @@ export function galleryMarkdown(shots, order = null) {
     '',
     'In upload order. Devpost\'s image gallery is uploaded by hand: drag these in this order, and paste each caption.',
     'Devpost shows a gallery GIF as a still of its first frame, so each of these starts on its last frame.',
-    'Made by `npm run loops` (and the stills by `npm run shots`, `npm run shots:site`) in `app/` from `app/e2e/shots.json`.',
+    'Made by `npm run loops` (and the stills by `npm run shots`, `npm run shots:site`) in `app/` from `app/e2e/shots.json`;',
+    '`npm run loops -- --hq` remakes a loop at 60 fps, with an 800 px GIF at 30 fps. Re-upload any GIF it remade.',
     'The cover is `docs/img/devpost/cover.jpg`, a 3:2 still.',
     '',
     ...galleryItems(shots, order).map((g, i) => `${i + 1}. \`${g.src.replace('../', 'docs/')}\`: ${g.caption}`),
@@ -86,7 +87,7 @@ export function galleryMarkdown(shots, order = null) {
     '',
     ...shots.filter((s) => !s.loop).map((s) => `- \`docs/img/devpost/${fileName(s)}\`: ${s.caption}`),
     '',
-    `Loops made but not in the gallery: ${shots.filter((s) => s.loop && order && !order.includes(s.name)).map((s) => fileName(s)).join(', ') || 'none'}.`,
+    `Loops made but not in the gallery: ${shots.filter((s) => s.loop && s.story !== false && order && !order.includes(s.name)).map((s) => fileName(s)).join(', ') || 'none'}.`,
     '',
   ].join('\n')
 }
