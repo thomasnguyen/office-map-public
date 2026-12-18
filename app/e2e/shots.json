@@ -5,7 +5,10 @@
       "n": 1,
       "name": "queue-in-jira",
       "target": "site",
-      "steps": ["queue", "wait:4000"],
+      "steps": [
+        "queue",
+        "wait:4000"
+      ],
       "size": "1440x900",
       "caption": "The Facilities queue in Jira, every open request pinned where it happened."
     },
@@ -13,7 +16,12 @@
       "n": 2,
       "name": "try-it",
       "target": "preview",
-      "steps": ["queue", "sample:remove", "space:clear", "wait:2500"],
+      "steps": [
+        "queue",
+        "sample:remove",
+        "space:clear",
+        "wait:2500"
+      ],
       "crop": "om-app-root",
       "size": "1440x900",
       "caption": "A new space starts empty. One click loads 25 labelled sample requests."
@@ -22,7 +30,10 @@
       "n": 3,
       "name": "tour",
       "target": "preview",
-      "steps": ["queue", "wait:2000"],
+      "steps": [
+        "queue",
+        "wait:2000"
+      ],
       "crop": "om-app-root",
       "size": "1440x900",
       "caption": "The sample office, pinned, with a five-step tour that ticks itself off."
@@ -31,7 +42,12 @@
       "n": 4,
       "name": "both-floors",
       "target": "preview",
-      "steps": ["queue", "tour:hide", "floor:both", "wait:3500"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "floor:both",
+        "wait:3500"
+      ],
       "crop": "om-app-root",
       "size": "1440x900",
       "caption": "Both floors at once, shaded by how many requests are open."
@@ -40,7 +56,11 @@
       "n": 5,
       "name": "repeat-problem",
       "target": "preview",
-      "steps": ["queue", "tour:hide", "repeat:1"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "repeat:1"
+      ],
       "crop": "om-app-root",
       "size": "1440x900",
       "caption": "Same problem in the rooms above and below. Worth checking if it's one pipe."
@@ -49,7 +69,10 @@
       "n": 6,
       "name": "room-note",
       "target": "preview",
-      "steps": ["queue", "tour:3"],
+      "steps": [
+        "queue",
+        "tour:3"
+      ],
       "crop": "om-app-root",
       "size": "1440x900",
       "caption": "A room's requests, and the note that says what fixed it last time."
@@ -58,7 +81,11 @@
       "n": 7,
       "name": "place-on-map",
       "target": "preview",
-      "steps": ["queue", "tour:hide", "click:om-queue-place"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "click:om-queue-place"
+      ],
       "crop": "om-app-root",
       "size": "1440x900",
       "caption": "No location yet? Place on map, then click the room."
@@ -67,7 +94,11 @@
       "n": 8,
       "name": "help-center",
       "target": "site",
-      "steps": ["portal", "room:l1-kitchen", "kind:plumbing"],
+      "steps": [
+        "portal",
+        "room:l1-kitchen",
+        "kind:plumbing"
+      ],
       "size": "1440x900",
       "caption": "The help center form: pick the room. Already reported? Add yourself instead."
     },
@@ -75,7 +106,10 @@
       "n": 9,
       "name": "ask-office-map",
       "target": "preview",
-      "steps": ["queue", "tour:5"],
+      "steps": [
+        "queue",
+        "tour:5"
+      ],
       "crop": "om-app-root",
       "size": "1440x900",
       "caption": "Ask Office Map what keeps breaking. It answers from the requests."
@@ -84,7 +118,13 @@
       "n": 10,
       "name": "floor-plan-traced",
       "target": "preview",
-      "steps": ["queue", "tour:hide", "office:open", "office:upload:harbourside-level-1.png@20", "wait:1500"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "office:open",
+        "office:upload:harbourside-level-1.png@20",
+        "wait:1500"
+      ],
       "crop": "office-builder",
       "size": "1440x900",
       "caption": "A floor plan picture, traced into rooms you check before saving."
@@ -93,7 +133,9 @@
       "n": 11,
       "name": "confluence-guide",
       "target": "site",
-      "steps": ["guide"],
+      "steps": [
+        "guide"
+      ],
       "size": "1440x900",
       "caption": "The same office on a Confluence page, with room notes as known issues."
     },
@@ -111,8 +153,16 @@
       "target": "still",
       "from": "app/proof/41-rovo/02-rovo-answer-1.png",
       "ms": 4500,
-      "window": [0, 0, 1, 1],
-      "to": [0.86, 0.48],
+      "window": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "to": [
+        0.86,
+        0.48
+      ],
       "zoom": 1.2,
       "card": [
         "Rovo, beside the queue",
@@ -124,7 +174,9 @@
       "n": 13,
       "name": "apps-page",
       "target": "site",
-      "steps": ["home"],
+      "steps": [
+        "home"
+      ],
       "size": "1440x900",
       "caption": "Apps › Office Map lists your service spaces."
     },
@@ -133,7 +185,9 @@
       "name": "create-space",
       "target": "preview",
       "query": "home=empty",
-      "steps": ["home"],
+      "steps": [
+        "home"
+      ],
       "crop": "office-map-home",
       "size": "1440x900",
       "caption": "No service space yet? One click makes a Facilities space."
@@ -143,7 +197,11 @@
       "name": "both-floors-lift",
       "target": "preview",
       "gif": true,
-      "steps": ["queue", "tour:hide", "wait:1500"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "wait:1500"
+      ],
       "action": "floor:both",
       "ms": 4500,
       "crop": "om-queue-stage",
@@ -155,7 +213,11 @@
       "name": "pipe-view",
       "target": "preview",
       "gif": true,
-      "steps": ["queue", "tour:hide", "repeat"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "repeat"
+      ],
       "action": "repeat:1",
       "ms": 6000,
       "crop": "om-queue-stage",
@@ -166,7 +228,10 @@
       "n": 17,
       "name": "preview",
       "target": "preview",
-      "steps": ["queue", "wait:2000"],
+      "steps": [
+        "queue",
+        "wait:2000"
+      ],
       "size": "1440x900",
       "caption": "The public preview: sample data, no install, and a bar that says so."
     },
@@ -175,10 +240,23 @@
       "name": "repeat-pipe",
       "loop": true,
       "target": "site",
-      "steps": ["queue", "nav", "top", "tour:hide", "fold", "repeat", "wait:1500"],
-      "acts": ["repeat:1"],
+      "steps": [
+        "queue",
+        "nav",
+        "top",
+        "tour:hide",
+        "fold",
+        "repeat",
+        "wait:1500"
+      ],
+      "acts": [
+        "repeat:1"
+      ],
       "ms": 4800,
-      "card": ["Repeat problem, in the Jira queue", "8 plumbing requests, one spot, two floors."],
+      "card": [
+        "Repeat problem, in the Jira queue",
+        "8 plumbing requests, one spot, two floors."
+      ],
       "caption": "Bathrooms stacked on two floors: the office turns to glass and a pipe joins them.",
       "size": "1100x720"
     },
@@ -187,11 +265,21 @@
       "name": "try-it",
       "loop": true,
       "target": "preview",
-      "steps": ["queue", "sample:remove", "space:clear", "wait:2500"],
-      "acts": ["try"],
+      "steps": [
+        "queue",
+        "sample:remove",
+        "space:clear",
+        "wait:2500"
+      ],
+      "acts": [
+        "try"
+      ],
       "ms": 5000,
       "crop": "om-app-root",
-      "card": ["Try it", "One click loads 25 labelled sample requests."],
+      "card": [
+        "Try it",
+        "One click loads 25 labelled sample requests."
+      ],
       "caption": "A new space starts empty, and one click loads 25 labelled sample requests.",
       "size": "1040x620"
     },
@@ -200,12 +288,23 @@
       "name": "place-on-map",
       "loop": true,
       "target": "preview",
-      "steps": ["queue", "tour:hide", "wait:1500"],
-      "acts": ["place:sample@l1-open", "panel:close", "beat:900"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "wait:1500"
+      ],
+      "acts": [
+        "place:sample@l1-open",
+        "panel:close",
+        "beat:900"
+      ],
       "ms": 5000,
       "crop": "om-app-root",
       "size": "1040x620",
-      "card": ["Place on map", "No location yet? Click the room and the pin drops in."],
+      "card": [
+        "Place on map",
+        "No location yet? Click the room and the pin drops in."
+      ],
       "caption": "A request with no location: Place on map, click the room, and the pin drops in."
     },
     {
@@ -213,11 +312,23 @@
       "name": "queue-in-jira",
       "loop": true,
       "target": "site",
-      "steps": ["queue", "nav", "top", "tour:hide", "wait:2500"],
-      "acts": ["room:l1-kitchen", "beat:2600"],
+      "steps": [
+        "queue",
+        "nav",
+        "top",
+        "tour:hide",
+        "wait:2500"
+      ],
+      "acts": [
+        "room:l1-kitchen",
+        "beat:2600"
+      ],
       "ms": 4200,
       "size": "1100x800",
-      "card": ["In the Jira queue", "Jira issues, each pinned to its room."],
+      "card": [
+        "In the Jira queue",
+        "Jira issues, each pinned to its room."
+      ],
       "caption": "The map inside the Jira Service Management queue: Jira issues holding labelled sample content, pinned by room."
     },
     {
@@ -225,11 +336,24 @@
       "name": "repeat-list",
       "loop": true,
       "target": "preview",
-      "steps": ["queue", "tour:hide", "fold", "wait:1200"],
-      "acts": ["repeat", "beat:500", "repeat:3", "beat:1800"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "fold",
+        "wait:1200"
+      ],
+      "acts": [
+        "repeat",
+        "beat:500",
+        "repeat:3",
+        "beat:1800"
+      ],
       "ms": 5000,
       "crop": "om-queue-stage",
-      "card": ["By room", "Three or more of one kind in one room in 90 days."],
+      "card": [
+        "By room",
+        "Three or more of one kind in one room in 90 days."
+      ],
       "caption": "The repeat problems list names each room and its count, and a click goes there.",
       "size": "960x600"
     },
@@ -238,11 +362,24 @@
       "name": "help-center",
       "loop": true,
       "target": "site",
-      "steps": ["queue", "portal", "wait:2500"],
-      "acts": ["scroll:430@1100", "room:l1-kitchen", "beat:300", "kind:plumbing", "beat:1400"],
+      "steps": [
+        "queue",
+        "portal",
+        "wait:2500"
+      ],
+      "acts": [
+        "scroll:430@1100",
+        "room:l1-kitchen",
+        "beat:300",
+        "kind:plumbing",
+        "beat:1400"
+      ],
       "ms": 5000,
       "size": "1000x760",
-      "card": ["Help center", "Click the room, pick the problem. Already reported? Add me."],
+      "card": [
+        "Help center",
+        "Click the room, pick the problem. Already reported? Add me."
+      ],
       "caption": "On the help center form you click the room and pick the problem, and Add me replaces a duplicate."
     },
     {
@@ -250,11 +387,22 @@
       "name": "room-note",
       "loop": true,
       "target": "preview",
-      "steps": ["queue", "tour:hide", "fold", "wait:1200"],
-      "acts": ["room:l1-harbour", "beat:2600"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "fold",
+        "wait:1200"
+      ],
+      "acts": [
+        "room:l1-harbour",
+        "beat:2600"
+      ],
       "ms": 4200,
       "crop": "om-queue-stage",
-      "card": ["Room note", "What fixed it last time, kept on the room."],
+      "card": [
+        "Room note",
+        "What fixed it last time, kept on the room."
+      ],
       "caption": "A room's requests, and the note that says what fixed it last time.",
       "size": "960x600"
     },
@@ -263,11 +411,22 @@
       "name": "resolve-note",
       "loop": true,
       "target": "preview",
-      "steps": ["queue", "tour:hide", "wait:1500", "room:l1-harbour", "wait:1200"],
-      "acts": ["note:make"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "wait:1500",
+        "room:l1-harbour",
+        "wait:1200"
+      ],
+      "acts": [
+        "note:make"
+      ],
       "ms": 5000,
       "crop": "om-app-root",
-      "card": ["Resolve", "The fix is drafted as a room note. A person approves it."],
+      "card": [
+        "Resolve",
+        "The fix is drafted as a room note. A person approves it."
+      ],
       "caption": "Resolving a request drafts the fix as a room note, which a person approves.",
       "size": "1040x620"
     },
@@ -278,10 +437,21 @@
       "target": "still",
       "from": "app/proof/41-rovo/03-rovo-answer-2.png",
       "ms": 4500,
-      "window": [0, 0, 1, 1],
-      "to": [0.86, 0.42],
+      "window": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "to": [
+        0.86,
+        0.42
+      ],
       "zoom": 1.2,
-      "card": ["Rovo, beside the queue", "The agent finds the open request and offers Add me."],
+      "card": [
+        "Rovo, beside the queue",
+        "The agent finds the open request and offers Add me."
+      ],
       "caption": "The Office Map agent in Rovo, told the aircon in Harbour is freezing: it finds the open request and offers Add me."
     },
     {
@@ -289,11 +459,22 @@
       "name": "ask-office-map",
       "loop": true,
       "target": "preview",
-      "steps": ["queue", "tour:hide", "fold", "wait:1200"],
-      "acts": ["ask:What_keeps_breaking?", "beat:2200"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "fold",
+        "wait:1200"
+      ],
+      "acts": [
+        "ask:What_keeps_breaking?",
+        "beat:2200"
+      ],
       "ms": 5000,
       "crop": "om-queue-stage",
-      "card": ["Ask Office Map", "The same ten actions, for sites without Rovo."],
+      "card": [
+        "Ask Office Map",
+        "The same ten actions, for sites without Rovo."
+      ],
       "caption": "Ask Office Map what keeps breaking, and it answers from the requests.",
       "size": "960x600"
     },
@@ -304,10 +485,21 @@
       "target": "still",
       "from": "docs/img/automation-note.png",
       "ms": 4500,
-      "window": [0.265, 0.74, 0.435, 0.235],
-      "to": [0.42, 0.87],
+      "window": [
+        0.265,
+        0.74,
+        0.435,
+        0.235
+      ],
+      "to": [
+        0.42,
+        0.87
+      ],
       "zoom": 1.12,
-      "card": ["Rovo in Automation", "An internal note on a new request, about ten seconds later."],
+      "card": [
+        "Rovo in Automation",
+        "An internal note on a new request, about ten seconds later."
+      ],
       "caption": "Rovo in Automation leaves an internal note on a new request: nothing like this is open in Harbour."
     },
     {
@@ -315,11 +507,22 @@
       "name": "confluence-guide",
       "loop": true,
       "target": "site",
-      "steps": ["queue", "guide", "wait:2500"],
-      "acts": ["beat:400", "scroll:460@2400", "beat:1200"],
+      "steps": [
+        "queue",
+        "guide",
+        "wait:2500"
+      ],
+      "acts": [
+        "beat:400",
+        "scroll:460@2400",
+        "beat:1200"
+      ],
       "ms": 4800,
       "size": "1100x760",
-      "card": ["Confluence", "The office guide: approved room notes become known issues."],
+      "card": [
+        "Confluence",
+        "The office guide: approved room notes become known issues."
+      ],
       "caption": "The same office on a Confluence page, with room notes as known issues."
     },
     {
@@ -327,11 +530,22 @@
       "name": "floor-plan-traced",
       "loop": true,
       "target": "preview",
-      "steps": ["queue", "tour:hide", "office:open", "wait:1200"],
-      "acts": ["office:upload:harbourside-level-1.png@20", "beat:1500"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "office:open",
+        "wait:1200"
+      ],
+      "acts": [
+        "office:upload:harbourside-level-1.png@20",
+        "beat:1500"
+      ],
       "ms": 5000,
       "crop": "office-builder",
-      "card": ["Your own office", "A floor plan picture, traced into rooms you check before saving."],
+      "card": [
+        "Your own office",
+        "A floor plan picture, traced into rooms you check before saving."
+      ],
       "caption": "A floor plan picture, traced into rooms you check before saving.",
       "size": "960x600"
     },
@@ -341,11 +555,19 @@
       "loop": true,
       "target": "preview",
       "query": "home=empty",
-      "steps": ["home"],
-      "acts": ["click:home-create", "beat:2500"],
+      "steps": [
+        "home"
+      ],
+      "acts": [
+        "click:home-create",
+        "beat:2500"
+      ],
       "ms": 4200,
       "crop": "office-map-home",
-      "card": ["No service space yet?", "One click makes a Facilities space."],
+      "card": [
+        "No service space yet?",
+        "One click makes a Facilities space."
+      ],
       "caption": "With no service space yet, one click makes a Facilities space.",
       "size": "960x600"
     },
@@ -354,11 +576,24 @@
       "name": "floor-lift",
       "loop": true,
       "target": "preview",
-      "steps": ["queue", "tour:hide", "fold", "wait:1200"],
-      "acts": ["floor:both", "beat:1300", "floor:2", "beat:1100"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "fold",
+        "wait:1200"
+      ],
+      "acts": [
+        "floor:both",
+        "beat:1300",
+        "floor:2",
+        "beat:1100"
+      ],
       "ms": 4500,
       "crop": "om-queue-stage",
-      "card": ["Motion", "Level 2 lifts in 340 ms. The pins land as the walls rise."],
+      "card": [
+        "Motion",
+        "Level 2 lifts in 340 ms. The pins land as the walls rise."
+      ],
       "caption": "Level 2 lifts off Level 1 and the pins drop in as the walls rise.",
       "size": "960x600"
     },
@@ -368,13 +603,29 @@
       "loop": true,
       "target": "still",
       "from": "docs/img/devpost/jql.png",
-      "shoot": ["queue", "goto:/jira/servicedesk/projects/WOR/issues/?jql=project%20%3D%20WOR%20AND%20officeMapRoom%20%3D%20%22l1-harbour%22", "tap:Filter", "tap:JQL"],
+      "shoot": [
+        "queue",
+        "goto:/jira/servicedesk/projects/WOR/issues/?jql=project%20%3D%20WOR%20AND%20officeMapRoom%20%3D%20%22l1-harbour%22",
+        "tap:Filter",
+        "tap:JQL"
+      ],
       "size": "1100x700",
       "ms": 4500,
-      "window": [0, 0, 1, 0.76],
-      "to": [0.48, 0.5],
+      "window": [
+        0,
+        0,
+        1,
+        0.76
+      ],
+      "to": [
+        0.48,
+        0.5
+      ],
       "zoom": 1.35,
-      "card": ["JQL", "Jira's own search finds requests by room."],
+      "card": [
+        "JQL",
+        "Jira's own search finds requests by room."
+      ],
       "caption": "A request's room is an indexed issue property, so Jira's own search finds it: officeMapRoom = \"l1-harbour\"."
     },
     {
@@ -382,11 +633,22 @@
       "name": "tour",
       "loop": true,
       "target": "preview",
-      "steps": ["queue", "wait:1500"],
-      "acts": ["tour:3", "beat:1200", "tour:5", "beat:1500"],
+      "steps": [
+        "queue",
+        "wait:1500"
+      ],
+      "acts": [
+        "tour:3",
+        "beat:1200",
+        "tour:5",
+        "beat:1500"
+      ],
       "ms": 5000,
       "crop": "om-app-root",
-      "card": ["Take the tour", "Five steps. Each opens the thing it names."],
+      "card": [
+        "Take the tour",
+        "Five steps. Each opens the thing it names."
+      ],
       "caption": "A five-step tour: each click opens the thing it names and ticks itself off.",
       "size": "1040x620"
     },
@@ -395,10 +657,19 @@
       "name": "preview",
       "loop": true,
       "target": "preview",
-      "steps": ["queue", "tour:hide", "wait:1500"],
-      "acts": ["orbit:90@3000"],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "wait:1500"
+      ],
+      "acts": [
+        "orbit:90@3000"
+      ],
       "ms": 3900,
-      "card": ["Preview", "Sample data, no install."],
+      "card": [
+        "Preview",
+        "Sample data, no install."
+      ],
       "caption": "The public preview: sample data, no install, and a bar that says so.",
       "size": "960x600"
     },
@@ -407,11 +678,27 @@
       "name": "agent-land",
       "loop": true,
       "target": "site",
-      "steps": ["queue", "nav", "top", "tour:hide", "fold", "agent:hold", "floor:1", "floor:2", "wait:1800"],
-      "acts": ["cue:land:l2-bath:held:once", "beat:4400"],
+      "steps": [
+        "queue",
+        "nav",
+        "top",
+        "tour:hide",
+        "fold",
+        "agent:hold",
+        "floor:1",
+        "floor:2",
+        "wait:1800"
+      ],
+      "acts": [
+        "cue:land:l2-bath:held:once",
+        "beat:4400"
+      ],
       "ms": 5000,
       "size": "1100x720",
-      "card": ["Office Map agent", "A plain-text request lands on its room by itself."],
+      "card": [
+        "Office Map agent",
+        "A plain-text request lands on its room by itself."
+      ],
       "caption": "\"The sink upstairs is leaking again\", from the help center: the agent pins it to Level 2 Bathrooms and it lands on the open queue."
     },
     {
@@ -419,33 +706,418 @@
       "name": "agent-tour",
       "loop": true,
       "target": "site",
-      "steps": ["queue", "nav", "top", "tour:hide", "fold", "floor:2", "wait:1800"],
-      "acts": ["cue:tour:l2-bath,l2-open", "beat:4600"],
+      "steps": [
+        "queue",
+        "nav",
+        "top",
+        "tour:hide",
+        "fold",
+        "floor:2",
+        "wait:1800"
+      ],
+      "acts": [
+        "cue:tour:l2-bath,l2-open",
+        "beat:4600"
+      ],
       "ms": 5000,
       "size": "1100x720",
-      "card": ["Office Map agent", "Ask about a floor, and the map shows you the rooms."],
+      "card": [
+        "Office Map agent",
+        "Ask about a floor, and the map shows you the rooms."
+      ],
       "caption": "When the agent names rooms in an answer, the map visits each one: the stacked bathrooms, then the open office."
     }
   ],
   "takes": [
-    {"id": "queue-list", "gpu": true, "ms": 11000, "steps": ["goto:/jira/servicedesk/projects/FAC/queues", "sidebar:fold", "type:jql-builder-basic.common.ui.text-field.search-field=Sample", "wait:3500", "rest:.8,.12"], "acts": ["beat:600", "hover:text:Something_smells_burnt_near_the_printers", "beat:8000"]},
-    {"id": "open-office-map", "steps": ["queue", "tour:hide", "repeat:close", "goto:/jira/servicedesk/projects/FAC/queues", "sidebar:open", "type:jql-builder-basic.common.ui.text-field.search-field=Sample", "wait:3500", "rest:.72,.105"], "acts": ["beat:1500", "sidebar:link:Office_Map", "appwait", "rest:.97,.62", "beat:7000"]},
-    {"id": "place-on-map", "writes": true, "ms": 13000, "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat:close", "room:l1-it"], "acts": ["beat:1200", "place:sample@l1-it", "rest:.97,.62", "beat:5000"]},
-    {"id": "repeat-list", "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat:close"], "acts": ["beat:1200", "repeat", "beat:4000"]},
-    {"id": "repeat-pipe", "ms": 30000, "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat:close"], "acts": ["beat:1000", "repeat", "beat:3500", "repeat:1", "rest:.97,.62", "beat:18000"]},
-    {"id": "both-floors-lift", "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat"], "acts": ["beat:1200", "repeat:1", "beat:1200", "rest:.97,.62", "beat:11000"]},
-    {"id": "room-history", "ms": 14000, "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat:close", "floor:2", "resolved:on", "room:l2-bath"], "acts": ["beat:1500", "rest:.55,.72", "beat:10000"]},
-    {"id": "help-center", "writes": true, "ms": 22000, "flags": ["--no-scrub"], "steps": ["queue", "portal", "top", "wait:1500", "rest:.9,.45"], "acts": ["beat:1500", "room:l1-kitchen", "rest:.9,.45", "beat:900", "kind:plumbing", "rest:.9,.45", "beat:4500", "addme", "rest:.9,.45", "beat:3000"]},
-    {"id": "joined-proof", "ms": 9000, "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat:close", "room:l1-kitchen"], "acts": ["beat:1500", "rest:.55,.72", "beat:5000"]},
-    {"id": "resolve-note", "writes": true, "flags": ["--keep-note"], "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500"], "acts": ["beat:1000", "room:l1-kitchen", "beat:1500", "resolve:tap@l1-kitchen=Swapped_the_washer_on_the_kitchen_tap", "beat:3000"], "ms": 24000},
-    {"id": "room-note", "flags": ["--no-scrub"], "ms": 9500, "steps": ["queue", "portal", "top", "room:l1-kitchen", "kind:plumbing", "scroll:100@400", "wait:1500", "rest:.9,.45"], "acts": ["beat:1500", "rest:by:request-create-form-submit-button", "beat:4500"]},
-    {"id": "confluence-guide", "ms": 11500, "steps": ["guide", "wait:2500", "rest:.97,.5"], "acts": ["beat:1200", "floor:2", "beat:1500", "scroll:380@1400", "beat:4000"]},
-    {"id": "note-on-room", "ms": 12500, "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat:close", "resolved:on", "room:l1-kitchen", "rest:.55,.72"], "acts": ["beat:5000", "click:agent-open", "beat:3500"]},
-    {"id": "automation-rule", "gpu": true, "steps": ["goto:/jira/servicedesk/projects/FAC/settings/automate#/rule-list?systemLabelId=project&sortKey=name&sortOrder=DESC", "wait:2000", "rest:.36,.55"], "acts": ["beat:6000"]},
-    {"id": "automation-note", "writes": true, "steps": ["raise:Sample:_Kitchen_fridge_making_a_grinding_noise", "issue:raised", "sidebar:fold", "details:fold", "rest:.005,.6"], "acts": ["cursor:hide", "beat:2500", "notewait", "beat:6500"]},
-    {"id": "rovo", "ms": 30000, "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "rovo:open"], "acts": ["beat:800", "rovo:ask:What's_been_fixed_in_the_kitchen?", "beat:7000"]},
-    {"id": "floor-plan-traced", "writes": true, "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500"], "acts": ["beat:1000", "office:open", "office:upload:harbourside-level-1.png@20", "beat:2500", "office:correct", "beat:1500", "office:save", "beat:5500", "office:reset", "beat:3000"], "ms": 36000},
-    {"id": "both-floors-orbit", "steps": ["queue", "tour:hide", "sidebar:fold", "top", "wait:1500", "repeat:close", "fold", "floor:both", "wait:2500"], "acts": ["cursor:hide", "beat:800", "orbit:220@24500", "beat:1200"]}
+    {
+      "id": "queue-list",
+      "gpu": true,
+      "ms": 11000,
+      "steps": [
+        "goto:/jira/servicedesk/projects/FAC/queues",
+        "sidebar:fold",
+        "type:jql-builder-basic.common.ui.text-field.search-field=Sample",
+        "wait:3500",
+        "rest:.8,.12"
+      ],
+      "acts": [
+        "beat:600",
+        "hover:text:Something_smells_burnt_near_the_printers",
+        "beat:8000"
+      ]
+    },
+    {
+      "id": "open-office-map",
+      "steps": [
+        "queue",
+        "tour:hide",
+        "repeat:close",
+        "goto:/jira/servicedesk/projects/FAC/queues",
+        "sidebar:open",
+        "type:jql-builder-basic.common.ui.text-field.search-field=Sample",
+        "wait:3500",
+        "rest:.72,.105"
+      ],
+      "acts": [
+        "beat:1500",
+        "sidebar:link:Office_Map",
+        "appwait",
+        "rest:.97,.62",
+        "beat:7000"
+      ]
+    },
+    {
+      "id": "place-on-map",
+      "writes": true,
+      "ms": 13000,
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500",
+        "repeat:close",
+        "room:l1-it"
+      ],
+      "acts": [
+        "beat:1200",
+        "place:sample@l1-it",
+        "rest:.97,.62",
+        "beat:5000"
+      ]
+    },
+    {
+      "id": "repeat-list",
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500",
+        "repeat:close"
+      ],
+      "acts": [
+        "beat:1200",
+        "repeat",
+        "beat:4000"
+      ]
+    },
+    {
+      "id": "repeat-pipe",
+      "ms": 30000,
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500",
+        "repeat:close"
+      ],
+      "acts": [
+        "beat:1000",
+        "repeat",
+        "beat:3500",
+        "repeat:1",
+        "rest:.97,.62",
+        "beat:18000"
+      ]
+    },
+    {
+      "id": "both-floors-lift",
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500",
+        "repeat"
+      ],
+      "acts": [
+        "beat:1200",
+        "repeat:1",
+        "beat:1200",
+        "rest:.97,.62",
+        "beat:11000"
+      ]
+    },
+    {
+      "id": "room-history",
+      "ms": 14000,
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500",
+        "repeat:close",
+        "floor:2",
+        "resolved:on",
+        "room:l2-bath"
+      ],
+      "acts": [
+        "beat:1500",
+        "rest:.55,.72",
+        "beat:10000"
+      ]
+    },
+    {
+      "id": "help-center",
+      "writes": true,
+      "ms": 22000,
+      "flags": [
+        "--no-scrub"
+      ],
+      "steps": [
+        "queue",
+        "portal",
+        "top",
+        "wait:1500",
+        "rest:.9,.45"
+      ],
+      "acts": [
+        "beat:1500",
+        "room:l1-kitchen",
+        "rest:.9,.45",
+        "beat:900",
+        "kind:plumbing",
+        "rest:.9,.45",
+        "beat:4500",
+        "addme",
+        "rest:.9,.45",
+        "beat:3000"
+      ]
+    },
+    {
+      "id": "joined-proof",
+      "ms": 9000,
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500",
+        "repeat:close",
+        "room:l1-kitchen"
+      ],
+      "acts": [
+        "beat:1500",
+        "rest:.55,.72",
+        "beat:5000"
+      ]
+    },
+    {
+      "id": "resolve-note",
+      "writes": true,
+      "flags": [
+        "--keep-note"
+      ],
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500"
+      ],
+      "acts": [
+        "beat:1000",
+        "room:l1-kitchen",
+        "beat:1500",
+        "resolve:tap@l1-kitchen=Swapped_the_washer_on_the_kitchen_tap",
+        "beat:3000"
+      ],
+      "ms": 24000
+    },
+    {
+      "id": "room-note",
+      "flags": [
+        "--no-scrub"
+      ],
+      "ms": 9500,
+      "steps": [
+        "queue",
+        "portal",
+        "top",
+        "room:l1-kitchen",
+        "kind:plumbing",
+        "scroll:100@400",
+        "wait:1500",
+        "rest:.9,.45"
+      ],
+      "acts": [
+        "beat:1500",
+        "rest:by:request-create-form-submit-button",
+        "beat:4500"
+      ]
+    },
+    {
+      "id": "confluence-guide",
+      "ms": 11500,
+      "steps": [
+        "guide",
+        "wait:2500",
+        "rest:.97,.5"
+      ],
+      "acts": [
+        "beat:1200",
+        "floor:2",
+        "beat:1500",
+        "scroll:380@1400",
+        "beat:4000"
+      ]
+    },
+    {
+      "id": "note-on-room",
+      "ms": 12500,
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500",
+        "repeat:close",
+        "resolved:on",
+        "room:l1-kitchen",
+        "rest:.55,.72"
+      ],
+      "acts": [
+        "beat:5000",
+        "click:agent-open",
+        "beat:3500"
+      ]
+    },
+    {
+      "id": "automation-rule",
+      "gpu": true,
+      "steps": [
+        "goto:/jira/servicedesk/projects/FAC/settings/automate#/rule-list?systemLabelId=project&sortKey=name&sortOrder=DESC",
+        "wait:2000",
+        "rest:.36,.55"
+      ],
+      "acts": [
+        "beat:6000"
+      ]
+    },
+    {
+      "id": "automation-note",
+      "writes": true,
+      "steps": [
+        "raise:Sample:_Kitchen_fridge_making_a_grinding_noise",
+        "issue:raised",
+        "sidebar:fold",
+        "details:fold",
+        "rest:.005,.6"
+      ],
+      "acts": [
+        "cursor:hide",
+        "beat:2500",
+        "notewait",
+        "beat:6500"
+      ]
+    },
+    {
+      "id": "rovo",
+      "ms": 30000,
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500",
+        "rovo:open"
+      ],
+      "acts": [
+        "beat:800",
+        "rovo:ask:What's_been_fixed_in_the_kitchen?",
+        "beat:7000"
+      ]
+    },
+    {
+      "id": "floor-plan-traced",
+      "writes": true,
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500"
+      ],
+      "acts": [
+        "beat:1000",
+        "office:open",
+        "office:upload:harbourside-level-1.png@20",
+        "beat:2500",
+        "office:correct",
+        "beat:1500",
+        "office:save",
+        "beat:5500",
+        "office:reset",
+        "beat:3000"
+      ],
+      "ms": 36000
+    },
+    {
+      "id": "both-floors-orbit",
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500",
+        "repeat:close",
+        "fold",
+        "floor:both",
+        "wait:2500"
+      ],
+      "acts": [
+        "cursor:hide",
+        "beat:800",
+        "orbit:220@24500",
+        "beat:1200"
+      ]
+    },
+    {
+      "id": "flyby",
+      "steps": [
+        "queue",
+        "tour:hide",
+        "sidebar:fold",
+        "top",
+        "wait:1500",
+        "repeat:close",
+        "fold",
+        "floor:1",
+        "wait:2500"
+      ],
+      "acts": [
+        "cursor:hide",
+        "beat:600",
+        "orbit:-140@4200",
+        "floor:both",
+        "beat:900",
+        "orbit:-120@3200",
+        "beat:600"
+      ]
+    }
   ],
-  "gallery": ["repeat-pipe", "queue-in-jira", "help-center", "room-note", "resolve-note", "rovo", "rovo-repeat", "ask-office-map", "automation-note", "confluence-guide", "place-on-map", "repeat-list", "floor-plan-traced", "floor-lift", "jql", "try-it", "create-space", "tour", "preview"]
+  "gallery": [
+    "repeat-pipe",
+    "queue-in-jira",
+    "help-center",
+    "room-note",
+    "resolve-note",
+    "rovo",
+    "rovo-repeat",
+    "ask-office-map",
+    "automation-note",
+    "confluence-guide",
+    "place-on-map",
+    "repeat-list",
+    "floor-plan-traced",
+    "floor-lift",
+    "jql",
+    "try-it",
+    "create-space",
+    "tour",
+    "preview"
+  ]
 }
