@@ -18,3 +18,5 @@ docs/local/
 
 # design-tool config, local only
 .impeccable/
+# Devpost simulator shots, local only
+app/proof/41-sim/

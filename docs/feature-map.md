@@ -634,4 +634,4 @@ node e2e/shots.mjs --gallery                                # alt text into stor
 
 **Jira takes** come from the production install on the fresh site (`--site fresh`, the queue page brief 33 recorded), not the demo site's development install with its DEV tag. They use the software renderer: the GPU headless mode draws the app's cross-origin frame at half size when the page is 2x. The same privacy check as `snap:` runs before every take (no email, no site name). The one exception is `rovo`: the fresh site has no Rovo, so its picture is the demo site's chat, taken read-only under the environment lock with `node e2e/rovo-path.mjs --out proof/41-rovo --dpr 2 --width 1440 --height 840 --path <the queue page's path>` (the chat docked beside the queue, Jira's sidebar folded, the site's address blanked in Rovo's "Referencing" chip).
 
-**Evidence:** `app/proof/41-REPORT.md`, `app/proof/41-loops/`, `app/proof/41-sim/`, `app/proof/41-rovo/`.
+**Evidence:** `app/proof/41-loops/`, `app/proof/41-rovo/`.

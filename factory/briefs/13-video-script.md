@@ -4,3 +4,5 @@
 
 Done when:
 - Runs under 3:00 at 150 words a minute; `node factory/copy-lint.mjs docs/video/script.md` is clean.
+
+Note: the video script and its planning notes have since moved out of this repo.

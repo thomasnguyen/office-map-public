@@ -241,7 +241,7 @@ app/
   test/                        npm test
   e2e/                         scripts that drive the real site
   proof/                       what each brief proved, with screenshots
-docs/                          judges' setup, feature map, setup, sales sheet, Devpost and video drafts
+docs/                          judges' setup, feature map, setup, sales sheet, research, Devpost draft
 factory/                       the overnight factory: briefs, roadmap, gate, review, rules
 ```
 
