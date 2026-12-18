@@ -3,10 +3,9 @@
 The owner's call: the 3D model still isn't good enough. Brief 15 took it from jagged to a 7/10 from Astra. This brief takes the 3D scene to 9 or 10, by the eye-candy process the owner used on OurSpaces and PartySim.
 
 Read first, in this order:
-1. `../../ourspaces-app/.claude/skills/eye-candy/SKILL.md`: the newest version, with the house motion system (easing curves, duration scale, stagger, which moments earn cinematic treatment). It sits on top of impeccable.
+1. `../../ourspaces-app/.claude/skills/eye-candy/SKILL.md`: the newest version, with the house motion system (easing curves, duration scale, stagger, which moments earn cinematic treatment).
 2. `../../hauntplan-kiro/.claude/skills/eye-candy/SKILL.md` and its `scripts/` (critique.mjs, taste-sheet.mjs, llm.mjs): the critique loop and the taste sheet.
-3. `../../hauntplan-kiro/.kiro/skills/impeccable/reference/craft-floor.md`.
-4. The prototype's `DESIGN.md` and `.design/shots/after-fable-2/`, and brief 15's report and critique rounds (`app/proof/15-REPORT.md`, `15-critique-*`): what was tried, and what Astra still marked down.
+3. The prototype's `DESIGN.md` and `.design/shots/after-fable-2/`, and brief 15's report and critique rounds (`app/proof/15-REPORT.md`, `15-critique-*`): what was tried, and what Astra still marked down.
 
 Scope: the 3D scene in `app/static/office-map/src/scene/` and its assets: the model itself (walls, floors, furniture, materials, light, shadow, depth, scale cues), pins, labels on the map, the both-floors and stacked-pair views, camera and motion. Not the panels, the queue or Jira's chrome.
 

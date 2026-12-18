@@ -15,3 +15,6 @@ docs/local/
 .design/sheets/
 .design/variants/
 .design/ui-saves
+
+# design-tool config, local only
+.impeccable/

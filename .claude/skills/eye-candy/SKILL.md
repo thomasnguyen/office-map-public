@@ -1,22 +1,20 @@
 ---
 name: eye-candy
-description: The taste and motion bar for hackathon and demo-first products, on top of the impeccable design skill. Read before any UI, design, polish or animation work, and before any impeccable command. Puts effort where a viewer sees it, carries the motion system (curves, durations, stagger, FLIP, motion budget), and removes every point where design work would stop to ask a human. Use design-lead to orchestrate larger work.
+description: The taste and motion bar for hackathon and demo-first products. Read before any UI, design, polish or animation work. Puts effort where a viewer sees it, carries the motion system (curves, durations, stagger, FLIP, motion budget), and removes every point where design work would stop to ask a human. Use design-lead to orchestrate larger work.
 ---
 
 # Eye candy
 
-This layers on top of `impeccable`. Its craft, anti-slop rules and bans still apply. When the
-two disagree, this file wins. Project specifics live in `PRODUCT.md` and `DESIGN.md`; when
-those are more specific than this file, they win.
+Project specifics live in `PRODUCT.md` and `DESIGN.md`; when those are more specific than this
+file, they win.
 
 **Success is a demo video that lands and a live link that survives a judge.** Spend effort
 where one of those two can see it.
 
 ## Office Map specifics (these win over everything below)
 
-- **The look is set.** Read `../office-map-poc/DESIGN.md` and `PRODUCT.md` there:
-  a white card model on a drafting mat, calm, precise, enterprise, at home inside Jira. Inter Variable (Jira's face,
-  whitelisted in `.impeccable/config.json`). No sticky notes, no dark neon "digital twin", nothing toy-like. Step 0
+- **The look is set:** a white card model on a drafting mat, calm, precise, enterprise, at home inside Jira.
+  Inter Variable (Jira's face). No sticky notes, no dark neon "digital twin", nothing toy-like. Step 0
   of `design-lead` (a new direction) does not apply here.
 - **"Specific-and-weird" below means a committed idea inside that look**, not a new look. The 3D office is the
   one frame; panels around it stay quiet like Jira's own.
@@ -30,21 +28,17 @@ where one of those two can see it.
 
 ## Never stop to ask
 
-Impeccable is built around a person choosing: interviews in `init` and `shape`, questions in
-new-work, a decision page where someone locks a direction, comps someone approves. It also treats
-a question tool existing as proof someone can answer. **Here, nobody answers, and this file wins.**
-Never call a question tool for a design matter. Everywhere impeccable waits on a person:
+Design work here runs with nobody to answer. **Never call a question tool for a design matter.**
+Wherever a design process would wait on a person:
 
-| Impeccable asks for | Do this instead |
+| A person would be asked for | Do this instead |
 |---|---|
-| `init` interview, new-work section 2 questions | Answer them yourself from the repo and the request. Write assumptions into `PRODUCT.md`. |
-| Decision page, "the user locks one", steer and re-roll | Keep the `concept-seed` roll and build what it deals, then `taste-sheet.mjs` chooses. No page, no waiting. |
-| Comp approval, comp-led build gates | Code-led: `buildPath` is `code` in `.impeccable/config.json`. Variants are real HTML. |
-| Shape's "confirm and stop" | Treat the brief as confirmed and continue. |
-| "Ask before replacing copy or adding claims" | Replace copy freely. **Claims stay honest:** an unbacked claim is not added, and that is the one thing you may raise. |
+| A product or design interview | Answer it yourself from the repo and the request. Write assumptions into `PRODUCT.md`. |
+| Locking one direction from several | Build the variants, then `taste-sheet.mjs` chooses. No page, no waiting. |
+| Approving a comp before the build | Code-led: variants are real HTML, built in the app's own stack. |
+| Confirming the brief | Treat the brief as confirmed and continue. |
+| Approval to replace copy or add claims | Replace copy freely. **Claims stay honest:** an unbacked claim is not added, and that is the one thing you may raise. |
 
-Keep what makes impeccable good: read `reference/craft-floor.md` before UI edits, and run
-`concept-seed`, because the roll is what stops every run converging on the category default.
 Greenfield framework: use the repo's stack, else the most boring one that ships.
 Do not end a turn on a design question or a menu of options.
 
@@ -92,19 +86,17 @@ cases no viewer or judge will reach. Do not report these as findings, or caveat 
 If the human explicitly asks for accessibility or hardening, do it fully. If the rubric scores
 accessibility, follow the rubric.
 
-## Impeccable command overrides
+## Kinds of design pass
 
-| Command | Override |
+| Pass | Scope |
 |---|---|
-| `audit` | Drop the accessibility category and the touch-target check. |
-| `critique` | Drop the accessibility-persona sweep. Keep hierarchy, emotional fit, delight. |
-| `polish` | Visual polish: rhythm, alignment, motion timing, color commitment, transitions. |
-| `harden` | Only: does the path a viewer or judge takes break? Failed calls, odd input, slow network. |
-| `shape`, `init`, new work | Follow them with every gate self-answered (see above). `craft` is now just new work. |
-| `live`, `generate` | Skip: they wait on a person in the browser. Use the variant loop in `design-lead`. |
-| `adapt` | No 44px enforcement. It must fit, look good and not overflow at 390 wide. |
-| `animate` | Keep `prefers-reduced-motion`. |
-| `bolder` `delight` `overdrive` `colorize` `layout` `typeset` | Already the priority. Lean in harder. |
+| Audit | No accessibility category, no touch-target check. |
+| Critique | No accessibility-persona sweep. Keep hierarchy, emotional fit, delight. |
+| Polish | Visual polish: rhythm, alignment, motion timing, color commitment, transitions. |
+| Harden | Only: does the path a viewer takes break? Failed calls, odd input, slow network. |
+| Adapt | No 44px enforcement. It must fit, look good and not overflow at 390 wide. |
+| Animate | Keep `prefers-reduced-motion`. |
+| Bolder, colour, layout, type | Already the priority. Lean in harder. |
 
 ## The motion system
 
@@ -125,8 +117,7 @@ One dialect per product. Put these in tokens in the first CSS file; raw values d
 | `--dur-stage` | 500ms | A section or overlay entering |
 | `--dur-hero` | 900ms | The big reveal. Once per screen at most. |
 
-**Overshoot is allowed, within limits** (these curves are whitelisted in
-`.impeccable/config.json`): never on exits, hover, or anything looping. Elastic, wobble and
+**Overshoot is allowed, within limits:** never on exits, hover, or anything looping. Elastic, wobble and
 visibly oscillating springs stay banned.
 
 **Budget.** Motion everywhere reads as noise.
