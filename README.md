@@ -23,7 +23,7 @@ Office Map is for the office manager or workplace team at a 50 to 2,000-person c
 
 Built on Forge for [Codegeist 2026](https://codegeist.devpost.com/), in the Business Teams category. An overnight factory of Claude agents built it from 24 one-page briefs. Scripts check the app on a real Jira site, and other models review the work ([how it was built](#how-it-was-built)).
 
-New here? [FOR-REVIEWERS.md](FOR-REVIEWERS.md) is a five-minute map of the repo. To install it on your own site, follow [docs/judges.md](docs/judges.md) (also public at https://officemap-1pt.pages.dev/judges/).
+Judging? Start with [FOR-REVIEWERS.md](FOR-REVIEWERS.md): video, preview, install, and the files that back each claim, on one page. To install it on your own site, follow [docs/judges.md](docs/judges.md) (also public at https://officemap-1pt.pages.dev/judges/).
 
 **[Install][install]** · DRAFT: Video · DRAFT: Devpost · [Sales sheet](docs/pitch/one-pager.md)
 
