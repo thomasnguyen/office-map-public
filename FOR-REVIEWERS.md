@@ -72,10 +72,10 @@ From the repo root.
 |---|---|---|
 | Rovo actions | `grep -c 'handler: index.rovo' app/manifest.yml` | 11 |
 | Unit tests | `cd app && npm install && npm test`, the `ℹ tests` line | 222 (counted in the source; not re-run for this page) |
-| Proof reports | `ls app/proof \| grep -c REPORT` | 43 |
-| Proof screenshots | `find app/proof -name '*.png' -o -name '*.jpg' \| wc -l` | 962 |
+| Proof reports | `ls app/proof \| grep -c REPORT` | 42 |
+| Proof screenshots | `find app/proof -name '*.png' -o -name '*.jpg' \| wc -l` | 956 |
 | Browser scripts | `ls app/e2e/*.mjs \| wc -l` | 26 |
-| Briefs | `ls factory/briefs/*.md \| wc -l` | 46 |
+| Briefs | `ls factory/briefs/*.md \| wc -l` | 45 |
 | Gate checks per lane | `node -p "require('./factory/checks.json').checks.length"` | 10 (8 blocking) |
 | Two-model review rounds | `grep -h -E '^(### )?Review round' factory/briefs/*.md \| wc -l` | 8 |
 
