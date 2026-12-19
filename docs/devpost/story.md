@@ -66,13 +66,13 @@ A fresh site finds what a demo site hides, and proven as an admin isn't proven a
 
 **Demand isn't proven yet.** Map and booking apps for JSM have 5 to 227 installs (2026-12-03). Next: talk to facilities managers who run JSM, test as real help center customers, and trace real offices' floor plans.
 
-DRAFT: **Early interest.** After I shared it on LinkedIn, four people asked to try it. Interest, not customers yet.
+**Early interest.** I asked on LinkedIn whether people would use it. Four replied. Interest, not customers yet.
 
 | Who | Role | What they said |
 |---|---|---|
-| DRAFT: [Name 1] | [Role · Company] | "[Their message, word for word]" |
-| DRAFT: [Name 2] | [Role · Company] | "[Their message, word for word]" |
-| DRAFT: [Name 3] | [Role · Company] | "[Their message, word for word]" |
-| DRAFT: [Name 4] | [Role · Company] | "[Their message, word for word]" |
+| Luis | Facilities Technician | "I’d use it for repeat calls. We sent someone out twice for the same leak because the second ticket looked like a new issue." |
+| Avery | Workplace Operations Lead | "Yep, I’d pull this up before our weekly maintenance check-in. Took me a sec to find the old requests, but that’s the part I’d use most." |
+| Maya | Office Coordinator | "yeah id use it. “sink leaking” is not much help when we have 3 kitchens lol" |
+| Anonymous | Not given | "I’d try it. We already require a location in Jira, but people enter “upstairs” and “second floor” for the same place. Picking a room would help. Who updates the map when a room gets renamed?" |
 
 ![A new space starts empty, and one click loads 25 labelled sample requests.](https://officemap-1pt.pages.dev/media/try-it.avif)

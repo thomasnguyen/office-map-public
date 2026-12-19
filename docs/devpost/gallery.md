@@ -27,6 +27,7 @@ The cover is `docs/img/devpost/cover.jpg`, a 3:2 still.
 19. `docs/img/devpost/loops/create-space.gif`: With no service space yet, one click makes a Facilities space.
 20. `docs/img/devpost/loops/tour.gif`: A five-step tour: each click opens the thing it names and ticks itself off.
 21. `docs/img/devpost/loops/preview.gif`: The public preview: sample data, no install, and a bar that says so.
+22. `docs/img/devpost/interest.png`: Early interest: four LinkedIn replies to "Would you use Office Map?"
 
 The stills behind them (not uploaded unless a loop is refused):
 

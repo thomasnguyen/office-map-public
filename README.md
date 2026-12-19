@@ -228,6 +228,15 @@ The **Lead** (Claude Opus) writes the briefs and builds the hard ones. **Builder
 
 **Demand is the open question.** Every map or booking app for JSM I found has a small install count, 5 to 227 ([Marketplace](https://marketplace.atlassian.com/apps/1231234/maps-locations-and-territories-for-service-desks), checked 2026-12-03). That could mean the gap is real, or that few teams want a map. I found no figure for how many JSM customers run a facilities project, and a one-floor office may be fine with a room dropdown. So the next step is talking to facilities managers who run their requests in JSM, and finding out whether they'd use this every day.
 
+**Early interest.** I asked on LinkedIn whether people would use it. Four replied. Interest, not customers yet.
+
+| Who | Role | What they said |
+|---|---|---|
+| Luis | Facilities Technician | "I’d use it for repeat calls. We sent someone out twice for the same leak because the second ticket looked like a new issue." |
+| Avery | Workplace Operations Lead | "Yep, I’d pull this up before our weekly maintenance check-in. Took me a sec to find the old requests, but that’s the part I’d use most." |
+| Maya | Office Coordinator | "yeah id use it. “sink leaking” is not much help when we have 3 kitchens lol" |
+| Anonymous | Not given | "I’d try it. We already require a location in Jira, but people enter “upstairs” and “second floor” for the same place. Picking a room would help. Who updates the map when a room gets renamed?" |
+
 Then:
 
 - **Pricing, planned, not live.** Per JSM agent, not per Jira user. A company with 500 Jira users and 3 JSM agents, all in facilities, pays for 3 seats; if IT agents work in JSM on the same site, they count too. Atlassian lets apps that only use JSM bill this way ([Atlassian Developer docs](https://developer.atlassian.com/platform/marketplace/setting-the-price-for-jsm-only-apps)). The price isn't set, and the app isn't on the Marketplace yet.
