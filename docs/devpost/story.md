@@ -66,4 +66,13 @@ A fresh site finds what a demo site hides, and proven as an admin isn't proven a
 
 **Demand isn't proven yet.** Map and booking apps for JSM have 5 to 227 installs (2026-12-03). Next: talk to facilities managers who run JSM, test as real help center customers, and trace real offices' floor plans.
 
+DRAFT: **Early interest.** After I shared it on LinkedIn, four people asked to try it. Interest, not customers yet.
+
+| Who | Role | What they said |
+|---|---|---|
+| DRAFT: [Name 1] | [Role · Company] | "[Their message, word for word]" |
+| DRAFT: [Name 2] | [Role · Company] | "[Their message, word for word]" |
+| DRAFT: [Name 3] | [Role · Company] | "[Their message, word for word]" |
+| DRAFT: [Name 4] | [Role · Company] | "[Their message, word for word]" |
+
 ![A new space starts empty, and one click loads 25 labelled sample requests.](https://officemap-1pt.pages.dev/media/try-it.avif)
