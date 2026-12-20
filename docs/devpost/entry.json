@@ -1,5 +1,5 @@
 {
-  "draft": true,
+  "draft": false,
   "title": "Office Map",
   "tagline": "Facilities requests on a 3D map of your office, in Jira. See which room keeps breaking.",
   "category": "Apps for Business Teams",
@@ -17,8 +17,8 @@
     "src": "../img/devpost/cover.jpg"
   },
   "video": {
-    "youtubeId": "",
-    "seconds": 0
+    "youtubeId": "vr1Y4i7yvOM",
+    "seconds": 215
   },
   "mediaBase": "https://officemap-1pt.pages.dev/media/",
   "mediaDir": "../legal/media/",
@@ -130,5 +130,6 @@
       "caption": "The public preview: sample data, no install, and a bar that says so."
     }
   ],
-  "license": "DRAFT: not chosen"
+  "license": "MIT",
+  "url": "https://devpost.com/software/office-map"
 }

@@ -11,7 +11,7 @@ Every request in the screenshots and the preview is sample data, made by the app
 
 ## Start here (5 minutes)
 
-1. **Watch the video:** DRAFT: video link
+1. **Watch the video (3:35):** https://youtu.be/vr1Y4i7yvOM
 2. **Try the preview, nothing to install:** https://officemap-1pt.pages.dev/preview/ (sample data; the floor-plan
    tracing there replays a recorded result, no model runs).
 3. **Install it on your own site:** the [install link][install] on a Jira Service Management site where you're an

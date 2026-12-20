@@ -25,7 +25,7 @@ Built on Forge for [Codegeist 2026](https://codegeist.devpost.com/), Apps for Bu
 
 **Judges:** [FOR-REVIEWERS.md](FOR-REVIEWERS.md) has the evidence and limits. Installation: [docs/judges.md](docs/judges.md) or https://officemap-1pt.pages.dev/judges/.
 
-**[Install][install]** · DRAFT: Video · DRAFT: Devpost · [Sales sheet](docs/pitch/one-pager.md)
+**[Install][install]** · [Video](https://youtu.be/vr1Y4i7yvOM) · [Devpost](https://devpost.com/software/office-map) · [Sales sheet](docs/pitch/one-pager.md)
 
 No site? https://officemap-1pt.pages.dev/preview/ runs on sample data. Floor-plan tracing there replays a recording; no model runs.
 
