@@ -4,7 +4,7 @@
   <a href="https://codegeist.devpost.com/"><img src="https://img.shields.io/badge/Codegeist%202026-Business%20Teams-0e9f9f?style=for-the-badge&labelColor=172b4d" alt="Codegeist 2026, Business Teams"></a>
   <a href="app/manifest.yml"><img src="https://img.shields.io/badge/Built%20on-Forge-7aa7f5?style=for-the-badge&labelColor=172b4d&logo=atlassian&logoColor=ffffff" alt="Built on Forge"></a>
   <a href="#5-the-office-map-agent-rovo"><img src="https://img.shields.io/badge/Rovo-Office%20Map%20agent-0e9f9f?style=for-the-badge&labelColor=172b4d" alt="Rovo agent: Office Map agent"></a>
-  <a href="#license"><img src="https://img.shields.io/badge/License-DRAFT-7aa7f5?style=for-the-badge&labelColor=172b4d" alt="License: not chosen yet"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/License-MIT-7aa7f5?style=for-the-badge&labelColor=172b4d" alt="License: MIT"></a>
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/React-19-24406b?style=for-the-badge&labelColor=172b4d&logo=react&logoColor=7aa7f5" alt="React 19">
@@ -221,6 +221,6 @@ Judging runs Jan 5 to Feb 3, 2027. Keep install sharing, the `officemap-ai-proxy
 
 ## License
 
-DRAFT: no license chosen yet. Until there is one, all rights are reserved.
+MIT, see [LICENSE](LICENSE). The sample office and every request in it are invented.
 
 [install]: https://developer.atlassian.com/console/install/06b9f6b6-329e-4c9a-8dc7-a6d22117d0df?signature=AYABeOWvz9OQQVZv5%2Fjgyr3rGiQAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBe9wouKVW72ouVI0MC5x0yAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDJ882TdJlEmsE6MeTgIBEIA7IKUJxWrPgDfO6U5A%2FwTm3b84%2FEm2DDGXRhMkGvups5JU%2FKjyF1G3iNxn70bj7SPYsvP6JvtdBG4qd7MAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGD1grqZLjT7%2FijZA4QFoyWAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMwb%2F8uG%2Fm4b3PEyILAgEQgDve3T7bkbDjFccFhiuqjmhDCE0E%2BM%2FUd%2FEaU5kQ7dkzeP7EpRgGChugyAWsDWdELuA%2F4I9V7JQ7D6T9YQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAY99boTziUBkhujL8Ee7eRAAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyOCoy6fpqxAtx672ECARCAO0n1FELKeBg4F7nqJnA2pwJVcQ%2FCLYeL1UFDJcT6SJhrtD86%2F4P5BS6TSE7r6%2B3QgFOAOGp4PMwjUaNvAgAAAAAMAAAQAAAAAAAAAAAAAAAAAGAXPkHvDF59NP3ihN7nCEX%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADI0JvlORKWVBPX8i1ouimLDvkH9Zi399%2FRWw5tsnNivXJ%2B2bUwBkB3gi7UwA3aoeFU4uXRD5%2B4UW0O2TSNSHv1Fpwo%3D&product=jira&product=confluence
